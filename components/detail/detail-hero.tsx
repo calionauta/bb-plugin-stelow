@@ -245,7 +245,7 @@ export const HERO_STYLE: Record<HeroKind, { wrap: string; dot: string; alert: bo
 // the recovery path — so a concurrent failure must be named inside it.
 // Otherwise the Failed chip reads as unexplained next to an actionable
 // question. Shared by all three track detail bodies.
-export function HeroErrorNote({ card }: { card: { activity: string; lastError: string | null } }) {
+export function HeroErrorNote({ card }: { card: { activity: string; lastError: string | null; workerThreadId?: string | null } }) {
   if (card.activity !== "error" || !card.lastError) return null;
   // The trailing sentence has to name an action that CLEARS this cause. Two causes do
   // not answer to "answer below": an unowned card (the conversation is refused until
@@ -257,11 +257,16 @@ export function HeroErrorNote({ card }: { card: { activity: string; lastError: s
   // first and told the reader to wait out a window that would never clear.
   const quota = quotaAdvice(card.lastError);
   const rateLimit = rateLimitAdvice(card.lastError);
+  // A card with no worker has nothing to resume: the poll cleared the id because
+  // its thread was archived or gone, so "answering below" names a conversation
+  // that does not exist. Start is the door, and it is already on the card.
   const trailing = quota
     ?? rateLimit
     ?? (isOwnershipRefusal(card.lastError)
       ? "Restart fresh… in the card actions menu is what clears this; nothing on the card is waiting for an answer."
-      : "Answering below resumes the worker.");
+      : card.workerThreadId === null
+        ? "Start opens a fresh worker for this card; there is nothing to answer."
+        : "Answering below resumes the worker.");
   return (
     <p className="w-full rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs leading-5 text-destructive" title={card.lastError}>
       <span className="font-semibold">Last worker error:</span> {card.lastError} {trailing}

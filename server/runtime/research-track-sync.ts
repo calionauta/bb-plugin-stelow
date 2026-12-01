@@ -2,6 +2,7 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { questionWaitUpdates } from "../../lib/question-store.mjs";
 import { holdUpdates, type HostHold } from "../../lib/host-hold.mjs";
 import { healPresetStaleness } from "../../lib/worker-ledger.mjs";
+import { projectGoneThread } from "./thread-state-projection.js";
 import type { WorkerCard } from "../workers-types.js";
 import type { ResearchReadiness } from "./research-artifacts.js";
 import { completeCard } from "./card-completion.js";
@@ -70,6 +71,14 @@ async function readThreadPoll(
   const thread = await deps.bb.sdk.threads.get({
     threadId: card.worker_thread_id!,
   });
+  // A closed thread answers with its ordinary status and refuses every send, so
+  // it is repaired before the track can project it as a live idle worker. The
+  // card keeps no worker id afterwards, which is what makes Start the exit.
+  const gone = projectGoneThread(thread as { archivedAt?: number | null; deletedAt?: number | null });
+  if (gone) {
+    deps.updateCard(card.id, gone);
+    return { status: "gone", lastOutput: null };
+  }
   const status = thread.status as string;
   try {
     const threadBorn = (thread as { createdAt?: number }).createdAt;
@@ -101,6 +110,7 @@ async function sweepTrack(
   if (isTerminalTrackStatus(card.status)) return;
   try {
     const { status, lastOutput } = await readThreadPoll(deps, card);
+    if (status === "gone") return;
     if (status === "active" || status === "starting") {
       await deps.markThreadRunning(card, lastOutput);
     } else if (status === "idle" || status === "stopping") {

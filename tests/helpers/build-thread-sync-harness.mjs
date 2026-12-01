@@ -72,7 +72,9 @@ function createThreadApi(calls, options) {
       threads: {
         get: async () => {
           calls.push(["thread.get"]);
-          return { status: options.status ?? "active", createdAt: 1 };
+          // A whole thread row for the cases where a status string is not the
+          // answer — an archived thread still answers 200 with `status: idle`.
+          return options.thread ?? { status: options.status ?? "active", createdAt: 1 };
         },
         output: async () => {
           calls.push(["thread.output"]);
