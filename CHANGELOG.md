@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.104.2](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.1...v0.104.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* cut the release the 0.88.11-alpha pin sync needs ([#528](https://github.com/calionauta/bb-plugin-stelow/issues/528)) ([3e93361](https://github.com/calionauta/bb-plugin-stelow/commit/3e93361e35545dbabf2c8b60822053ccfbb76d6c))
+
 ## [0.104.1](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.0...v0.104.1) (2026-11-16)
 
 

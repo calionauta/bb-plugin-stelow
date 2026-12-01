@@ -73,8 +73,20 @@ function seedProject(specContent) {
   try {
     const r = run(["sync-scopes", "--json"]);
     assert.equal(r.status, 0, "sync exits 0");
-    assert.deepEqual(Object.keys(JSON.parse(r.stdout)).sort(), ["dirHash", "specTechFile", "synced"], "sync --json keys are stable");
+    assert.deepEqual(
+      Object.keys(JSON.parse(r.stdout)).sort(),
+      ["dirHash", "parallelBatch", "specTechFile", "synced"],
+      "sync --json keys are stable",
+    );
     assert.equal(JSON.parse(r.stdout).synced, 2, "two blocks sync");
+    // Capability: 0.88.11+ derives the dependency levels a dispatcher may batch
+    // from. Absent on older pins, so the host must keep reading `blockedBy`
+    // itself rather than assume this field exists.
+    assert.deepEqual(
+      JSON.parse(r.stdout).parallelBatch,
+      [["scope-1"], ["scope-2"]],
+      "dependency levels derive from blockedBy",
+    );
     const scopes = tracking().workflows[0].scopes;
     assert.deepEqual(scopes.map((scope) => scope.id), ["scope-1", "scope-2"], "scope ids derive");
     assert.deepEqual(
@@ -83,6 +95,7 @@ function seedProject(specContent) {
       "sync produces the full scope shape the host projects",
     );
     assert.deepEqual(scopes[1].blockedBy, ["scope-1"], "dependencies parse");
+    assert.equal(tracking().workflows[0].parallelBatch.length, 2, "levels persist in tracking");
     assert.equal(run(["sync-scopes", "--json"]).status, 0, "re-sync stays exit 0");
     assert.equal(JSON.parse(run(["sync-scopes", "--json"]).stdout).synced, 0, "re-sync is a no-op");
   } finally {
