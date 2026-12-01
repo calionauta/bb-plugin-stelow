@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.104.3](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.2...v0.104.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* size worktrees by apparent bytes, and make the declaration gate read every shape ([#523](https://github.com/calionauta/bb-plugin-stelow/issues/523)) ([d6f9535](https://github.com/calionauta/bb-plugin-stelow/commit/d6f95359acfd7a6cf29e57b1be6b2cd42d8e0d73))
+
 ## [0.104.2](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.1...v0.104.2) (2026-11-30)
 
 
