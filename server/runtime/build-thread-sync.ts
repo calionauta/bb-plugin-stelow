@@ -13,18 +13,17 @@ import { persistStandardIdle } from "./build-thread-park.js";
 import { keepsCardRunning, runUpdates, type NativeRunRef } from "../../lib/native-run.mjs";
 import { nextAutoContinue, shouldAutoContinue } from "../../lib/auto-continue.mjs";
 import { autoContinueFields, buildContinueInput, buildContinueNudge } from "../../lib/worker-continuation.mjs";
-import { healPresetStaleness } from "../../lib/worker-ledger.mjs";
 import { resetSpawnRetry } from "../../lib/spawn-retry.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import {
   isActiveStatus,
   isIdleStatus,
-  projectGoneThread,
   projectRunningState,
   projectStateMetadata,
   projectThreadError,
   shouldSyncThread,
 } from "./thread-state-projection.js";
+import { readWorkerThread } from "./build-thread-repair.js";
 import { syncTerminalIdle } from "./build-thread-terminal.js";
 import { readStelowCalls, type StelowCalls } from "./stelow-turn-verbs.js";
 import { sendAgentInput } from "./thread-send.js";
@@ -174,24 +173,13 @@ async function readBuildThread(
   noteReadableRead(deps, card, readRecoveredUpdates);
   const metadata = projectStateMetadata(card, state.blob);
   applyIntent(deps, card, metadata.intent);
-  const thread = await deps.bb.sdk.threads.get({ threadId: card.worker_thread_id! });
-  // A thread the host has closed still answers with its ordinary status, so it
-  // is repaired here, before anything reads it as a live worker.
-  const gone = projectGoneThread(thread as { archivedAt?: number | null; deletedAt?: number | null });
-  if (gone) {
-    deps.updateCard(card.id, gone);
-    return null;
-  }
-  healPreset(deps, card, thread);
-  const lastOutput = await deps.bb.sdk.threads
-    .output({ threadId: card.worker_thread_id! })
-    .then((result) => result.output ?? null)
-    .catch(() => null);
+  const worker = await readWorkerThread(deps, card);
+  if (!worker) return null;
   return {
     card,
     stage: metadata.stage,
-    status: String(thread.status),
-    lastOutput,
+    status: worker.status,
+    lastOutput: worker.lastOutput,
   };
 }
 
@@ -234,19 +222,6 @@ async function readStateBlob(
     .then((file) => file.content)
     .catch(() => null);
   return blob === null ? { kind: "unreadable" } : { kind: "read", blob };
-}
-
-function healPreset(deps: BuildThreadSyncDeps, card: WorkerCard, thread: unknown): void {
-  try {
-    healPresetStaleness(
-      deps.db,
-      card.id,
-      (thread as { createdAt?: number }).createdAt,
-      card.preset_restart_pending,
-    );
-  } catch {
-    /* staleness remains best-effort */
-  }
 }
 
 function applyIntent(

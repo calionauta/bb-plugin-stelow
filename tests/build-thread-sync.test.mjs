@@ -377,3 +377,24 @@ test("a card out of sync scope drops its streak and its warning", async () => {
     "a card nobody is watching cannot accumulate misses",
   );
 });
+
+// An archived thread answers 200 with its ordinary `idle` status, so a poll that
+// trusts status alone offers Resume over a thread every send is refused on:
+// card_g89gtmwt sat that way for seven days. Both directions.
+test("an archived thread repairs the card instead of reading as a live idle worker", async () => {
+  const archived = harness(card({ status: "in-progress", activity: "running" }), {
+    thread: { status: "idle", createdAt: 1, archivedAt: 1000 },
+    output: "working",
+  });
+  await archived.sync(archived.row().id);
+  const row = archived.row();
+  const sends = archived.calls.filter(([name]) => name === "thread.send");
+  assert.equal(row.worker_thread_id, null, "a kept id is the phantom Resume over a dead thread");
+  assert.equal(row.activity, "error", "an archived thread is a fault, not a parked worker");
+  assert.match(String(row.last_error), /was archived/, "the card names the archive, not idle");
+  assert.deepEqual(sends, [], "a send to an archived thread is the silent no-op");
+  const live = harness(card({ activity: "idle" }), { status: "active", output: "working" });
+  await live.sync(live.row().id);
+  assert.equal(live.row().activity, "running", "a live thread still projects: the branch must not swallow it");
+  assert.equal(live.row().worker_thread_id, "thread_1", "and a live thread keeps its worker");
+});
