@@ -19,6 +19,7 @@ import type { WorkerCard } from "../workers-types.js";
 import {
   isActiveStatus,
   isIdleStatus,
+  projectGoneThread,
   projectRunningState,
   projectStateMetadata,
   projectThreadError,
@@ -174,6 +175,13 @@ async function readBuildThread(
   const metadata = projectStateMetadata(card, state.blob);
   applyIntent(deps, card, metadata.intent);
   const thread = await deps.bb.sdk.threads.get({ threadId: card.worker_thread_id! });
+  // A thread the host has closed still answers with its ordinary status, so it
+  // is repaired here, before anything reads it as a live worker.
+  const gone = projectGoneThread(thread as { archivedAt?: number | null; deletedAt?: number | null });
+  if (gone) {
+    deps.updateCard(card.id, gone);
+    return null;
+  }
   healPreset(deps, card, thread);
   const lastOutput = await deps.bb.sdk.threads
     .output({ threadId: card.worker_thread_id! })

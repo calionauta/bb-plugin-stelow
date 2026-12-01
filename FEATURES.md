@@ -3740,6 +3740,17 @@ hiccup. The projection now clears the dead id and names the action (start a new 
 while an ordinary read failure keeps both the raw message and the worker id — a transport
 fault must not orphan a worker that is still there.
 
+**An archived worker thread stopped offering a Resume that could only be refused.** Only a
+404 cleared the worker id, and a thread archived by someone else — `auto-archive` closes idle
+hidden threads, and every Stelow worker is one between turns — still answers
+`threads.get` with its ordinary `idle` status. The poll read that as a live parked worker, so
+the card projected "idle with unfinished work" and offered Resume over a thread the host
+refuses input for: `Retry` answered *"this card's worker thread is archived"* forever, which
+is a button that cannot succeed. Both polls (build, and the research/explore track sweep) now
+flip an archived or deleted thread to `worker_thread_id: null` with the action named, so the
+card falls back to Start and opens a fresh worker instead. Silence is still not a verdict: a
+live thread projects nothing from this path, and a read that fails keeps the card as it was.
+
 **A provider refusal stopped earning an automatic nudge.** A thread whose turn failed on
 `provider.quota` idled for 18 hours and was then told "Continue the Stelow workflow now from
 the current stage" on its next idle edge — into the same refusal, which counted as progress

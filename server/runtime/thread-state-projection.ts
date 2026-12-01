@@ -100,6 +100,33 @@ export function projectThreadError(error: unknown): Record<string, unknown> {
   return { activity: "error", last_error: message };
 }
 
+/**
+ * A worker thread that still answers, but is closed.
+ *
+ * `threads.get` answers 200 for an archived (or deleted) thread and reports its
+ * ordinary `idle` status, so the poll treated one as a live worker: the card
+ * kept projecting "idle with unfinished work" and offering Resume, while every
+ * send to that id was refused with `Thread is archived`. A card could sit there
+ * for days — `card_g89gtmwt` did, its archived worker seven days old.
+ *
+ * Clearing the id is the same repair as a gone thread, for the same reason: the
+ * card then has no worker, which is true, and Start opens a fresh one. Silence
+ * (null) is not a verdict — a live thread, or no thread read at all, must keep
+ * whatever the card already projects.
+ */
+export function projectGoneThread(
+  thread: { archivedAt?: number | null; deletedAt?: number | null } | null,
+): Record<string, unknown> | null {
+  if (!thread) return null;
+  const archived = typeof thread.archivedAt === "number";
+  if (!archived && typeof thread.deletedAt !== "number") return null;
+  return {
+    activity: "error",
+    worker_thread_id: null,
+    last_error: `This card's worker thread was ${archived ? "archived" : "deleted"}. Start a new worker to continue.`,
+  };
+}
+
 export function projectIdleTimestamp(
   card: WorkerCard,
   transitioningIntoIdle: boolean,
