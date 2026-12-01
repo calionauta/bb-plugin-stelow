@@ -3751,6 +3751,12 @@ flip an archived or deleted thread to `worker_thread_id: null` with the action n
 card falls back to Start and opens a fresh worker instead. Silence is still not a verdict: a
 live thread projects nothing from this path, and a read that fails keeps the card as it was.
 
+**The error note stopped offering a conversation a workerless card does not have.** The hero's
+closing sentence was "Answering below resumes the worker" for every failure that was not a
+quota, a rate limit or an unowned card — including the one this repair writes, where the card
+has no worker left to resume. A card with no worker is now told that Start opens a fresh one;
+a card that still owns its worker keeps the original sentence.
+
 **A provider refusal stopped earning an automatic nudge.** A thread whose turn failed on
 `provider.quota` idled for 18 hours and was then told "Continue the Stelow workflow now from
 the current stage" on its next idle edge — into the same refusal, which counted as progress
