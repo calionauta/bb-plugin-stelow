@@ -22,6 +22,7 @@ import { recordSplitAnswer } from "../../lib/split-proposal.mjs";
 import { answerDeliveryCardPatch, answerDeliveryLine } from "../../lib/answer-delivery.mjs";
 import type { AnswerDeliveryVerdict } from "../../lib/answer-delivery.d.mts";
 import type { WorkerCard } from "../workers-types.js";
+import { isTerminalCardStatus } from "../../lib/card-status.mjs";
 import { resumeExpiredAnswer, resumeFromDecisions } from "./answer-resume.js";
 import type { BoundaryPortReader } from "./answer-resume.js";
 
@@ -50,7 +51,7 @@ type AnswerRow = OpenRow & { answers: string[] };
 export type QuestionAnswersDeps = {
   bb: BbPluginApi;
   db: Db;
-  errors: { cardNotFound: string; cardArchived: string };
+  errors: { cardNotFound: string; cardArchived: string; cardFinished: string };
   getCard: (cardId: string) => WorkerCard | undefined;
   isArchivedCard: (card: WorkerCard) => boolean;
   pendingAsks: (threadId: string) => Promise<PendingAsk[]>;
@@ -219,6 +220,7 @@ async function answerQuestions(
   const card = deps.getCard(input.cardId);
   if (!card?.worker_thread_id) return refusal("This card has no worker thread.");
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
+  if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
   const askedAt = questionWaitStart(deps, input.cardId);
   try {
     const live = await respondToLiveAsks(deps, card, input.answers);
@@ -338,6 +340,7 @@ async function answerExpiredQuestions(
   const card = deps.getCard(input.cardId);
   if (!card) return refusal(deps.errors.cardNotFound);
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
+  if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
   const askedAt = questionWaitStart(deps, input.cardId);
   const openRows = openExpiredRows(deps, input.cardId);
   if (openRows.length === 0) {

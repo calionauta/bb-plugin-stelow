@@ -1098,6 +1098,12 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   questions (`isTerminalCardStatus`), because its open asks closed with it and
   submitting would wake nothing the card can still use. Answered ones stay
   readable through the trail comments.
+  That rule is enforced at every layer it reaches, not only in the form: a
+  finished card's leftover interaction never projects `awaiting-answer`, so a
+  Done tile carries no **Waiting for you** chip for a question that opens with
+  nothing to answer, and both answer doors refuse a completed card before any
+  resume — the disabled form is not the protection, because the CLI and the RPC
+  reach the same handler.
   **Answering is also programmatic**: `bb stelow answer --card <card_id>
   --question <question_id> --answer <text>` (repeat pairs; one
   `--question` may take several `--answer` values for a multi-select;

@@ -82,7 +82,7 @@ export function answerDeps(overrides = {}) {
     deps: {
       bb,
       db,
-      errors: { cardNotFound: "missing", cardArchived: "archived" },
+      errors: { cardNotFound: "missing", cardArchived: "archived", cardFinished: "finished" },
       getCard: () => card(),
       isArchivedCard: () => false,
       pendingAsks: async () => overrides.asks ?? [{

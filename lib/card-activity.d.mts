@@ -19,3 +19,14 @@ export declare function attentionFromQuestions(
   storedActivity: unknown,
   openQuestions: number | null | undefined,
 ): "question" | null;
+
+/**
+ * How many questions still hold the card: the live count plus the recovery rows
+ * (`null` when the live read failed, an unknown). A finished card counts zero —
+ * its questions closed with it, so a leftover row cannot project a wait.
+ */
+export declare function openQuestionCount(
+  card: { status?: string | null } | null | undefined,
+  live: number | null,
+  expired: number,
+): number | null;
