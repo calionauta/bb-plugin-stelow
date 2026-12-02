@@ -43,8 +43,15 @@ ignore = ["node_modules/", "dist/", "build/", ".stelow/", "docs/runs/"]
 [oracle]
 gate = ["bench/gate.sh"]
 measure = "bench/measure.sh"
-# One fixture task is a full build through several fresh threads: minutes, not
-# seconds, and the model's own latency is most of it.
+# What one run IS: 2 fresh agent threads ("build-candidate · 1" and "· 2"), a
+# full model build each, ~120k tokens. Tokens are attributed by thread CREATION
+# inside the closed run window, so the rig's own anchor thread and any other
+# thread alive on the box are excluded — only threads this run created are
+# counted. Measured end to end that is ~4-5 minutes (258 s and 308 s for two runs
+# of one commit), not the ~2 minutes a per-thread lifetime suggests: the threads
+# are sequential. That is why this is not a latency benchmark — every sample is a
+# whole build through the model, so the spread between two runs of one commit is
+# real money.
 noise = "expensive"
 bench_hosts = ["local"]
 # Gates run tests; they must never overlap a timed run on the same machine.
@@ -53,11 +60,38 @@ quiet_bench = true
 # A stuck stack must not eat the whole bench window.
 timeout_minutes = 45
 
+[oracle.protocol]
+# Calibration estimates sigma from this many baseline runs of one whole build
+# each, then requires the resulting MDE to be <= max_mde. Measured: two runs of
+# one commit landed 3.08% apart, giving a two-sample SD of 2.15% — which
+# understates the true spread, so treat ~3% as the floor, not a spec. At 8 runs
+# t(7)=1.895 and that SD yields MDE ~2.8%; a real 3.0% SD yields ~3.9%.
+calibration_runs = 8
+# n_min follows calibration_runs. This is what the smaller default would cost:
+# with 5 runs, t(4)=2.132 puts the MDE at 3.35%, so a candidate would have to save
+# >3.35% to be provably a win while the winner is picked by the median of 3
+# confirm runs — a 3% spread would decide the study. 6% is the honest bar for a
+# whole-build benchmark: reproducible at ~3% from two samples, plausibly wider.
+n_min = 8
+n_max = 20
+confidence = 0.95
+# The plugin refuses to start when calibration cannot reach this, so the limit is
+# explicit instead of silently shipping an oracle that cannot resolve the effect
+# it is being asked to measure.
+max_mde = 0.06
+confirm_runs = 3
+
 [budget]
 # The provider window is the real bottleneck; parallel stacks contend for it and
 # inflate each other's latency, which is exactly what `expensive` compares.
 max_workers = 1
 max_candidates = 12
+# The real figure, because a run is a full build rather than a repeat of a fast
+# probe: calibration alone costs `calibration_runs` (8) full builds plus gates.
+# Each candidate then costs 1 screening run plus up to `confirm_runs` (3) more,
+# so 12 candidates x ~4 runs is the honest count, not 12 runs total. At the
+# measured ~5 min per run that is 8 x 5 + 12 x 4 x 5 = 280 min, about 4.7 h of
+# this 8 h budget — so the budget holds, but only while a run stays near 5 min.
 max_bench_hours = 8
 # Across the study's own threads, as BB reports them. pi reports usage, so this
 # budget is enforceable — on acp-opencode it would silently never decrement.
