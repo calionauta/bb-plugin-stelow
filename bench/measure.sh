@@ -108,21 +108,60 @@ done
 echo "DIAG run_status=$ST"
 
 # ---- tokens --------------------------------------------------------------
-# Newest usage event per thread inside the window: a thread is counted once, at
-# its final total, never summed across its own updates.
+# Close the window on both sides, and attribute by thread CREATION, not by any
+# usage event that happens to land inside it. A thread that already existed (this
+# script's anchor thread, an open conversation, another agent's patrol) carries a
+# lifetime total that has nothing to do with the candidate, and it keeps growing
+# between runs — counting it makes two runs of the same commit disagree. The
+# threads this run created are exactly its own agent threads, and for those the
+# newest event IS their lifetime total, which is what we want.
+T1_MS=$(( $(date -u +%s) * 1000 ))
+echo "DIAG window_end_ms=$T1_MS"
+
+RUN_THREADS="select id from threads
+  where origin_plugin_id='workflows'
+    and created_at >= $T0_MS and created_at <= $T1_MS"
+
+# Let the run's final usage events land, bounded.
+prev=""
+for _ in $(seq 1 12); do
+  cur="$(sqlite3 "$DB" "select count(*) from events
+    where type='thread/tokenUsage/updated' and thread_id in ($RUN_THREADS);")"
+  [ "$cur" = "$prev" ] && break
+  prev="$cur"
+  sleep 5
+done
+
 TOKENS="$(sqlite3 "$DB" "
   with win as (
     select thread_id, max(sequence) s from events
-    where type='thread/tokenUsage/updated' and created_at >= $T0_MS
+    where type='thread/tokenUsage/updated' and thread_id in ($RUN_THREADS)
     group by thread_id
   )
   select coalesce(sum(json_extract(e.data,'\$.tokenUsage.total.totalTokens')),0)
   from win w join events e
     on e.thread_id = w.thread_id and e.sequence = w.s
    and e.type='thread/tokenUsage/updated';")"
-THREADS="$(sqlite3 "$DB" "
-  select count(distinct thread_id) from events
-  where type='thread/tokenUsage/updated' and created_at >= $T0_MS;")"
+THREADS="$(sqlite3 "$DB" "select count(*) from threads
+  where origin_plugin_id='workflows'
+    and created_at >= $T0_MS and created_at <= $T1_MS;")"
+
+# Name what was counted: a contaminated run must be visible in the log, not
+# inferred later from the database.
+sqlite3 "$DB" "
+  with win as (
+    select thread_id, max(sequence) s from events
+    where type='thread/tokenUsage/updated' and thread_id in ($RUN_THREADS)
+    group by thread_id
+  )
+  select 'DIAG counted_thread='||w.thread_id
+      ||' tokens='||json_extract(e.data,'\$.tokenUsage.total.totalTokens')
+      ||' title='||coalesce(t.title,'-')
+  from win w
+  join events e on e.thread_id = w.thread_id and e.sequence = w.s
+   and e.type='thread/tokenUsage/updated'
+  join threads t on t.id = w.thread_id
+  order by w.thread_id;"
 echo "DIAG threads_with_usage=$THREADS"
 
 # Silence is not zero. On a provider that reports nothing this reads 0, and a 0
