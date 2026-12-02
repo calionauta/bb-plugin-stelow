@@ -1,0 +1,74 @@
+# Autoresearch study — build-token-cost
+#
+# QUESTION: which build stack spends the fewest tokens to deliver a task that is
+# accepted, and what does the winning stack look like?
+#
+# SUBJECT: stacks/candidate.js — a `bb workflows` source file. The study edits
+# that file only. The stelow plugin is the BASELINE, not the subject (see
+# README.md § "Why the plugin is not the subject").
+#
+# PREREQUISITE: bench/ and tasks/ must already be merged to `origin/master`
+# before `bb study calibrate` can pass. The oracle reads them from the base.
+#
+# Provider: pi, routed through the local bifrost gateway (127.0.0.1:8081).
+# This is not cosmetic — BB only emits `thread/tokenUsage/updated` for pi,
+# codex and claude-code. On acp-opencode the metric would read 0 forever.
+
+[study]
+slug = "build-token-cost"
+objective = "Lower the tokens a build stack burns per accepted task, holding acceptance at 100% of the fixture corpus."
+base = "master"
+
+[metric]
+name = "tokens_per_accepted_task"
+unit = "tokens"
+direction = "lower"
+
+# No [[guardrail]] on purpose. Acceptance is a PRECONDITION, not a statistical
+# guardrail: bench/measure.sh exits non-zero when the fixture test fails, so a
+# candidate that breaks acceptance is rejected outright instead of being scored.
+# A `dod_pass_rate` guardrail at 0% regression cannot pass calibration — a rate
+# measured over a handful of runs always has a CI wider than 0%.
+
+[scope]
+# The only thing the study may change. One file, so a candidate is reviewable in
+# a single read and two candidates never conflict on unrelated lines.
+editable = ["stacks/**"]
+# The harness and the fixture corpus are the measuring instrument.
+protected = ["bench/**", "tasks/**", "tests/**", "lib/**", "server.ts"]
+max_files = 8
+max_lines = 600
+ignore = ["node_modules/", "dist/", "build/", ".stelow/", "docs/runs/"]
+
+[oracle]
+gate = ["bench/gate.sh"]
+measure = "bench/measure.sh"
+# One fixture task is a full build through several fresh threads: minutes, not
+# seconds, and the model's own latency is most of it.
+noise = "expensive"
+bench_hosts = ["local"]
+# Gates run tests; they must never overlap a timed run on the same machine.
+single_machine = "on"
+quiet_bench = true
+# A stuck stack must not eat the whole bench window.
+timeout_minutes = 45
+
+[budget]
+# The provider window is the real bottleneck; parallel stacks contend for it and
+# inflate each other's latency, which is exactly what `expensive` compares.
+max_workers = 1
+max_candidates = 12
+max_bench_hours = 8
+# Across the study's own threads, as BB reports them. pi reports usage, so this
+# budget is enforceable — on acp-opencode it would silently never decrement.
+max_tokens = 20000000
+notify_at = [50, 80]
+
+[agents]
+# Workers do the editing. The benchmark calls the model through the stack under
+# test; the worker just writes stacks/candidate.js.
+worker = { provider = "pi", model = "opencode/deepseek-v4-pro", permission_mode = "full" }
+max_submissions_per_worker = 3
+
+[git]
+identity = "repo"

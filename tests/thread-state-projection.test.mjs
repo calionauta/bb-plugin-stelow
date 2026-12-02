@@ -67,7 +67,7 @@ test("a non-Error rejection still produces a usable message", () => {
  */
 
 test("an archived or deleted thread clears the worker id and says what to do", () => {
-  for (const [shape, timestamp, thread] of [
+  for (const [shape, _timestamp, thread] of [
     ["archived", "archivedAt", { archivedAt: 1_700_000_000_000, deletedAt: null }],
     ["deleted", "deletedAt", { archivedAt: null, deletedAt: 1_700_000_000_000 }],
   ]) {
