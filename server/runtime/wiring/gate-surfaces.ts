@@ -114,6 +114,7 @@ function buildQuestionAnswers(
     errors: {
       cardNotFound: ERRORS.cardNotFound,
       cardArchived: ERRORS.cardArchived,
+      cardFinished: ERRORS.cardFinished,
     },
     getCard,
     isArchivedCard,

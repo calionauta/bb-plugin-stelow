@@ -12,7 +12,7 @@ import {
 } from "../scopes.js";
 import { workflowStateRelativeDir } from "../../lib/workflow-state-identity.mjs";
 import { blockedFileWait } from "../../lib/lock-blocked.mjs";
-import { effectiveActivity as projectedActivity } from "../../lib/card-activity.mjs";
+import { effectiveActivity as projectedActivity, openQuestionCount } from "../../lib/card-activity.mjs";
 import { holdSentence } from "../../lib/host-hold.mjs";
 import { liveRun, runSentence } from "../../lib/native-run.mjs";
 import { blockingFailedRun } from "../../lib/failed-run-gate.mjs";
@@ -87,7 +87,7 @@ async function readOpenQuestions(deps: CardDetailDeps, card: WorkerCard) {
   return {
     pending,
     expired,
-    openCount: live === null ? null : pending.length + expired.length,
+    openCount: openQuestionCount(card, live?.length ?? null, expired.length),
   };
 }
 

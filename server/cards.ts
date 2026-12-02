@@ -1,7 +1,7 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { existsSync } from "node:fs";
 import { isClaimTerminal, errorNeedsAttention } from "../lib/card-terminal.mjs";
-import { effectiveActivity } from "../lib/card-activity.mjs";
+import { effectiveActivity, openQuestionCount } from "../lib/card-activity.mjs";
 import { defaultProjectSource, resolveCardWorkspacePath } from "../lib/card-workspace.mjs";
 import { doingNowNames } from "../lib/doing-now.mjs";
 import { totalScopeElapsedMs } from "../lib/scope-elapsed.mjs";
@@ -253,12 +253,14 @@ async function liveActivity(
   if (activity === "error" || !row.worker_thread_id) return activity;
   const pending = await deps.fetchPendingQuestions(row.worker_thread_id);
   // An unreadable question source is UNKNOWN, not zero: `null` keeps the last
-  // verified projection. A successful read of zero ENDS an await — the stored
-  // column is never rewritten when its question is answered or expires, so
-  // trusting it here left three cards amber with nothing to answer.
-  const openQuestions = pending === null
-    ? null
-    : pending.length + deps.openExpiredQuestionIds(row.id).length;
+  // verified projection, and the count itself is `openQuestionCount`'s rule so
+  // the board cannot disagree with the detail — including the terminal case that
+  // put "Waiting for you" on Done tiles.
+  const openQuestions = openQuestionCount(
+    row,
+    pending?.length ?? null,
+    deps.openExpiredQuestionIds(row.id).length,
+  );
   return effectiveActivity(activity, openQuestions);
 }
 
