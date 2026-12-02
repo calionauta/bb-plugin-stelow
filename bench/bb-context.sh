@@ -50,7 +50,7 @@ bench_cached() {
   [ "$(bb thread show "$tid" --json 2>/dev/null | _json thread.environmentId)" = "$env" ] || return 1
   [ "$(git -C "$path" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
   = "$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ] || return 1
-  printf '%s\t%s\t%s' "$tid" "$env" "$path"
+  printf '%s\t%s\t%s\n' "$tid" "$env" "$path"
 }
 
 bench_spawn_anchor() {
@@ -69,7 +69,7 @@ bench_spawn_anchor() {
   [ -n "$env" ] || { bench_die "anchor thread $tid never got an environment"; return 1; }
   path="$(bb env show "$env" --json 2>/dev/null | _json path)"
   [ -n "$path" ] || { bench_die "environment $env has no path"; return 1; }
-  printf '%s\t%s\t%s' "$tid" "$env" "$path"
+  printf '%s\t%s\t%s\n' "$tid" "$env" "$path"
 }
 
 # Exports BB_PROJECT_ID, BB_THREAD_ID, BENCH_ENV_DIR for the calling script.
