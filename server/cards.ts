@@ -12,7 +12,7 @@ import { createCardFileHandlers } from "./card-files.js";
 import { STAGE_TO_BAND } from "../lib/workflow-vocabulary.mjs";
 import { isDoneStatus } from "../lib/trackables.mjs";
 import { normalizeKind } from "../lib/tracks.mjs";
-import { readCardStatus } from "../lib/card-status.mjs";
+import { readCardStatus, isTerminalCardStatus } from "../lib/card-status.mjs";
 import { stallCount } from "../lib/worker-ledger.mjs";
 import { runFailure } from "../lib/run-failure.mjs";
 import { createCardInternal, type CardCreateInput, type CardsCreateDeps } from "./cards-create.js";
@@ -250,7 +250,12 @@ async function liveActivity(
   row: WorkerCard,
 ): Promise<"idle" | "running" | "awaiting-answer" | "error" | "held"> {
   const activity = row.activity as "idle" | "running" | "awaiting-answer" | "error" | "held";
-  if (activity === "error" || !row.worker_thread_id) return activity;
+  if (activity === "error") return activity;
+  // Terminality outranks every read, including the absence of a worker thread:
+  // a Done card whose row still says `awaiting-answer` is the phantom wait this
+  // projection exists to drop, and `openQuestionCount` answers it without I/O.
+  if (isTerminalCardStatus(row.status)) return effectiveActivity(activity, 0);
+  if (!row.worker_thread_id) return activity;
   const pending = await deps.fetchPendingQuestions(row.worker_thread_id);
   // An unreadable question source is UNKNOWN, not zero: `null` keeps the last
   // verified projection, and the count itself is `openQuestionCount`'s rule so
