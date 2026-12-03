@@ -47,6 +47,10 @@ None pending — all operator guides migrated (see above).
 - `staged-execution-continuity.md`, `restore-dogfood.md` — execution notes.
 - `legacy-compat.md` — every backward-compatibility branch in the boot path,
   tracked for the v1 cleanup.
+- `done-cleanout-2026-12.md` — the Done column's review record: one row per
+  card, its verdict (`merged` / `reported` / `superseded` / `unproven`), the
+  command that proves it, and what it delivered. Read it before archiving a
+  Done card, and before trusting a card's own handoff note.
 - `release-incidents.md` — war stories behind the `AGENTS.md` release rules
   (evidence, never rules).
 - `release-runbook.md` — release procedures (cadence, squash typing,
