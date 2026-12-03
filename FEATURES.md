@@ -2727,6 +2727,47 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   it has waited — with an all-clear empty state —
   signal chips for both ride the closed header only when nonzero, so a calm
   board shows no amber. Empty boards render no strip.
+- **Recent releases** (`projectReleases`, `lib/project-releases.mjs`,
+  `server/runtime/project-releases.ts`). What shipped, read from each
+  project's own record instead of from card rows: a **Releases** chip under
+  the Build board's filters names the newest release — version and day — and
+  opens a right-side slide-over with the last five releases of the selected
+  project, or, when no project filter is set, the newest release across every
+  project plus how many shipped — and how many this read could not read at all.
+  That last count is `unreadable` only: a project with no repository, a missing
+  path, no tags or no release record is an answer, and the drawer names it. So a
+  healthy host shows no failure suffix, and a fleet of only non-repos shows none
+  either — the drawer is where a project's absence is read, project by project.
+  Tags
+  are the spine, the changelog is the
+  meaning: the spine is `git for-each-ref` (so `archive/…` and
+  `pre-merge-backup` tags never become releases), ordered by **tag day
+  descending with semver precedence and the version text as a stable
+  last-resort tie-break**, because one project can
+  carry a `v1.x` line from August beside a `v0.8x` line from October and
+  version order would put six-week-old work on top. The changelog is read
+  **at the tag** (`git show <tag>:CHANGELOG.md`), never from the working tree:
+  three of six checkouts on this host sat behind their own tags, one by 76
+  commits, so a tree read would report `0.87.0` as newest while `0.99.0` had
+  shipped that morning. Each row quotes the release's own text — its indented
+  prose paragraph, else its first bullet, else a fixed "no notes were written"
+  phrase — extracted, never generated. Absence is a sentence, not an empty
+  list: `no repo`, `no tags`, `no release record`, `path missing` and
+  `unreadable` are five different answers, and one broken project never
+  empties the rest because every project settles on its own under one
+  deadline — the drawer keeps it on the list, readable projects first, rather
+  than dropping a row that would then read as a project that shipped nothing.
+  A project that answered "nothing recorded" gets **no chip at all** rather
+  than an empty one; a read that *failed* keeps its chip and says so, because
+  a broken read is a fact the board owes the reader and a missing chip is not.
+  Nothing is cached between drawer opens: the read is issued once per mount and
+  per project-filter change, and re-issued on open **only after a failure** —
+  opening is the retry the failed sentence points at, and re-reading a fleet
+  that already answered would re-run git over every project to learn what the
+  board already knows.
+  The chip is independent of the Flow strip on purpose: that strip
+  renders nothing when no card has finished, and a project can ship without
+  having finished a card.
 - **Review-wait aging** (`lib/inbox-severity.mjs`, `sweepEventSeverity`). A
   finished card nobody has opened used to read identically whether it landed
   this morning or a week ago: a completion is routine by tier and its card is

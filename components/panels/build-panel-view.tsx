@@ -16,6 +16,7 @@ import { useDeleteArchivedCards } from "../board/use-delete-archived-cards";
 import { BoardCard } from "../board/board-cards";
 import { FlowStrip } from "../board/flow-strip";
 import { ReviewQueue } from "../board/review-queue";
+import { ReleaseChip } from "../board/release-chip";
 import { HillBoard } from "../board/hill-board";
 import { BulkBarSlot } from "../board/build-bulk-bar";
 import { boardBottomPadding } from "../../lib/bulk-bar-placement.mjs";
@@ -287,6 +288,10 @@ export function BuildPanelView(props: Props) {
       />
       <GithubAuthNotice enabled={state.githubAuthMissing} />
       <BuildControlStrip state={state} onAttention={() => state.setAttention(true)} />
+      <ReleaseChip
+        rpc={state.rpc}
+        projectId={state.projectIds.length === 1 ? state.projectIds[0] ?? null : null}
+      />
       {state.cards.length === 0 && !state.loading ? (
         <EmptyBuildState onNewIssue={props.onNewIssue} />
       ) : null}

@@ -21,6 +21,7 @@ import {
 } from "../../../lib/review-gates.mjs";
 import { seedWorkflow } from "../workflow-seeding.js";
 import { findSingleLegacyStateDir } from "../workflow-state.js";
+import { buildProjectReleases } from "../release-surfaces.js";
 import { flowMetrics } from "../flow-metrics.js";
 import { buildFlowCoverage } from "../flow-coverage.js";
 import { reportClientError } from "../client-error-report.js";
@@ -158,7 +159,7 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
       core.drafting.draftDoneComment(cardId),
     catchUp: (input: { cardId: string }) => core.briefings.catchUp(input.cardId),
     board: cards.cards.handlers.board as never,
-    projects: listProjects(bb),
+    projects: listProjects(bb), projectReleases: (input: { projectId?: string | null }) => buildProjectReleases(bb, input),
     flowMetrics: (input: FlowMetricsInput) =>
       buildFlowMetrics({ bb, core, gates }, input),
     boardWorkflowDefaults: async () => withoutUndefined(await readBoardWorkflowDefaults(bb)),
