@@ -1,0 +1,16 @@
+{
+  "card": "card_g89gtmwt",
+  "plan": "plans/spec-tech.md",
+  "mode": "coordinator-sequential",
+  "branch": "feat/settled-decisions-view",
+  "base": "4faec0f2",
+  "scopes": [
+    { "id": "S1", "title": "Record grammar: parse one file into one record or one refusal", "status": "done" },
+    { "id": "S2", "title": "Strict HEAD read and the four-state response", "status": "done" },
+    { "id": "S3", "title": "The closed section, its registration, and the rename", "status": "done" },
+    { "id": "S4", "title": "test-unit: pure parser and corpus fold", "status": "done" },
+    { "id": "S5", "title": "test-integration: temp-repo strict read", "status": "done" },
+    { "id": "S6", "title": "test-behavior: rendered section and panel contract", "status": "done" },
+    { "id": "S7", "title": "test-security: boundary reads", "status": "done" }
+  ]
+}

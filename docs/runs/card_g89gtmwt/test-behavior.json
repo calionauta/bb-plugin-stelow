@@ -1,0 +1,39 @@
+{
+  "scope_id": "test-behavior",
+  "acceptance_criteria": [
+    "With one active record and one retired, the rendered section shows the active one and the retired one is provably absent on the parsed corpus, not merely off-screen",
+    "With zero records the section renders the empty copy, visibly different from the refused rendering",
+    "With a refusal the section renders a refusal row above the list naming file, field, value and door",
+    "The closed summary shows the active count and appends the refusal count when refusals exist",
+    "An unreadable read renders no number in the summary and its cause copy with the reopen door",
+    "Reopening the section issues a second read and shows a record committed in between"
+  ],
+  "verify_commands": [
+    "NODE_ENV=test node --experimental-strip-types --import ./tests/register-tsx.mjs --import ./tests/dom-setup.mjs --test tests/settled-decisions-section.test.mjs tests/settled-decisions-panel.test.mjs"
+  ],
+  "target_files": [
+    "tests/settled-decisions-section.test.mjs",
+    "tests/settled-decisions-panel.test.mjs",
+    "tests/helpers/settled-section-harness.mjs",
+    "package.json"
+  ],
+  "test_map": {
+    "tests/settled-decisions-section.test.mjs": [
+      "With one active record and one retired, the rendered section shows the active one and the retired one is provably absent on the parsed corpus, not merely off-screen",
+      "With zero records the section renders the empty copy, visibly different from the refused rendering",
+      "With a refusal the section renders a refusal row above the list naming file, field, value and door",
+      "The closed summary shows the active count and appends the refusal count when refusals exist",
+      "An unreadable read renders no number in the summary and its cause copy with the reopen door",
+      "Reopening the section issues a second read and shows a record committed in between"
+    ],
+    "tests/settled-decisions-panel.test.mjs": [
+      "The RPC registers at all four anchors: contract fragment in RPC_FRAGMENTS, factory, wiring/gate-surfaces.ts, wiring/rpc-surfaces.ts",
+      "The X-ray meta line reads Decision receipts, not Decisions",
+      "FEATURES.md carries the six-field copy-paste record template and the when-to-write paragraph",
+      "Every control is a min-h-11 cursor-pointer target and every type size is a named design-token step"
+    ]
+  },
+  "baseline": {
+    "NODE_ENV=test node --experimental-strip-types --import ./tests/register-tsx.mjs --import ./tests/dom-setup.mjs --test tests/settled-decisions-section.test.mjs": "missing (authored by this scope)"
+  }
+}

@@ -1,4 +1,5 @@
 export declare const DECISION_RECEIPTS_FILE: string;
+export declare function isDecisionId(value: unknown): boolean;
 export declare function buildDecisionReceipt(
   input: {
     selectedId?: unknown;

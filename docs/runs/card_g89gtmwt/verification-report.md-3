@@ -1,0 +1,239 @@
+# Verification report — Slice A: Settled decisions view
+
+Stage: verification · skill `stelow-workflow-testing-execution` · scope: the slice's rendered
+section, its read path and its tests (`components/detail/settled-decisions-section.tsx`,
+`lib/settled-decisions-presentation.mjs`, `lib/settled-decisions-corpus.mjs`,
+`server/runtime/settled-decisions-read.ts`, `tests/settled-decisions-*.test.mjs`) ·
+checkout: `feat/settled-decisions-view` at **275fa685**, clean before and after
+(`git status --porcelain` empty).
+
+Inputs read: this run's `verification/tests.json` (the tests task), `scopes/test-behavior.json`
+(AC-1…6 + test_map), `plans/testing-strategy.md` (the anti-pattern list), `FEATURES.md`'s Settled
+decisions entry, `AGENTS.md` (test-value, feature-inventory and UI-vocabulary rules), and the sibling
+`verification/ui-review.md` (visual and a11y pass; not repeated here).
+
+---
+
+## 1. Verdict
+
+**Blocked — rework on `execution`.**
+
+The slice's six acceptance criteria are met, and the two that matter most are genuinely guarded: the
+retired record is absent because the status filter is load-bearing, and nothing outside `docs/settled/`
+is ever returned because the pathspec is load-bearing. The full suite, the type and shape gates and the
+architecture/security checks are green at HEAD.
+
+What blocks is narrower and more specific: **two behaviours the rework fixed are not constrained by any
+test.** Both survive being reverted while the branch stays fully green, so the branch's own claim about
+them is currently a source-only claim. That is the same defect class the previous verification blocked
+on (finding B1, second half, and M3), which is why the rework exists at all — and it is still open.
+
+Documentation is a third, smaller block: `FEATURES.md` still describes the summary the pre-rework code
+produced, and the repository's own rule requires the prose to move with the behaviour in the same
+change.
+
+---
+
+## 2. What was run, and what it returned
+
+| Gate / band | Result | Note |
+|---|---|---|
+| `npm run test:settled` | ✅ 12/12 (grammar) + 13/13 (corpus) | exit 0 |
+| `npm run test:settled-read` | ✅ 9/9 | real `mkdtemp` git repos |
+| `npm run test:settled-boundaries` | ✅ 5/5 | `docs/settled/` only, no `.stelow/`, no worktree |
+| `npm run test:settled-section` | ✅ 25/25 | section + panel + a11y (the rendered file alone is 16) |
+| `npm run typecheck` | ✅ exit 0 | `tsc --noEmit` |
+| `npm run quality:shape` | ✅ exit 0 | 26 source files from `4faec0f2`, no line over 160 chars; boot cost 96.4% ≤ 99.8% ceiling; lint baseline 39, all inherited |
+| `npm test` (dependency) | ✅ exit 0 | 11,749 log lines, zero `^not ok` — not re-run here; the four settled bands above were |
+
+The dependency's evidence for the full suite, `architecture` (1223 modules, 0 violations),
+`security:production` (0 high-severity) and the suite-wiring/floor checks was spot-checked against the
+tree rather than trusted blindly: HEAD is the same commit, the tree is clean, and the bands it named
+are the bands that exist.
+
+---
+
+## 3. The slice's done-when, independently red-proofed
+
+Each mutation below was applied to a throwaway `git archive HEAD` extract under `/tmp` (with
+`node_modules` symlinked in), reverted inside the copy, and the extract deleted afterwards. The origin
+tree was never written to.
+
+| Mutation | Test that went red |
+|---|---|
+| dropped `.filter((record) => record.status === ACTIVE)` in `lib/settled-decisions-corpus.mjs:177` | `not ok 1 - only an active record is in force; one it supersedes is absent`, `not ok 2`, `not ok 5` (10 pass, 3 fail) |
+| widened the pathspec `"docs/settled"` → `"."` in `server/runtime/settled-decisions-read.ts:147` | `not ok 1 - a record committed under .stelow/ is never returned` (4 pass, 1 fail) |
+
+So "the current decision set is visible" and "a superseded decision is provably absent" are facts about
+the tests, not only about the source. The corpus suite additionally pins the deduplicated half —
+precedence across copies, an active copy beating a retired one, byte-equal copies collapsing silently —
+before the status filter runs, so a duplicate cannot smuggle a retired decision into view.
+
+---
+
+## 4. Findings
+
+### V1 — BLOCKING · the corpus-true age span has no guard
+
+`settledAgeWeeks` now takes the oldest date from the read's corpus-wide `oldestDate`, which is the fix
+for the last verification's B1. The cap case at `tests/settled-decisions-section.test.mjs:192` passes
+`oldestDate: "2026-09-01"` and then asserts only `/28 settled/` and `/showing 25/` — **it never reads
+the resulting age**, and no other test in the repository asserts an "over N weeks" phrase.
+
+Replaced `read.oldestDate ?? read.records[...].date` with the page's last record (i.e. reverted the age
+basis to page-scoped): whole rendered file **16/16 green**, and the corpus suite unaffected. The exact
+defect that blocked the last verification can return silently.
+
+Measured at HEAD, 25 rows (2026-10-01…2026-10-25) + `remaining: 3` + `oldestDate: "2026-09-01"`:
+
+- correct: `28 settled over 7 weeks · showing 25`
+- page-scoped: `28 settled over 3 weeks · showing 25`
+
+The screen is right today; only a test saying so is missing.
+
+### V2 — BLOCKING · the refusal-tone guard is not load-bearing
+
+`components/detail/settled-decisions-section.tsx:112-119` puts the amber classes on the suffix span
+only, which is the fix for M3. `PANEL: the appended refusal count wears the refusal tone`
+(`tests/settled-decisions-section.test.mjs:236`) collects **every** span whose text matches `/refused/`
+and asks that *some* one of them carries `amber|warning|destructive`. The outer
+`<span aria-live="polite">` also matches `/refused/`, because its text is `"1 settled · 1 refused"`.
+
+Moved the amber classes from the suffix onto that wrapper — the healthy count is tinted again, which is
+the regression M3 named — and the whole rendered file stayed **16/16 green**.
+
+### V3 — BLOCKING (documentation) · `FEATURES.md` describes the pre-rework summary
+
+The Settled decisions entry says the summary "shows the active count (including `0`), appends the
+refusal count", and that the age span is "derived from the returned dates". After 275fa685 the summary
+is corpus-wide above the cap and carries a `· showing N` note, and the span is deliberately *not*
+derived from the page. `git log --stat 275fa685` shows the commit touching `components/`, `lib/` and
+`tests/` and no documentation file; `grep showing FEATURES.md` finds nothing.
+
+`AGENTS.md` is explicit that the same commit must update the prose a behaviour change touches, and that
+a documented description of output the code no longer produces is a second source of truth. One
+sentence fixes it; it just has to be in the change.
+
+### V4 — minor · `settledHint()` is an exported function with no consumer
+
+`grep -rn "settledHint\b" --include=*.{ts,tsx,mjs,mts}` returns exactly two hits: the declaration in
+`lib/settled-decisions-presentation.d.mts:8` and the definition in
+`lib/settled-decisions-presentation.mjs:80`. The component composes `settledHintText` +
+`settledRefusalSuffix` instead. Oxlint does not flag unused exports, so nothing will remove it. This is
+the inverse of the previous run's finding — the module is now the single owner of the sentence, and
+this wrapper is the leftover of that move. Non-blocking: either delete it or give it the test that
+asserts the whole plain sentence.
+
+### V5 — minor · the two new guards have no mutation receipt
+
+`verification/hand-mutations.md` registers M1–M10, each with the mutation applied, the command, and the
+red assertion. It was written at d6a988a0 + rework, so it does not cover the live-region shape or the
+corpus count added in 275fa685 — and by construction has no entry for V1/V2, since neither mutation goes
+red. This run re-applied four of its rows and reproduced the named failures (M1, M6 and the two new
+guards of 275fa685), so the register is trustworthy as far as it goes; it just stops short of the
+behaviour the rework added.
+
+### V6 — minor · the dependency evidence mislabels one band
+
+`tests/settled-decisions.test.mjs` is the **12**-case grammar file; `tests/settled-decisions-corpus.test.mjs`
+is the 13-case corpus file. The tests artifact reports "13/13" for both. The totals a reader would add
+up are therefore one too high in one row. Cosmetic, but this artifact is the evidence chain.
+
+---
+
+## 5. Why V1 and V2 are blocking rather than notes
+
+The protocol's rule is that a new test must be observed failing without its fix, and the repository's
+own rule says a test that passes on broken logic is worse than no test because it certifies the
+breakage. Here both tests exist and both pass — on the *mutation* as well as on the fix. A reader of the
+green run would conclude the span and the tone are guaranteed; they are not.
+
+The practical risk is not hypothetical: this is the third time on this card that the same two behaviours
+have come back unguarded (B1 second half → rework → still unguarded; M3 → rework → still unguarded). The
+pattern is stable enough to name: the assertion was written against the *symptom* the reviewer saw
+("showing 25 appears", "amber appears somewhere near 'refused'") rather than the *invariant*
+("the span is corpus-wide", "the toned element contains only the refusal fact").
+
+---
+
+## 6. Rework — exactly what closes it
+
+Both assertions below were written in the throwaway extract and observed: green on the clean source,
+red under the corresponding mutation. Neither needs a new fixture.
+
+1. In the cap case (`tests/settled-decisions-section.test.mjs:192`), assert the whole sentence rather
+   than two fragments:
+
+   ```js
+   assert.match(summaryText(), /28 settled over 7 weeks · showing 25/,
+     "the span is the corpus's, not the 25-row page's — page-scoped this reads 'over 3 weeks'");
+   ```
+
+   Observed: clean → pass; page-scoped age basis → `not ok` on this assertion.
+
+2. In the tone test (`tests/settled-decisions-section.test.mjs:236`), assert the count element is *not*
+   inside the toned one:
+
+   ```js
+   const countEls = [...(summaryEl()?.querySelectorAll("span") ?? [])]
+     .filter((element) => /^\d+ settled/.test(textOf(element).trim()));
+   assert.ok(countEls.length > 0, "an element states the healthy count");
+   for (const element of countEls) {
+     assert.doesNotMatch(element.className, /amber|warning|destructive/,
+       "the refusal tone must not tint the healthy count");
+   }
+   ```
+
+   Observed: clean → pass; amber moved to the wrapper → `not ok` on this assertion.
+
+3. Rewrite the `FEATURES.md` sentence so the summary it documents is the summary on screen: corpus-wide
+   count, the `· showing N` note above the cap, and a span taken from the corpus rather than the page.
+4. Delete `settledHint` (V4) or assert it; add M11 (span basis) and M12 (tone placement) to
+   `verification/hand-mutations.md` with the failure text observed above.
+
+Nothing else in the slice needs to change: the read path, the fold, the refusals and the empty/refused/
+unreadable distinction all behave and all are guarded.
+
+---
+
+## 7. Phase 5 checklist
+
+| Item | State |
+|---|---|
+| E2E/browser testing (interactive UI) | ⚠️ substituted — no browser lane exists and `plans/testing-strategy.md:294` names a real browser an anti-pattern for this card; rendering is covered by 25 happy-dom cases (open/close, empty, refused, unreadable, capped, reopen re-read, live region) plus the UI review's measured geometry |
+| UI accessible | ✅ axe 0 WCAG A/AA violations in every state; refusals name their door; live region exists before its text; keyboard path via native `details`/`summary` |
+| Unit tests pass | ✅ all bands green at 275fa685 |
+| New tests red-proofed | ❌ **V1, V2** — two rework guards survive mutation |
+| Tests co-located correctly | ✅ pure rules tested in `tests/` against `lib/`; rendered behaviour against the harness; no production code in tests |
+| Code review done | ✅ this report plus `verification/ui-review.md` (fresh context) |
+| Reviewed against stated intent | ✅ the read is committed-artifacts-only, the retired record is absent by construction, the corpus-wide count above the cap is the deliberate choice H pinned |
+| No regressions | ✅ full suite, typecheck, shape, architecture, security all green |
+| Documentation updated | ❌ **V3** — the summary prose predates 275fa685 |
+| AGENTS.md updated | ➖ no architectural change (the presentation module follows the existing `lib/` + node-test precedent) |
+
+---
+
+## 8. Method and limits
+
+- Every mutation ran in `/tmp/v-extract` (`git archive HEAD | tar -x`, `node_modules` symlinked),
+  reverted inside the copy; the extract was deleted. `git status --porcelain` on the origin is empty
+  after the run, at 275fa685.
+- The report claims nothing about real-browser behaviour: no dev server exists for this section, and
+  `plans/testing-strategy.md` rejects a chromium step for this card. The four `[needs browser]` items in
+  `ui-review.md` (refusal-text contrast, live-region announcement in a real AT, focus ring inside the
+  host shell, hover feel) remain open for a live card and are not defects of this change.
+- State, gates and completion flags were not touched. The only file this task wrote is
+  `verification/report.md`.
+
+## Hand-off (workflow mode)
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : blocked
+artifacts      : .stelow/2026-10-10/sw-card_g89gtmwt/runs/exec_85v2xxj1/verification/report.md
+next-candidate : run `scripts/stelow next` (verification blocked: two unguarded rework behaviours, one
+                 stale FEATURES.md sentence; the slice's six ACs themselves hold)
+gate           : none
+rework-on      : execution
+```

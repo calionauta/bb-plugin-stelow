@@ -27,6 +27,8 @@ import { seedWorkflow } from "../workflow-seeding.js";
 import { createQuestionContractsGate } from "../question-contracts-gate.js";
 import { createCritiqueGapState } from "../critique-gap-state.js";
 import { createQuestionAnswers } from "../question-answers.js";
+import { createRecordedCommitReader } from "../card-recorded-commit.js";
+import { createSettledDecisionsRead } from "../settled-decisions-surface.js";
 import type { AnswerBoundaryPort, BoundaryPortReader } from "../answer-resume.js";
 import { markCommentsCarried, pendingAnswerComments } from "../answer-feedback.js";
 import { createGapSummary } from "../gap-summary.js";
@@ -74,6 +76,7 @@ export function createGateSurfaces(deps: GateSurfaceDeps) {
     gapSummary: buildGapSummary(core, critiqueGapState),
     qualitySeal: buildQualitySeal(core),
     auditTrailStatus: buildAuditTrailStatus(core),
+    settledDecisions: buildSettledDecisions(core),
     cardDiff: buildCardDiff(core),
     reseedCard: buildReseedCard(core),
   };
@@ -200,6 +203,16 @@ function buildAuditTrailStatus(core: RuntimeCore) {
       workspaceUnavailable: ERRORS.workspaceUnavailable,
     },
   });
+}
+
+/** The settled decisions read: committed records only, at the commit it names. */
+function buildSettledDecisions(core: RuntimeCore) {
+  const recordedCommit = createRecordedCommitReader(core.db);
+  return createSettledDecisionsRead({
+    getCard: core.getCard,
+    cardWorkspace: core.cardWorkspace,
+    recordedCommit,
+  }).settledDecisions;
 }
 
 /** The diff RPC: the card's own checkout, never the project's by accident. */

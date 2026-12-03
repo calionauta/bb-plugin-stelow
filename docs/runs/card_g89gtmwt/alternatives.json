@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "artifact": "interfaces/alternatives.json",
+  "generatedAt": "2026-10-28",
+  "decisionQuestion": "How does a reader see the project's settled decisions on a build card, and what does the closed state tell them before they open it?",
+  "shapeVersion": "spec-product_v3 revision 3.1",
+  "scopeMapVersion": "card-g89gtmwt-scope-map-v1 (approved on card 2026-10-28)",
+  "explorationCount": 3,
+  "hybridGenerated": true,
+  "fixedConstraints": [
+    "closed by default — startsOpen() is false, a decision set is history",
+    "SECTION_SURFACE plus one named disclosure family, never a new border",
+    "refusals render above the list, counted in the hint",
+    "at most 25 rows plus an 'N more' line",
+    "every row carries id, title, author, date, file and its own commit",
+    "subtitle states the commit read and that uncommitted records are not shown",
+    "type sizes from lib/design-tokens.ts; min-h-11 and cursor-pointer on every control",
+    "one mount, on build cards only"
+  ],
+  "proposals": [
+    {
+      "id": "A",
+      "archetype": "Conventional Standard",
+      "title": "The ledger",
+      "philosophy": "Facts line up in a column. One row per decision, two lines each: title in text-sm, then a mono meta line with id, author, date and short commit. Nothing is grouped and nothing is carded.",
+      "workPattern": "Monitor",
+      "primaryValue": "density — the most decisions scannable per screen, using the card's own existing list shape",
+      "relatedValues": ["auditability", "familiarity", "low maintenance"],
+      "compatibility": { "withA": null, "withB": "high", "withC": "medium", "withHybrid": "is the skeleton" },
+      "wireframe": "▸ Settled decisions · 3 · read at 68849b42\n\n┌─ Settled decisions ─────────────────────────── 3 · read at 68849b42 ─┐\n│  ⚠ 1 file could not be read                                          │\n│     docs/settled/panel.md · status: \"current\"                        │\n│     → use active | superseded | withdrawn, then commit               │\n│                                                                      │\n│  The panel reads committed records only                              │\n│  panel-reads-committed-records · deploy · 2026-10-28 · 68849b42      │\n│                                                                      │\n│  Records live under docs/settled                                     │\n│  docs-settled-location · deploy · 2026-10-21 · 4f2a91c0              │\n│                                                                      │\n│  Superseded records leave the list                                   │\n│  status-decides · deploy · 2026-10-14 · 91bc2e77                     │\n│                                                                      │\n│  12 more in docs/settled                                             │\n└──────────────────────────────────────────────────────────────────────┘",
+      "scopeCoverage": {
+        "mapVersion": "card-g89gtmwt-scope-map-v1",
+        "served": ["panel"],
+        "friction": [],
+        "notes": "Needs nothing the reader already returns: rows are a projection of Row[] plus the refusal list."
+      },
+      "stateCoverage": { "summary": 7, "refusalRow": 4, "decisionRow": 4, "moreLine": 2 },
+      "effort": "lowest — one list, one meta line, no formatters",
+      "usabilityRisk": "low; failure mode is terseness, not confusion",
+      "acceptedSacrifice": "the rationale under each decision is one click away and never on screen"
+    },
+    {
+      "id": "B",
+      "archetype": "Interaction Paradigm Shift",
+      "title": "The standing-truth board",
+      "philosophy": "The question is 'what does this project hold to now, and how fresh is it', so recency becomes the axis. Records group by month, newest first, with an age phrase in the group header.",
+      "workPattern": "Decide",
+      "primaryValue": "freshness — the reader learns how long the current set has been stable before reading a single title",
+      "relatedValues": ["orientation", "scale beyond 25 rows"],
+      "compatibility": { "withA": "high", "withB": null, "withC": "medium", "withHybrid": "the recency signal survives in the subtitle" },
+      "wireframe": "▸ Settled decisions · 3 standing · newest 6d\n\n┌─ Settled decisions ────────────────────── 3 standing · newest 6d ─┐\n│  commit 68849b42 · uncommitted records are not shown              │\n│                                                                   │\n│  ⚠ 1 file could not be read                                       │\n│     docs/settled/panel.md · status: \"current\"                     │\n│     → use active | superseded | withdrawn, then commit            │\n│                                                                   │\n│  OCTOBER · 2 decided                                              │\n│    The panel reads committed records only                         │\n│    deploy · 2026-10-28 · panel-reads-committed-records            │\n│                                                                   │\n│    Records live under docs/settled                                │\n│    deploy · 2026-10-21 · docs-settled-location                    │\n│                                                                   │\n│  SEPTEMBER · 1 decided                                            │\n│    Superseded records leave the list                              │\n│    deploy · 2026-09-30 · status-decides                           │\n│                                                                   │\n│  nothing older is standing                                        │\n└───────────────────────────────────────────────────────────────────┘",
+      "scopeCoverage": {
+        "mapVersion": "card-g89gtmwt-scope-map-v1",
+        "served": ["panel"],
+        "friction": ["panel"],
+        "notes": "Grouping, age formatting and their tests are panel-side work the map did not budget; the record already carries date, so no reader change."
+      },
+      "stateCoverage": { "summary": 8, "groupHeader": 4, "refusalRow": 4, "decisionRow": 4 },
+      "effort": "medium — grouping, three formatters, group-header states",
+      "usabilityRisk": "low to medium; a reader may read the groups as filters",
+      "acceptedSacrifice": "a retired decision can empty a whole month, which looks like a gap rather than a retirement"
+    },
+    {
+      "id": "C",
+      "archetype": "Radical Simplicity",
+      "title": "The one-line answer",
+      "philosophy": "Most opens conclude that nothing changed, so the closed state answers the whole question in a sentence, and provenance hides behind a per-row source link.",
+      "workPattern": "Monitor",
+      "primaryValue": "economy — the cheapest possible read for the common case, in all four states",
+      "relatedValues": ["honest closed state", "provenance on demand"],
+      "compatibility": { "withA": "medium", "withB": "medium", "withC": null, "withHybrid": "the row source link survives" },
+      "wireframe": "▸ 3 settled · nothing new this week\n\n┌─ Settled decisions ─────────────────────────────────────────────┐\n│  ⚠ 1 file could not be read                                     │\n│     docs/settled/panel.md · status: \"current\"                   │\n│     → use active | superseded | withdrawn, then commit          │\n│                                                                 │\n│  The panel reads committed records only                         │\n│  deploy · 2026-10-28 · ▸ source                                 │\n│                                                                 │\n│  Records live under docs/settled                                │\n│  deploy · 2026-10-21 · ▸ source                                 │\n│                                                                 │\n│  Superseded records leave the list                              │\n│  deploy · 2026-09-30 · ▸ source                                 │\n└─────────────────────────────────────────────────────────────────┘\n\n  ...one \"source\" opened:\n│  deploy · 2026-10-28 · ▾ source                                 │\n│    panel-reads-committed-records                                │\n│    docs/settled/panel-reads-committed-records.md · 68849b42     │",
+      "scopeCoverage": {
+        "mapVersion": "card-g89gtmwt-scope-map-v1",
+        "served": ["panel"],
+        "friction": ["panel"],
+        "notes": "Per-row open state plus four closed sentences are panel-side work; the reader is untouched."
+      },
+      "stateCoverage": { "summary": 8, "rowSourceLink": 6, "refusalRow": 4, "decisionRow": 4 },
+      "effort": "medium — per-row state and four hint sentences",
+      "usabilityRisk": "medium; hidden provenance is a quiet loss for a reader who never expands a row",
+      "acceptedSacrifice": "the commit is not visible by default, which weakens the spec's own thesis that an unsourced claim is not a record"
+    }
+  ],
+  "hybrid": {
+    "id": "H",
+    "composes": ["A", "B", "C"],
+    "title": "Ledger rows, one age signal, source on the row",
+    "philosophy": "A's two-line ledger skeleton, B's recency compressed into the one subtitle the card already has, C's per-row source link for the full id and path. Month grouping is dropped: the corpus is capped at 25, and grouping is a sort the reader did not ask for.",
+    "workPattern": "Monitor",
+    "primaryValue": "auditable scanning — the commit stays visible on every row while the list keeps one shape",
+    "wireframe": "▸ Settled decisions · 3 · settled over 6 weeks · read at 68849b42\n\n┌─ Settled decisions ── 3 · settled over 6 weeks · read at 68849b42 ─┐\n│  uncommitted records are not shown                                 │\n│                                                                    │\n│  ⚠ 1 file could not be read                                        │\n│     docs/settled/panel.md · status: \"current\"                      │\n│     → use active | superseded | withdrawn, then commit             │\n│                                                                    │\n│  The panel reads committed records only                            │\n│  deploy · 2026-10-28 · 68849b42 · ▸ source                         │\n│                                                                    │\n│  Records live under docs/settled                                   │\n│  deploy · 2026-10-21 · 4f2a91c0 · ▸ source                         │\n│                                                                    │\n│  Superseded records leave the list                                 │\n│  deploy · 2026-09-30 · 91bc2e77 · ▸ source                         │\n└────────────────────────────────────────────────────────────────────┘",
+    "recommended": true,
+    "why": "The reader is someone who was not there, so the commit cannot be behind a click (C's weakness) and the rows must not gain a sort (B's cost). 'Settled over 6 weeks' answers B's question in the subtitle slot the card already owns.",
+    "scopeCoverage": {
+      "mapVersion": "card-g89gtmwt-scope-map-v1",
+      "served": ["panel"],
+      "friction": ["panel"],
+      "notes": "One new interaction (row source), two derived strings (age span, hint), no reader change."
+    }
+  }
+}

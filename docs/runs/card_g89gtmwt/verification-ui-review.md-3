@@ -1,0 +1,238 @@
+# UI review — Slice A: Settled decisions view
+
+Stage: verification · skill `stelow-workflow-testing-execution` (Phase 1 substituted + Phase 2, since
+`ui_scope_present`) · skill `stelow-workflow-ux-critique` (Codebase mode, rendered) ·
+scope: `panel` (`components/detail/settled-decisions-section.tsx` + `lib/settled-decisions-presentation.mjs`) ·
+intent: feature · quality: production · review mode: Product Spec + Interface + Scopes ·
+checkout: `feat/settled-decisions-view` at **275fa685**, clean before and after this review.
+
+Read before reviewing: `plans/spec-product_v3.md` (AC-1…27, DoD, Risks), `interfaces/selected-interface.md`
+(pick **H**, the person's own answer of 2026-11-23), `interfaces/breadboard.json` (U1–U8, S1–S3), and
+decision receipt `dec_dpprl8fv` (selection, `scopeIds: ["panel"]`, approved by `human`). The review is
+of that decision, not of a preference I would have made: where H and the code differ the difference is
+the finding, and where the code is right and H was silent, the code stands.
+
+Method, and its limits: the DOM under review is **the real component**, captured through the repo's own
+rig (`tests/helpers/settled-section-harness.mjs`) at 275fa685 and rendered in headless Chromium 1248
+against the built `dist/app.css`. Geometry below is measured, not read off a class list. The host's
+colour tokens (`--muted-foreground`, `--background`, `--primary`) are **not** in `dist/app.css` (0
+definitions — measured), so no contrast ratio is claimed; the font is a system stack, so text widths
+are ±1–2 characters. No repository file was modified for this review and `git status --porcelain` is
+empty after it.
+
+---
+
+## 1. 🎯 Executive summary
+
+The section answers the question the card exists for, and it answers it honestly: the count, the
+commit and the refusals are all visible without a click, the retired record is provably absent from the
+parsed DOM, and an unreadable read shows no number instead of a zero. The one thing it does badly is
+**fit**: the summary is a rigid three-fact flex row whose last fact cannot shrink, so on a narrow panel
+the label column collapses (0 px wide at 320 px) and the count paints outside the section's border —
+measured, not inferred. Next to that, a decision row is three stacked blocks rather than the two-line
+ledger H pinned, and the extra block is a 44 px control that reveals one 16 px line.
+
+```
+**Accessibility:** 3/4 — 44 px targets, native details/summary, named per-row controls, a live
+        region that exists before its text, refusal rows that name their door; but the summary
+        overflows its own box at ≤320 px and the per-row toggle does not name the region it opens.
+**Design Quality:** 3/4 — a scannable ledger with a real age signal and honest states; the row is
+        three blocks where the interface promised two, the list grammar differs from every other
+        list on the card, and one copy string argues with itself ("over 0 weeks").
+**Overall:** 6/8 — the states and the provenance are right; the dense/compact behaviour is the part
+        that needs one deliberate rework, and it is a layout change, not a redesign.
+```
+
+## 2. 🚨 Critical issues (blocking)
+
+None. Every acceptance criterion that can be observed in a rendered state holds: empty ≠ refused ≠
+unreadable, the count is corpus-wide above the cap, the closed hint shows `0` when the corpus is empty
+and no number when the read failed, the commit is never behind a click, and the section starts closed.
+No WCAG A failure is visible in the rendered tree (axe over the same DOM: 0 violations, in the repo's
+own a11y file, re-run green this session — the harness cannot evaluate `color-contrast`).
+
+## 3. 🤔 Important issues (refinement)
+
+- **The closed summary loses its own label on a narrow panel, and the count paints outside the
+  section** `[design]` (P1) `[needs browser for the live host, measured here]`
+  - **What:** `SectionSummary` lays the summary out as one non-wrapping flex row: chevron, a
+    two-line label (`title` + `subtitle`), and the count node, which `DisclosureSection` wraps in
+    `ml-auto inline-flex shrink-0`. The count therefore cannot shrink, and the label absorbs the
+    remainder. Measured on the populated read with the section closed:
+
+    | Panel width | Label column | Summary height | Count vs section right edge |
+    |---|---|---|---|
+    | 280 px | **0 px** wide, 220 px tall (content needs 94 px) | **236 px** | +54 px outside (`scrollWidth` 1.22×) |
+    | 320 px | **0 px** wide, 220 px tall | **236 px** | +14 px outside (1.05×) |
+    | 360 px | 115 px wide, 140 px tall | 156 px | inside |
+    | 400 px | 53 px wide, 180 px tall | 196 px | inside |
+    | 520 px | 173 px wide, 80 px tall | 96 px | inside |
+    | 900 px | 396 px wide, 40 px tall | 64 px | inside |
+
+    Two facts make this the worst width the widest state can meet: the widest hint
+    (`28 settled over 7 weeks · showing 25`, 251 px) is 34 px wider than the space a 320 px section
+    has left after the chevron, its own `pl-2` and the summary's `px-3`; and the subtitle
+    ("Read at 5f4d0c1a2b3e · uncommitted records are not shown") needs ~330 px on one line, so it
+    spends 7 lines at 360 px and 11 at 320 px. At ≤320 the section's own name is not rendered at a
+    readable width — it paints outside its zero-width box, under the count.
+  - **Flagged by:** Design Quality → Responsive / overflow; Nielsen #8 (aesthetic and minimalist
+    design — the closed header is the *collapsed* state and it is taller than two decision rows at
+    360 px) and #4 (consistency: the other sections' subtitles wrap because they are short).
+  - **Measured remedy:** letting the count take its own line under the label — `flex-wrap` on the
+    summary plus `flex-basis: 100%` for the hint node — takes the closed summary from **176 px to
+    127 px at 320 px** for a populated read (measured by injecting the rule into the probe page; the
+    source is untouched). The label then gets the full measure and the subtitle wraps in 2 lines
+    instead of 11. Blast radius, stated rather than discovered later: `SectionSummary` is shared by
+    all 23 `DisclosureSection` callers, so the change belongs behind a prop (e.g. `hintBelow`) or in
+    the settled section's own hint composition (a two-line `ReactNode`), not as a global restyle.
+  - **Recommendation:** fix in the execution stage before this ships. A section that is 236 px tall
+    while closed, on the narrow side panel where it is most likely to be glanced at, is the opposite
+    of the "recede until asked" rule the disclosure family exists for.
+
+- **A decision row is three stacked blocks, not the two-line row H pinned; the per-row `Source`
+  control is a third of the row's height** `[design]` (P2)
+  - **What:** `interfaces/selected-interface.md` says "Each row is two lines: the title … then a mono
+    line with author, date and commit", and breadboard **U3** repeats it ("Two-line row"). Rendered,
+    `DecisionRow` is three block children: `<p>` title (21 px), `<p>` mono line (16 px), then the
+    `Source` `Button` (44 px), plus 12 px padding and a border — **133 px per row at 520 and 900 px**,
+    and 154–213 px once the title and the mono line wrap at 280–360 px. A capped list is therefore
+    **3,500 px** tall at 900 px, 4,028 at 520, 4,988 at 320. The control alone adds 56 px per row
+    (~1,400 px across 25 rows) to reveal one 16 px line (`id · path`).
+  - **Flagged by:** Design Quality → Visual hierarchy / density; Nielsen #8; Interface gate — U3's
+    own words.
+  - **Recommendation:** keep the 44 px target (AC-26 is a rule, not a preference) but move it onto the
+    mono line — wrap the meta text and the control in a `flex flex-wrap items-center gap-2` line — so
+    the row reads as two lines again and the control stops owning a line of its own. The dense-ledger
+    reading H was chosen for depends on exactly this.
+
+- **The `Source` control speaks two affordance languages** `[design]` (P2)
+  - **What:** it is `<Button variant="ghost" size="sm">` — `h-8`, `px-3`, `rounded-md`, a
+    `hover:bg-state-hover` pill — carrying `SUMMARY_LINK`, the *link* family (dotted underline,
+    `text-xs`, `min-h-11`). Measured 70×44 px. On hover it paints a rounded grey pill behind an
+    underlined link; `h-8` and `min-h-11` are two height declarations on one control, and the second
+    only wins because `min-height` beats `height`. The repo's vocabulary rule is that a disclosure
+    picks one named family; this one picks two.
+  - **Flagged by:** `card-design-tokens` intent (a shared name is imported, never re-spelled) and
+    Nielsen #4.
+  - **Recommendation:** one family — a plain `<button className={SUMMARY_LINK}>` (the row-source is a
+    link-shaped disclosure, which is what U4 calls it: "Row source link"), or a ghost `Button`
+    without `SUMMARY_LINK`'s underline. Either way, drop the `h-8`/`min-h-11` collision.
+
+- **"1 settled over 0 weeks" is a sentence that argues with itself** `[design]` (P2)
+  - **What:** rendered hint for a one-record corpus (measured): `1 settled over 0 weeks`. Same for any
+    corpus whose newest and oldest dates coincide. This is the *normal first state* of the feature —
+    the first record someone commits — read on the closed header of every card.
+  - **Flagged by:** Nielsen #2 (match between the system and the real world); the copy is the UI here.
+  - **Recommendation:** omit the span at `weeks === 0` (the sentence then reads `1 settled`), or say
+    "from 28 Oct". `lib/settled-decisions-presentation.mjs:53-60` documents the zero as deliberate —
+    the intent (never invent a span from a capped page) is right; the zero it prints is the part to
+    cut. Nothing pins the phrase today (`grep 'weeks' tests/settled-decisions-*` → no assertion), so
+    the change is cheap; add the whole-sentence assertion in the same commit, which the sibling
+    verification run (`verification/tests.json`, check `settled-summary-span-basis`) records as an
+    open gap.
+
+- **The counter-disambiguation sentence sits under the list, after the confusion it prevents**
+  `[design]` (P2 — spec deviation, AC-24)
+  - **What:** AC-24 requires "the new section's **subtitle** states that receipts are not counted
+    there". Rendered subtitle: `Read at <sha> · uncommitted records are not shown` — no mention of
+    receipts. The sentence exists, but as the **last paragraph of the body**:
+    `Decision receipts counted elsewhere on this card are a different set.` Below 25 rows that is
+    3,500 px away from the two numbers it disambiguates, and the X-ray line directly above the card
+    prints `Decision receipts: N`. Two counters still read as one at the moment of reading; the
+    disclaimer is where nobody is looking.
+  - **Flagged by:** Product Spec AC-24 + Risk R8; Nielsen #4.
+  - **Recommendation:** put it in the subtitle — `Read at <sha> · receipts not counted` — or attach it
+    to the X-ray line (the number that gets misread) as `title`/`aria-describedby`. Keep the body line
+    only if it earns a second job; today it duplicates the subtitle claim.
+
+## 4. 🔎 Minor clarifications
+
+- **Twenty-five nested bordered boxes where the card uses one box with dividers** `[design]` (P3).
+  Each row is `rounded-md border px-2 py-1.5` inside `SECTION_SURFACE`, separated by 4 px gaps, so a
+  capped corpus renders 25 mini-cards inside a card. The house pattern for a set of rows is one
+  bordered container with `divide-y divide-border` (`components/detail/input-files.tsx:38`,
+  `components/detail/research-detail-dialogs.tsx:83`). One border and dividers would also read as one
+  ledger rather than 25 decisions that happen to be near each other.
+- **The commit is repeated 25 times at the weight of the author and the date** `[design]` (P3). Every
+  row's mono line ends with the same 12-char SHA the subtitle already states. AC-21 forbids removing
+  it from the row, so the fix is emphasis, not deletion: render the row head only when it differs from
+  the section head (a branch or fallback read), and keep it in the copyable text otherwise.
+- **The per-row toggle does not name the region it opens** `[accessibility]` (P3). `aria-expanded` is
+  present; `aria-controls` is not, so a screen reader announces "expanded" without naming the target.
+  The repo already uses `aria-controls` on disclosure buttons (`components/conversation/batch-options.tsx:69`).
+  One `id` + one attribute.
+- **The empty state says "for this project" while the read may be a branch or a recorded snapshot**
+  `[design]` (P3). `No settled decision is committed for this project.` is true of the project; the
+  read is of one commit, and the same section will plainly label itself a branch view one state over.
+  "…at <sha>" or "…in what was read" keeps both sentences honest.
+- **`supersedes` is returned and never shown** `[design]` (P3). `Row` carries `supersedes: string[]`;
+  no surface renders it, so a reader cannot see what a decision retired except through the dangling-
+  edge refusal. Either drop the field from the row type (YAGNI) or put "retires N" in the row's source
+  detail, which is the one place with room.
+- **`FEATURES.md` describes the age span's old basis** `[process]` (P3). It says the span is "derived
+  from the returned dates"; shipped, it is derived from the corpus-wide `oldestDate` (page-scoped
+  would be wrong above the cap). The same paragraph also omits the `showing N` suffix. The sibling
+  verification run already records this as carry-forward; it is a prose fix, not a code one.
+
+## 5. ✅ Strengths
+
+- **The honest states are real, not promised.** Measured in the rendered DOM: `unreadable` renders no
+  number at all (empty live region), `empty` renders `0 settled` plus "A settled decision is a
+  committed file under docs/settled/", `refused` renders `0 settled · 1 refused` with the whole
+  refusal above the list — and no sentence of the empty copy survives into the refused one. That is
+  AC-8/AC-10/AC-15 observed rather than asserted.
+- **Provenance is never a click away.** The commit is in the subtitle of the *closed* row and on every
+  decision row, and the two failure modes of a read (a discarded checkout, a branch commit) each get
+  their own sentence (`Recorded commit … this card's checkout is gone`, `Branch view · read at … ·
+  card recorded …`) instead of an `unreadable` shrug.
+- **The count is corpus-true above the cap.** Measured at 25 + 3: `28 settled over 7 weeks · showing
+  25` with `3 more in docs/settled — this section shows the newest 25.` The summary does not report
+  the page as the corpus — the failure mode the previous verification blocked on — and it is now
+  guarded by a rendered case.
+- **The refusal tone is narrow and the live region is early.** Only the ` · N refused` suffix wears
+  amber; the healthy count keeps the neutral tone. The `aria-live` region renders empty before the
+  read resolves, so the count that arrives after mount is actually announced — both verified in the
+  rendered HTML this session, not inferred from classes.
+- **The gates are green on the tree under review.** `npm run test:settled-section` 25/25 at 275fa685
+  (run this session); the full suite, typecheck, shape, lint, architecture and security results are
+  recorded in `runs/exec_85v2xxj1/verification/tests.json`. No AI slop in the surface: no decorative
+  gradient, no invented badge, no icon-only control, and the copy is specific where generic copy would
+  be easier ("Close and reopen this section to read again — that is the only retry").
+
+## 6. [needs browser] flag summary
+
+| Finding | Why source cannot settle it | How to settle |
+|---|---|---|
+| Refusal-text contrast (`text-amber-700 dark:text-amber-300` on `bg-amber-500/10`; `TEXT_META` on the same tint) | Host supplies the colour tokens; `dist/app.css` defines none of them (measured) | `getComputedStyle` in a live card; 12–13 px needs ≥ 4.5:1 |
+| Live-region announcement on mount inside a `<summary>` | AT behaviour, not markup | VoiceOver/NVDA on a card open; expect the count once, not twice |
+| Focus ring visibility inside the host shell | The host may intercept focus | Tab through closed summary → 25 `Source` controls |
+| Hover feel of the `Source` control (ghost pill + dotted underline) | CSS is verifiable, the double affordance is a perception | Hover one row in a live panel |
+
+## 7. Verification record
+
+| Phase | Run? | Evidence |
+|---|---|---|
+| P1 — E2E / rendered behaviour | ⚠️ substituted | No browser lane exists for this card (`plans/testing-strategy.md` names a real browser an anti-pattern; no dev server). Substituted with the real DOM rendered in headless Chromium for geometry, and 25/25 rendered cases for open/close, empty, refused, unreadable, capped, reopen re-read, live region, axe. |
+| P2 — UI quality (this report) | ✅ | A11y, responsive/overflow, state coverage, hierarchy, density, copy, consistency, AI-slop scan. |
+| P3 — Unit tests | ✅ (impact subset) | `npm run test:settled-section` 25/25 at 275fa685; the full suite and the rest of the gates are recorded in `verification/tests.json`. |
+| P4 — Parallel review | ➖ | Not duplicated: this change already passed critique passes 3–4 and the product/interface gates; this report is itself a fresh-context pass over the UI only. |
+| P5 — Final checklist | ⚠️ one open | Docs updated in the same change ✅ (`FEATURES.md`, X-ray rename). **Open:** AC-24's subtitle placement (Important, above), and the two test-quality gaps the sibling verification run records (`settled-summary-span-basis`, `settled-refusal-tone-is-narrow`). |
+
+**Intent alignment:** the card's slice is "a deduplicated active-decision view sourced only from
+git-committed artifacts". The rendered panel reads committed records only, never `.stelow/`, and the
+retired record is absent from the parsed DOM rather than merely unrendered — so the deliberate choices
+this review does *not* count as defects are: the per-row `Source` disclosure (H's nesting ceiling), the
+44 px `Source` target (AC-26), the absence of the writer, and the corpus-wide count above the cap.
+
+## Hand-off (workflow mode)
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : done
+artifacts      : .stelow/2026-10-10/sw-card_g89gtmwt/runs/exec_85v2xxj1/verification/ui-review.md
+next-candidate : run `scripts/stelow next` (ui-review complete; one P1 layout finding and four P2
+                 findings named, none a state or data-correctness defect)
+gate           : none
+rework-on      : execution
+```

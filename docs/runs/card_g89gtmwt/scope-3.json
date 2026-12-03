@@ -1,0 +1,58 @@
+{
+  "record": {
+    "files_touched": [
+      "lib/settled-decisions.mjs",
+      "lib/settled-decisions-corpus.mjs",
+      "lib/settled-decisions-presentation.mjs",
+      "server/runtime/settled-decisions-read.ts",
+      "server/runtime/settled-decisions-surface.ts",
+      "server/settled-decisions-contract.ts",
+      "components/detail/settled-decisions-section.tsx",
+      "tests/settled-decisions-read.test.mjs",
+      "tests/settled-decisions-surface.test.mjs",
+      "verification/hand-mutations.md"
+    ],
+    "commands_run": [
+      "npm run test:settled -> exit 0 (12 + 13)",
+      "npm run test:settled-read -> exit 0 (15)",
+      "npm run test:settled-boundaries -> exit 0 (5)",
+      "npm run test:settled-section -> exit 0 (31)",
+      "npm run typecheck -> exit 0",
+      "npm run quality:shape -> exit 0"
+    ],
+    "limitations": "The audit rework scopes were executed in one commit (91095706) before they were created as scopes; the red proof below was captured by re-applying each original defect to the fixed tree and watching the new test go red, not by watching the defect on the pre-fix tree."
+  },
+  "freeze_sha": "91095706",
+  "baseline": {
+    "npm run test:settled-read": 0,
+    "npm run test:settled-section": 0,
+    "npm run typecheck": 0
+  },
+  "scope_id": "scope-3",
+  "acceptance_criteria": [
+    "A live workspace is read at its HEAD and labelled as a workspace read",
+    "A card whose checkout is gone reads its recorded commit and labels it recorded",
+    "No workspace and no recorded commit is no-workspace, never empty",
+    "A card kind this section does not mount on is refused rather than read"
+  ],
+  "verify_commands": [
+    "npm run test:settled-read"
+  ],
+  "target_files": [
+    "server/runtime/settled-decisions-surface.ts",
+    "tests/settled-decisions-surface.test.mjs"
+  ],
+  "test_map": {
+    "tests/settled-decisions-surface.test.mjs": [
+      "A live workspace is read at its HEAD and labelled as a workspace read",
+      "A card whose checkout is gone reads its recorded commit and labels it recorded",
+      "No workspace and no recorded commit is no-workspace, never empty",
+      "A card kind this section does not mount on is refused rather than read"
+    ]
+  },
+  "red_proof": {
+    "failed_command": "return source: 'workspace' from the recorded fallback branch, then npm run test:settled-read",
+    "exit_code": 1,
+    "output_excerpt": "not ok 13 - a card whose checkout is gone reads its recorded commit and says so"
+  }
+}

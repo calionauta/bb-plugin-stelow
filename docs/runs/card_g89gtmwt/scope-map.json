@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "mapId": "card-g89gtmwt-scope-map-v1",
+  "status": "draft",
+  "shapeVersion": "spec-product_v3 rev 3.1",
+  "provenance": [
+    "plans/spec-product_v3.md",
+    "gate-approved.md",
+    "critiques/decisions-receipt.md",
+    "critiques/gap-resolution-pass4.md",
+    "critiques/critique-report-pass3.md",
+    "runs/exec_fuiqwatj/recon/shape.md",
+    "state.md",
+    "skills/stelow-product-scope-mapping/SKILL.md",
+    "lib/scope-map.mjs",
+    "lib/decision-receipts.mjs",
+    "lib/decision-lineage.mjs",
+    "lib/decision-xray.mjs",
+    "lib/gap-registry.mjs",
+    "lib/trackables.mjs",
+    "server/core-migrations.ts",
+    "server/runtime/git-evidence.ts",
+    "server/runtime/card-audit-trail.ts",
+    "server/runtime/wiring/gate-surfaces.ts",
+    "server/runtime/wiring/rpc-surfaces.ts",
+    "server/card-detail-rpc-contract.ts",
+    "server/scope-xray-contract.ts",
+    "components/disclosure.tsx",
+    "components/detail/build-detail-content.tsx",
+    "components/detail/scope-xray.tsx",
+    "tests/card-surface-consistency.test.mjs",
+    "tests/card-design-tokens.test.mjs",
+    "tests/answer-door-contract.test.mjs",
+    "tests/audit-trail-e2e.test.mjs",
+    "scripts/check-source-budgets.mjs",
+    "FEATURES.md",
+    ".gitignore"
+  ],
+  "openDecisions": [
+    "Recorded-commit source for the discarded-workspace fallback (AC-12). No card-level column exists: the cards table (server/core-migrations.ts:44-61) carries no git_root or head_sha, and the spec cites question_evidence, which only has rows when an artifact-bearing question was asked. This map picks the newest verification_runs row (git_root and head_sha are both NOT NULL, card-scoped index at core-migrations.ts:125-136). Confirm at the interface gate; the honest limit is that a card which never ran verification answers no-workspace.",
+    "The spec's response type carries one head, but AC-13 needs the workspace commit and the card's recorded commit named together. This map adds recordedHead: string | null as a sibling and keeps the four-state discriminant untouched; the interface gate should confirm the field name before the schema is written.",
+    "Read-side corpus cap, a number the spec does not fix. Ordering by date requires parsing every file, and each path costs one git show, so AC-20's 25-row cap cannot bound the read. This map pins a 100-file read cap surfaced as a named count (never silent truncation). Confirm, or replace the number with a byte ceiling.",
+    "Content fetch shape: execFile has no stdin, so git cat-file --batch would need a second runner that AC-18 forbids. This map pins one git show <sha>:<path> per path, with a per-file failure rendered as a file-level refusal rather than a whole-corpus unreadable. Confirm the subprocess count is acceptable at the expected corpus size.",
+    "Section mount scope: the corpus is project-wide, so a second mount on explore or research cards would show the identical list. This map mounts on build cards only (BuildCardContent). If the scope gate wants every card kind, that is one branch in CardKindContent plus its test."
+  ],
+  "scopes": [
+    {
+      "id": "record-grammar",
+      "title": "The settled-decision record: grammar, normalisation, and its fixture corpus",
+      "outcome": "lib/settled-decisions.mjs turns one Markdown file's text into exactly one record or one file-level refusal, and the committed fixture corpus parses to the rows the grammar promises — no git, no corpus, no React.",
+      "capabilities": [
+        "lib/settled-decisions.mjs",
+        "lib/settled-decisions.d.mts",
+        "parseSettledDecision",
+        "SETTLED_DECISION_STATUSES",
+        "frontmatterBlock (imported from lib/gap-registry.mjs:36)",
+        "tests/settled-decisions.test.mjs",
+        "tests/fixtures/decisions/"
+      ],
+      "inScope": [
+        "One new pure module in lib/ with a hand-written .d.mts beside it, following the lib/run-failure.mjs precedent; the 400-line file and 50-line function budgets still apply (scripts/check-source-budgets.mjs:18-19)",
+        "Grammar as the spec pins it: id uses the shipped rule ^[A-Za-z0-9_.-]{1,80}$ imported from lib/decision-receipts.mjs:16; title 1-140 characters after normalisation; status one of active|superseded|withdrawn; author non-empty; date a real YYYY-MM-DD calendar date; supersedes zero or more id-shaped entries; unknown keys tolerated and ignored",
+        "frontmatterBlock is imported from lib/gap-registry.mjs:36-45, not re-implemented, and gap-registry.mjs itself is untouched",
+        "Normalisation stated once and tested: trim each scalar, strip one pair of matching single or double quotes, treat a blank value as absent, take a list item as a line whose first non-space character is '-' at uniform indentation, and refuse a list that mixes indentations",
+        "The parser validates SHAPE only and returns { record } | { refusal } carrying field, value, reason and door; corpus rules (dangling supersedes, duplicate ids, status filtering, ordering) live in corpus-reader, so one parse can never produce two verdicts",
+        "The fixture corpus under tests/fixtures/decisions/ is the spec's eight cases: an active record, the record it supersedes, a withdrawn record, a dangling edge, a same-id pair, a quoted scalar, a multi-line list, and one file missing author",
+        "Node tests assert parsed output per fixture plus the refusal table: id outside the character class, malformed date, impossible date (2026-02-30), 141-character title, unknown status. A refusal that truncates instead of refusing fails the test",
+        "The noun is settled decision throughout; this module imports nothing from the receipt subsystem (lib/decision-*.mjs), which keeps its own edge-driven vocabulary and its own counter",
+        "Fixtures are the parser's table and nothing else: the reader is path-scoped to docs/settled/, so it cannot read tests/fixtures/decisions/ and must not be pointed at it (AC-19)"
+      ],
+      "outOfScope": [
+        "Any git call: no ls-tree, no show, no HEAD, no repository path — the module takes text and a filename",
+        "Corpus-level rules: dangling supersedes resolution, same-id precedence, status filtering, ordering and capping belong to corpus-reader",
+        "Changing the shipped receipt grammar, resolveLive, freshnessOf, or the summary sentence in lib/decision-xray.mjs",
+        "Adding a YAML dependency: the repo already reads frontmatter, and one grammar for one directory does not earn a parser package",
+        "Any writer, template generator, migration or backfill of records",
+        "Any .stelow/ path: the parser never learns that directory exists"
+      ],
+      "dependsOn": [],
+      "status": "current"
+    },
+    {
+      "id": "corpus-reader",
+      "title": "The strict HEAD read, the refusal rules, and the four-state response",
+      "outcome": "The card-scoped read runs git ls-tree -r <commit> -- docs/settled against the card's repository through one shared strict runner and returns exactly one of unreadable | empty | refused | populated, with every defect carried as a refusal naming its file(s), field, value and door.",
+      "capabilities": [
+        "server/runtime/settled-decisions-read.ts",
+        "lib/settled-decisions-corpus.mjs",
+        "lib/settled-decisions-corpus.d.mts",
+        "runGitIn strict flag (server/runtime/git-evidence.ts:61)",
+        "SettledDecisionsRead union",
+        "readSettledDecisions"
+      ],
+      "inScope": [
+        "The pure merge lives in lib/settled-decisions-corpus.mjs: input is the parsed rows plus the commit they were read at, output is the four-state response without any subprocess. Node tests cover empty, refused, populated and unreadable without touching git",
+        "The git half lives in server/runtime/settled-decisions-read.ts and stays thin: resolve the repository the way card-audit-trail.ts:42-46 does, one ls-tree, N content reads, one pure call. The repository path is an argument, never a module-level constant (AC-19)",
+        "Strictness is a flag on the ONE existing runner: runGitIn gains an optional trailing { strict } and is exported from git-evidence.ts, resolving { ok, code, stdout, stderr } when strict so an unborn HEAD (exit 128, 'Not a valid object name HEAD') is distinguishable from an empty pathspec. The five existing consumers keep their two-argument fail-soft calls and are not edited (AC-18)",
+        "Reads are commit-addressed, not worktree-addressed: git ls-tree -r <sha> --name-only -- docs/settled, then git show <sha>:<path> per path, so the same code answers for a live workspace and for a discarded card's recorded commit. Content is per path because execFile has no stdin and cat-file --batch would be a fourth runner",
+        "Commit resolution: the workspace HEAD when it resolves, otherwise the newest verification_runs row for the card (git_root + head_sha, server/core-migrations.ts:125-136). The response names the commit it read and, when that differs, the recorded commit beside it (AC-12, AC-13)",
+        "An absent docs/settled/ is empty, not a failure: the pathspec exits 0 with zero rows whether the directory is missing or holds nothing, and no second probe is added to tell those apart (pass-4 CRIT-01)",
+        "unreadable is reserved for a tree that cannot be read at all: no-workspace, not-a-repo, unborn-head, exec-failed, timeout — one copy line each, and the door for every one is closing and reopening the section, which re-reads uncached (AC-13)",
+        "The four states are proven disjoint by one precedence function: populated is at least one usable record, refused is files present and none usable, empty is nothing present, unreadable is nothing readable. refused is never a second name for empty",
+        "Defect levels follow the spec's table: a dangling supersedes keeps its record and refuses at record level; a missing or invalid field drops that file and refuses at file level; two records sharing an id resolve active-before-non-active, then newest date, then path, with a corpus refusal naming both files while byte-equal copies collapse silently",
+        "Ordering and size: newest date first then id, capped at 25 rows with an 'N more' line naming the remainder, and each row carries its own head so a row quoted into a PR still names the commit that proved it (AC-20, AC-21)",
+        "Corpus cases build their own temporary repository (mkdtemp + git init + git commit, tests/audit-trail-e2e.test.mjs:47-53), never the shared checkout, plus one case for the recorded-commit fallback and one for an unborn HEAD"
+      ],
+      "outOfScope": [
+        "A cards.git_root/head_sha migration or any write that records a commit: this slice is a forward-only read",
+        "Reading the receipts store, .stelow/, docs/runs/<card>/ or specs as decision sources — all measured empty at 68849b42 (0 of 19 manifests parse, 0 specs committed)",
+        "Caching, polling, a file watcher or a realtime subscription: AC-14 requires an uncached re-read on open",
+        "Fixing the writer's tolerated dangling edge (server/runtime/decision-store.ts, lib/decision-lineage.mjs) — the reader refuses what the writer accepts, and the writer is another card",
+        "Changing the 1 MiB maxBuffer or the 15 s timeout on the shared runner",
+        "Any UI, RPC registration or copy — that is panel",
+        "A second or third git runner: no gitRunner clone, no edit to card-diff.ts or integration-proof.ts"
+      ],
+      "dependsOn": [
+        "record-grammar"
+      ],
+      "status": "current"
+    },
+    {
+      "id": "panel",
+      "title": "The closed Settled decisions section, its RPC registration, and the one-line rename",
+      "outcome": "A build card's closed Settled decisions section lists the active records with id, title, author, date, file and commit, shows refusals above them, states the commit it read and what it does not count, and the X-ray receipts counter is renamed so the two numbers cannot be read as one.",
+      "capabilities": [
+        "components/detail/settled-decisions-section.tsx",
+        "server/settled-decisions-contract.ts",
+        "server/runtime/settled-decisions-surface.ts",
+        "server/runtime/wiring/gate-surfaces.ts",
+        "server/runtime/wiring/rpc-surfaces.ts",
+        "settledDecisions RPC",
+        "DisclosureSection",
+        "SECTION_SURFACE",
+        "FEATURES.md"
+      ],
+      "inScope": [
+        "One new section component at components/detail/settled-decisions-section.tsx built on DisclosureSection and SECTION_SURFACE, picking a named disclosure family and hand-rolling no <details> of its own",
+        "Closed by default, proven the way the repo proves it: the file joins SECTION_FILES and the UNEARNED list in tests/card-surface-consistency.test.mjs, which are two separate assertions (surface token, and no unconditional defaultOpen)",
+        "Mounted once, in BuildCardContent (components/detail/build-detail-content.tsx:66-111), below the live surfaces and above the conversation. The exact slot is the interface stage's; the single mount is this scope's",
+        "The response schema is its own module, server/settled-decisions-contract.ts, following server/scope-xray-contract.ts (52 lines) as precedent and spread into cardDetailRpcContract — card-detail-rpc-contract.ts sits at 374/400 and keeps that headroom instead of absorbing a four-state union",
+        "All four registration points in one commit: the contract, the factory in server/runtime/settled-decisions-surface.ts, wiring/gate-surfaces.ts (beside auditTrailStatus:73) and wiring/rpc-surfaces.ts (beside auditTrailStatus:127), with a pin that asserts the map entries themselves the way tests/answer-door-contract.test.mjs pins its doors",
+        "Subtitle states the commit read and the omission (uncommitted records are not shown); when the workspace commit differs from the recorded one the section labels itself a branch view and names both commits (AC-11, AC-13)",
+        "Refusals render as rows above the list, each carrying kind, files, field, value and door, counted in the hint — the hint shows the active count including 0, appends the refusal count in the refusal tone, and shows no number at all when unreadable (AC-10, AC-15)",
+        "Rows carry id, title, author, date, file and their own head; the 25-row cap ends with an 'N more' line naming the remainder",
+        "Same commit, the copy: FEATURES.md gains the six-field copy-paste record template plus one paragraph on when a record is worth writing, and the FEATURES prose at :302-303 along with components/detail/scope-xray.tsx:78 rename the receipts counter to 'Decision receipts' (AC-23, AC-24)",
+        "Every control is min-h-11 with cursor-pointer and every type size a named step of lib/design-tokens.ts; the empty rendering and the refused rendering differ visibly, asserted as a difference rather than as two existences (AC-26)",
+        "The commit names the upstream blueprint proposal this portable pattern owes (AGENTS.md, 'Upstream blueprint'): the wording and its landing commit in calionauta/stelow are recorded in the delivery trail (AC-25)",
+        "A second, fresh-context subagent writes or red-teams the behaviour test, and the delegation is recorded — AGENTS.md forbids the implementer being the test's only author",
+        "The commit runs lint, quality:shape, typecheck and npm test, then build:reload and a dist/ grep for a string this change itself emits (the pinned empty-state sentence) — the bundle is the proof, not the source"
+      ],
+      "outOfScope": [
+        "Create, edit, delete or restore affordances — the files are the interface",
+        "The agent-facing transport: no prompt block, no bb stelow verb, no resolver export for agents",
+        "Mounting on explore or research cards, or any board-level aggregate — the corpus is project-wide and one mount answers the question",
+        "Removing or replacing the Scope X-ray's receipts sentence; it stays and is renamed",
+        "Any cache, poll, live update or realtime subscription: reopening the section is the refresh",
+        "Row copy, hover, focus and keyboard traversal detail beyond the design tokens — that is the interface stage's (LOW-01)",
+        "Landing the upstream blueprint edit in this repo; there is no such file here, and the proposal is a separate commit"
+      ],
+      "dependsOn": [
+        "corpus-reader"
+      ],
+      "status": "current"
+    }
+  ]
+}

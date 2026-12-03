@@ -1,0 +1,60 @@
+{
+  "scope_id": "panel",
+  "acceptance_criteria": [
+    "A build card shows one closed Settled decisions section built on DisclosureSection and SECTION_SURFACE, with no hand-rolled details element",
+    "The closed summary shows the active count including 0, appends the refusal count in the refusal tone when refusals exist, and shows no number at all when the read is unreadable",
+    "The section lists rows with title, author, date, path and the commit they were read at, newest first",
+    "Refusals render as rows above the list, each naming kind, files, field, value and door",
+    "Above the 25-row cap the list ends with a line naming the remainder",
+    "The subtitle states the commit that was read and that uncommitted records are not shown; when the read commit differs from the recorded commit it labels itself a branch view and names both",
+    "The empty rendering and the refused rendering differ visibly",
+    "Reopening the section re-reads with no cache",
+    "The RPC registers at all four anchors: contract fragment in RPC_FRAGMENTS, factory, wiring/gate-surfaces.ts, wiring/rpc-surfaces.ts",
+    "The X-ray meta line reads Decision receipts, not Decisions",
+    "FEATURES.md carries the six-field copy-paste record template and one paragraph on when a record is worth writing",
+    "Every control is min-h-11 with cursor-pointer and every type size is a named design-token step"
+  ],
+  "verify_commands": [
+    "npm run typecheck",
+    "node --test tests/card-surface-consistency.test.mjs tests/card-design-tokens.test.mjs",
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-section.test.mjs",
+    "npm run quality:shape",
+    "npm run build:reload"
+  ],
+  "target_files": [
+    "components/detail/settled-decisions-section.tsx",
+    "server/settled-decisions-contract.ts",
+    "server/rpc-contract.ts",
+    "server/runtime/settled-decisions-surface.ts",
+    "server/runtime/wiring/gate-surfaces.ts",
+    "server/runtime/wiring/rpc-surfaces.ts",
+    "components/detail/build-detail-content.tsx",
+    "components/detail/scope-xray.tsx",
+    "tests/card-surface-consistency.test.mjs",
+    "FEATURES.md"
+  ],
+  "test_map": {
+    "tests/settled-decisions-section.test.mjs": [
+      "A build card shows one closed Settled decisions section built on DisclosureSection and SECTION_SURFACE, with no hand-rolled details element",
+      "The closed summary shows the active count including 0, appends the refusal count in the refusal tone when refusals exist, and shows no number at all when the read is unreadable",
+      "The section lists rows with title, author, date, path and the commit they were read at, newest first",
+      "Refusals render as rows above the list, each naming kind, files, field, value and door",
+      "Above the 25-row cap the list ends with a line naming the remainder",
+      "The subtitle states the commit that was read and that uncommitted records are not shown; when the read commit differs from the recorded commit it labels itself a branch view and names both",
+      "The empty rendering and the refused rendering differ visibly",
+      "Reopening the section re-reads with no cache",
+      "The RPC registers at all four anchors: contract fragment in RPC_FRAGMENTS, factory, wiring/gate-surfaces.ts, wiring/rpc-surfaces.ts"
+    ],
+    "tests/card-surface-consistency.test.mjs": [
+      "A build card shows one closed Settled decisions section built on DisclosureSection and SECTION_SURFACE, with no hand-rolled details element"
+    ],
+    "tests/card-design-tokens.test.mjs": [
+      "Every control is min-h-11 with cursor-pointer and every type size is a named design-token step"
+    ]
+  },
+  "baseline": {
+    "node --test tests/card-surface-consistency.test.mjs tests/card-design-tokens.test.mjs": 0,
+    "node tests/settled-decisions-section.test.mjs": "missing (file does not exist yet)",
+    "npm run typecheck": 0
+  }
+}

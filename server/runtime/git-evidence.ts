@@ -23,6 +23,9 @@ import {
 } from "node:fs";
 import { isAbsolute, join as nodeJoin } from "node:path";
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
+import { runGitIn, type GitRunResult } from "./git-runner.js";
+
+export { runGitIn, type GitRunResult };
 import { detectedTestCommand } from "../../lib/audit-verification.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { createDiscardEvidence } from "./discard-evidence.js";
@@ -57,27 +60,6 @@ export type GitEvidenceDeps = {
   db: ReturnType<BbPluginApi["storage"]["database"]>;
   cardWorkspace: (card: WorkerCard) => Promise<{ path: string; hostId: string | null } | null>;
 };
-
-/** Run a git command in a directory; failures read as an empty stdout. */
-function runGitIn(
-  cwd: string,
-  args: string[],
-  maxBuffer = 1024 * 1024,
-): Promise<{ ok: boolean; stdout: string }> {
-  return new Promise((done) => {
-    execFile(
-      "git",
-      args,
-      { cwd, timeout: 15_000, maxBuffer },
-      (error, stdout) => {
-        done({
-          ok: !error,
-          stdout: typeof stdout === "string" ? stdout : "",
-        });
-      },
-    );
-  });
-}
 
 /** Remove a card's linked worktree and the branch it carried. */
 async function dropLinkedWorktree(

@@ -303,7 +303,62 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   feed `decisionReads`. A fresh contradiction between two live receipts warns
   on the spot (stdout plus trail comment naming both sides) instead of waiting
   to be found, and the Scope X-ray header carries one decisions sentence
-  (live/stale counts plus any contradiction) — never a badge per scope.
+  (live/stale counts plus any contradiction) — never a badge per scope. That
+  header line reads **Decision receipts**, because a second, different counter
+  now sits on the same card (see *Settled decisions*).
+- **Settled decisions on a build card.** A closed section lists the decisions
+  that are in force for the project, read from committed Markdown files under
+  `docs/settled/` at one commit — never from the gitignored `.stelow/` store and
+  never from an uncommitted file. Each row carries its title, author, date and
+  the commit it was read at; a per-row source reveals its declared id and path.
+  A record whose own `status` is not `active` is absent, and a superseded
+  decision is provably gone rather than merely unrendered — it is COUNTED, not
+  only dropped: the summary reads "2 settled · 1 retired", so a corpus whose
+  every record has been retired is distinguishable from a project that never
+  wrote one. That distinction decides the empty state's sentence: with nothing
+  committed the section says "No settled decision is committed for this
+  project." and names `docs/settled/`; with records committed and all retired it
+  says "N committed decisions are retired, so none is in force here." instead,
+  because the first sentence is false about a repository that does hold a
+  record. Defects render as
+  refusal rows above the list, each naming file, field, value and the fix;
+  the closed summary shows the active count (including `0`), appends the refusal
+  count, and shows no number at all when the read could not happen, so a failed
+  read never reads as a clean corpus. The summary also carries the set's age
+  span ("over N weeks"), derived from the oldest and newest dates in the whole
+  corpus rather than the visible page — a count says how many decisions are in
+  force, not how fresh the set is. Above the 25-row cap the count stays
+  corpus-wide and the summary names the page it is showing ("28 settled over 7
+  weeks · showing 25"); a single decision reports no span, because one record has
+  no span to report. The subtitle names the
+  commit read, says uncommitted records are not shown, labels a branch view when
+  the workspace HEAD differs from the commit the card recorded, and says
+  "Recorded commit … checkout is gone" when the read had to fall back to the
+  card's recorded commit after its workspace was discarded, and in every state
+  says that the decision receipts counted elsewhere on the card are a different
+  set. Reopening re-reads with no
+  cache. A record is a Markdown file with this frontmatter:
+
+  ```markdown
+  ---
+  id: panel-reads-committed-records
+  title: The panel reads only committed settled decisions
+  status: active
+  author: deploy
+  date: 2026-10-28
+  supersedes:
+    - panel-reads-any-decision-file
+  ---
+  ```
+
+  Write one when a decision would otherwise be re-litigated by someone who was
+  not in the room: a scope boundary, a policy, a construction choice with a
+  named cost. Do not write one for a task, a status, or anything the code or the
+  run bundle already answers — the section exists to answer "what is still
+  settled", and a corpus of chores stops answering it. This repository commits
+  two records under `docs/settled/` as the worked example: one active decision
+  and the one it supersedes, so the absent row is visible from the first
+  checkout.
 - **Scope Mapping in Explore** (`scope-mapping`). Explore can run the
   `stelow-product-scope-mapping` method as one focused technique. It writes the
   readable `explore-scope-map.md` artifact first and may include validated
@@ -1139,7 +1194,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   appends `open-questions=<n>` per card when anything is open, which is that
   probe's real answer. A card whose live read fails omits the column entirely
   rather than printing `0`: an unknown is not a zero, and a zero is the claim
-  that stops a worker from asking the one question it needed to ask.
+  that stops a worker from asking the one question it needed to ask. A finished
+  card's questions closed with it, so a Done card omits the column even when
+  `expired_questions` still holds an unanswered row — a count there advertises
+  a wait whose answer form opens empty, the same phantom wait the board stopped
+  showing.
   A preview is CLOSED by default, and closed means the control and nothing
   else: no peek, no faded fragment, no "What this looks like" label above it.
   One labelled "Show preview" button (the shared chevron, `aria-expanded`)
@@ -2723,6 +2782,47 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   it has waited — with an all-clear empty state —
   signal chips for both ride the closed header only when nonzero, so a calm
   board shows no amber. Empty boards render no strip.
+- **Recent releases** (`projectReleases`, `lib/project-releases.mjs`,
+  `server/runtime/project-releases.ts`). What shipped, read from each
+  project's own record instead of from card rows: a **Releases** chip under
+  the Build board's filters names the newest release — version and day — and
+  opens a right-side slide-over with the last five releases of the selected
+  project, or, when no project filter is set, the newest release across every
+  project plus how many shipped — and how many this read could not read at all.
+  That last count is `unreadable` only: a project with no repository, a missing
+  path, no tags or no release record is an answer, and the drawer names it. So a
+  healthy host shows no failure suffix, and a fleet of only non-repos shows none
+  either — the drawer is where a project's absence is read, project by project.
+  Tags
+  are the spine, the changelog is the
+  meaning: the spine is `git for-each-ref` (so `archive/…` and
+  `pre-merge-backup` tags never become releases), ordered by **tag day
+  descending with semver precedence and the version text as a stable
+  last-resort tie-break**, because one project can
+  carry a `v1.x` line from August beside a `v0.8x` line from October and
+  version order would put six-week-old work on top. The changelog is read
+  **at the tag** (`git show <tag>:CHANGELOG.md`), never from the working tree:
+  three of six checkouts on this host sat behind their own tags, one by 76
+  commits, so a tree read would report `0.87.0` as newest while `0.99.0` had
+  shipped that morning. Each row quotes the release's own text — its indented
+  prose paragraph, else its first bullet, else a fixed "no notes were written"
+  phrase — extracted, never generated. Absence is a sentence, not an empty
+  list: `no repo`, `no tags`, `no release record`, `path missing` and
+  `unreadable` are five different answers, and one broken project never
+  empties the rest because every project settles on its own under one
+  deadline — the drawer keeps it on the list, readable projects first, rather
+  than dropping a row that would then read as a project that shipped nothing.
+  A project that answered "nothing recorded" gets **no chip at all** rather
+  than an empty one; a read that *failed* keeps its chip and says so, because
+  a broken read is a fact the board owes the reader and a missing chip is not.
+  Nothing is cached between drawer opens: the read is issued once per mount and
+  per project-filter change, and re-issued on open **only after a failure** —
+  opening is the retry the failed sentence points at, and re-reading a fleet
+  that already answered would re-run git over every project to learn what the
+  board already knows.
+  The chip is independent of the Flow strip on purpose: that strip
+  renders nothing when no card has finished, and a project can ship without
+  having finished a card.
 - **Review-wait aging** (`lib/inbox-severity.mjs`, `sweepEventSeverity`). A
   finished card nobody has opened used to read identically whether it landed
   this morning or a week ago: a completion is routine by tier and its card is

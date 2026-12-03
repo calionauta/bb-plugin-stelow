@@ -1,0 +1,95 @@
+{
+  "checks": [
+    {
+      "id": "settled-record-grammar",
+      "status": "passed",
+      "evidence": "npm run test:settled (unit half) green: tests/settled-decisions.test.mjs parses the six pinned fields and refuses missing/oversized/coerced values. Independently inverted in a throwaway copy (git archive of HEAD 19e357f5): accepting a title over 140 chars made 'not ok 6 - a title longer than 140 characters is refused rather than truncated' fail (exit 1), so the assertion is load-bearing."
+    },
+    {
+      "id": "settled-corpus-status-and-superseded-absence",
+      "status": "passed",
+      "evidence": "tests/settled-decisions-corpus.test.mjs 13/13 green, including 'only an active record is in force; one it supersedes is absent' and 'status alone decides: a superseded record no edge names is still absent' — the slice's done-when. Independent mutation M1 (dropped the status filter from foldSettledDecisions) turned cases 1, 2 and 5 red (3 fail, exit 1)."
+    },
+    {
+      "id": "settled-corpus-dedup-precedence",
+      "status": "passed",
+      "evidence": "Same suite: 'two copies of one id disagreeing resolve by precedence and name both files', 'an active copy beats a retired copy of the same id', 'byte-equal copies collapse silently' — the deduplicated half of the request, judged across every copy before filtering. Receipt M7 (path-only comparison) names the same test."
+    },
+    {
+      "id": "settled-commit-addressed-read",
+      "status": "passed",
+      "evidence": "npm run test:settled-read: 9/9 green against real mkdtemp git repositories — absent docs/settled/ is empty; unborn HEAD and not-a-repo are distinct unreadable causes; killed/timeout is a timeout, not empty; one unreadable file is a file-level refusal while the rest return; a recorded commit that still resolves is read at that commit and named. Receipts M4/M5 cover the empty-vs-unreadable mutations."
+    },
+    {
+      "id": "settled-boundary-no-stelow-or-worktree",
+      "status": "passed",
+      "evidence": "npm run test:settled-boundaries: 5/5 green, including 'a record committed under .stelow/ is never returned', 'an uncommitted file under docs/settled/ is not a record', 'a read writes nothing', 'two reads see a commit that landed in between' (no cache). Independent M6 (pathspec widened from docs/settled to .) turned 'not ok 1 - a record committed under .stelow/ is never returned' red."
+    },
+    {
+      "id": "settled-rendered-section",
+      "status": "passed",
+      "evidence": "npm run test:settled-section green (23 rendered cases across section, panel and a11y files): 'a retired record is absent from the parsed rendering, not merely hidden', refusals above the list, closed hint count incl. 0 and refusal tone, no number when unreadable, 25-row cap remainder, branch-view subtitle naming both commits, 'reopening the section issues a second read and shows a record committed in between'."
+    },
+    {
+      "id": "settled-accessibility-axe",
+      "status": "passed",
+      "evidence": "tests/settled-decisions-a11y.test.mjs 4/4 green: axe reports zero WCAG A/AA violations for the closed section in every state and the open section with refusals; each row's Source control is announced as 'Source for <title>' instead of 25 identical names; the count is announced via aria-live. Closes the prior run's B2."
+    },
+    {
+      "id": "settled-hand-mutation-receipts",
+      "status": "passed",
+      "evidence": "verification/hand-mutations.md registers M1-M10, each naming the mutation, the command and the red assertion, and is recorded as a state.md artifact. Not taken on trust: this run independently repeated M1, M6 and M8 in a throwaway copy and each named test failed with the receipt's stated message (exit 1), then the copy was discarded — the origin tree was never mutated (git status clean)."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exited 0 over the whole aggregate (11738 log lines, zero 'not ok'). The four settled bands run last and all pass (test:settled at log line 11301, test:settled-read 11475, test:settled-boundaries 11543, test:settled-section 11587), so the prior run's B1 (floor mismatch masking these bands) is closed."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exited 0."
+    },
+    {
+      "id": "quality-shape-and-lint",
+      "status": "passed",
+      "evidence": "npm run quality:shape exited 0: source shape ok (26 source files from the base commit, no changed line over 160 chars), source budgets ok, test boot cost 96.4% against the 99.8% ceiling (not raised), lint baseline 39 findings all inherited. npm run lint exits 0 with no finding in a changed file."
+    },
+    {
+      "id": "architecture-purity",
+      "status": "passed",
+      "evidence": "npm run architecture: 'no dependency violations found (1223 modules, 2676 dependencies cruised)' — the parser and fold stay pure, no lib/ -> server/ edge, so they remain testable without a subprocess."
+    },
+    {
+      "id": "production-security",
+      "status": "passed",
+      "evidence": "npm run security:production: 0 vulnerabilities. The read reaches git through execFile with an argv array (server/runtime/git-runner.ts) and shell left false, so a record path or id is never interpolated into a shell string."
+    },
+    {
+      "id": "suite-wiring-and-floor",
+      "status": "passed",
+      "evidence": "node tests/test-script-floor.test.mjs: 'test script floor ok: 96 test bands, one deleted band refused' — TEST_SCRIPT_FLOOR now equals the live band count, which is what the previous run's B1 required. node tests/suite-wiring.test.mjs: '611 test files wired into npm scripts'; every new settled file is reachable from the four test:settled* bands."
+    },
+    {
+      "id": "interface-pins-age-signal-and-fallback-caption",
+      "status": "passed",
+      "evidence": "The two interface pins the prior run blocked on now behave as specified, verified by direct execution of lib/settled-decisions-presentation.mjs: settledHint({populated, two dates 8 weeks apart}) -> '2 settled over 8 weeks', single date -> '1 settled over 0 weeks', empty -> '0 settled' (no age); settledSubtitle({source:'recorded'}) -> 'Recorded commit abcdef1234 · this card's checkout is gone', differing recordedHead -> 'Branch view · read at abcdef1234 · card recorded 9999999999'. FEATURES.md carries the age sentence and the recorded-commit fallback sentence. Caveat recorded in evidence: no committed test asserts either phrase."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No browser lane exists for this card and none is planned.",
+      "skipReason": "plans/testing-strategy.md names 'a real browser' as an anti-pattern for this card and the repository has no dev server; the disclosure's interaction is covered by 23 rendered happy-dom cases (open/close, empty, refused, unreadable, reopen re-fetch, axe)."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "Workspace: /home/deploy/repos/bb-plugin-stelow on feat/settled-decisions-view at 19e357f5, clean tree before and after this run (git status empty; no fixture, source or state file touched).",
+    "Slice done-when: the active decision set is visible (rendered rows + closed count) and a superseded decision is provably absent on the parsed corpus, not merely off-screen — asserted by tests/settled-decisions-corpus.test.mjs case 1/2 and tests/settled-decisions-section.test.mjs 'a retired record is absent from the parsed rendering'.",
+    "Source invariant: the read is commit-addressed under docs/settled/ only; .stelow/ and uncommitted files are unreachable, proven by tests/settled-decisions-boundaries.test.mjs and independently re-proven by widening the pathspec in a throwaway copy.",
+    "Commands run: npm test (exit 0); npm run typecheck (0); npm run quality:shape (0); npm run lint (0, no finding in a changed file); npm run architecture (0); npm run security:production (0); npm run test:settled, test:settled-read, test:settled-boundaries, test:settled-section, node tests/settled-decisions-a11y.test.mjs, node --test card-surface-consistency/card-design-tokens/card-information-hierarchy/suite-wiring (all 0).",
+    "Previous verification (runs/exec_cmgp6kpz) blocked on B1 floor 92 vs 96, B2 missing axe evidence, B3 missing hand-mutation receipts, B4 missing age signal, B4b fallback caption equal to a live read. All five are resolved and separately verified here; B1-B3 by the commands above, B4/B4b by direct execution of the presentation module.",
+    "Non-blocking debt (recorded, does not gate this slice): (1) no committed test asserts the 'over N weeks' phrase or the recorded-commit fallback caption — both are pure-function branches verified ad hoc this run, and a future regression there would not turn the suite red; (2) tests/helpers/settled-section-harness.mjs still shapes its refusal fixture with field 'status'/value 'dec_7' where the fold emits field 'id'/value <id>, so the rendered 'field = value' line is asserted against a shape production cannot produce (prior rework item 5, non-blocking); (3) the sequenced load() guards a stale read but the stub resolves in one tick, so only the 'read disabled' mutation is caught (documented as a known limit in verification/hand-mutations.md).",
+    "State, gates and completion flags were not touched by this run; only runs/exec_7lhp7gij/verification/tests.json was written."
+  ]
+}

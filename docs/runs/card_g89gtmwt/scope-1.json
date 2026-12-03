@@ -1,0 +1,61 @@
+{
+  "record": {
+    "files_touched": [
+      "lib/settled-decisions.mjs",
+      "lib/settled-decisions-corpus.mjs",
+      "lib/settled-decisions-presentation.mjs",
+      "server/runtime/settled-decisions-read.ts",
+      "server/runtime/settled-decisions-surface.ts",
+      "server/settled-decisions-contract.ts",
+      "components/detail/settled-decisions-section.tsx",
+      "tests/settled-decisions-read.test.mjs",
+      "tests/settled-decisions-surface.test.mjs",
+      "verification/hand-mutations.md"
+    ],
+    "commands_run": [
+      "npm run test:settled -> exit 0 (12 + 13)",
+      "npm run test:settled-read -> exit 0 (15)",
+      "npm run test:settled-boundaries -> exit 0 (5)",
+      "npm run test:settled-section -> exit 0 (31)",
+      "npm run typecheck -> exit 0",
+      "npm run quality:shape -> exit 0"
+    ],
+    "limitations": "The audit rework scopes were executed in one commit (91095706) before they were created as scopes; the red proof below was captured by re-applying each original defect to the fixed tree and watching the new test go red, not by watching the defect on the pre-fix tree."
+  },
+  "freeze_sha": "91095706",
+  "baseline": {
+    "npm run test:settled-read": 0,
+    "npm run test:settled-section": 0,
+    "npm run typecheck": 0
+  },
+  "scope_id": "scope-1",
+  "acceptance_criteria": [
+    "A corpus above the read cap reports truncation instead of a false total",
+    "The truncated remainder counts the files the read never opened",
+    "A truncated hint reads 'at least N settled' and the body names the cap"
+  ],
+  "verify_commands": [
+    "npm run test:settled-read",
+    "npm run test:settled-section"
+  ],
+  "target_files": [
+    "lib/settled-decisions-corpus.mjs",
+    "server/runtime/settled-decisions-read.ts",
+    "components/detail/settled-decisions-section.tsx",
+    "tests/settled-decisions-read.test.mjs"
+  ],
+  "test_map": {
+    "tests/settled-decisions-read.test.mjs": [
+      "A corpus above the read cap reports truncation instead of a false total",
+      "The truncated remainder counts the files the read never opened"
+    ],
+    "tests/settled-decisions-section.test.mjs": [
+      "A truncated hint reads 'at least N settled' and the body names the cap"
+    ]
+  },
+  "red_proof": {
+    "failed_command": "pass listedPaths: null from the read into the fold, then npm run test:settled-read",
+    "exit_code": 1,
+    "output_excerpt": "not ok 10 - a corpus larger than the read cap reports truncation instead of a false total"
+  }
+}

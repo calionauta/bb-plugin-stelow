@@ -57,7 +57,8 @@ git merge-base --is-ancestor <sha> origin/master && echo on-master
 
 Four things a reviewer of this set should look at before clearing the column, plus
 two gaps in the record-keeping itself. Every row is verified against
-`origin/master` as of `a3e7c581`, the last commit before this record's own.
+`origin/master` as of `a3e7c581`, which master's tip still is — this branch was
+merged up to it, so `git rev-parse origin/master` prints that sha.
 
 **Two rows were `unproven` when this record was started and landed on master
 before it was finished.** `card_rbkbfyqy` and `card_g89gtmwt` were both `done` on

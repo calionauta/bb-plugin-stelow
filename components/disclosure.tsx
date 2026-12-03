@@ -144,6 +144,14 @@ type DisclosureProps = {
   onToggle?: (open: boolean) => void;
   /** A tone the reader already learned from the hero; never a second surface. */
   tone?: "decision";
+  /**
+   * Let the summary wrap and drop the hint onto its own line. Opt-in, because
+   * 23 sections share this row and a global restyle would move all of them: a
+   * section whose hint is a live count (not a static word) is the one that needs
+   * the room, since `shrink-0` on the hint otherwise squeezes the label to zero
+   * width on a narrow panel.
+   */
+  wrap?: boolean;
 };
 
 /**
@@ -151,18 +159,20 @@ type DisclosureProps = {
  * an optional action. Extracted from `DisclosureSection` so the function stays
  * inside its size budget and the label's type steps are decided in one place.
  */
-function SectionSummary({ isOpen, title, subtitle, hint, action }: {
+function SectionSummary({ isOpen, title, subtitle, hint, action, wrap }: {
   isOpen: boolean;
   title: string;
   subtitle?: React.ReactNode;
   hint?: React.ReactNode;
   action?: React.ReactNode;
+  wrap?: boolean;
 }) {
   return (
     <summary className={cn(
       SUMMARY_ROW,
       "text-sm font-medium",
       subtitle ? "min-h-12" : "min-h-11",
+      wrap && "flex-wrap",
     )}>
       <DisclosureChevron className="mr-1.5" open={isOpen} />
       {/* A subtitle is how a section names its job; the Workflow map uses the
@@ -182,7 +192,14 @@ function SectionSummary({ isOpen, title, subtitle, hint, action }: {
       ) : (
         hint
           ? (
-            <span className="ml-auto inline-flex shrink-0 items-center overflow-visible pl-2 text-[13px] font-normal text-muted-foreground">
+            <span className={cn(
+              "ml-auto inline-flex items-center overflow-visible text-[13px] font-normal text-muted-foreground",
+              // Wrapping keeps `ml-auto` so the hint stays right-aligned where
+              // there is room, drops to the next line under pressure, and — the
+              // part a count needs — may shrink rather than overflow a 240px
+              // panel. Non-wrapping callers keep the old `shrink-0 pl-2`.
+              wrap ? "min-w-0 max-w-full pl-0" : "shrink-0 pl-2",
+            )}>
               {hint}
             </span>
           )
@@ -193,7 +210,7 @@ function SectionSummary({ isOpen, title, subtitle, hint, action }: {
   );
 }
 
-export function DisclosureSection({ title, subtitle, hint, action, children, defaultOpen = false, open, onToggle, tone }: DisclosureProps) {
+export function DisclosureSection({ title, subtitle, hint, action, children, defaultOpen = false, open, onToggle, tone, wrap }: DisclosureProps) {
   const controlled = open !== undefined;
   // Tracked in state, not left to the `group-open:` variant, and that is a bug fix
   // rather than a preference. The chevron below was rendered WITHOUT `open`, so its
@@ -216,7 +233,7 @@ export function DisclosureSection({ title, subtitle, hint, action, children, def
       }}
       className={`group ${tone === "decision" ? DECISION_SURFACE : SECTION_SURFACE}`}
     >
-      <SectionSummary isOpen={isOpen} title={title} subtitle={subtitle} hint={hint} action={action} />
+      <SectionSummary isOpen={isOpen} title={title} subtitle={subtitle} hint={hint} action={action} wrap={wrap} />
       <div className="space-y-3 px-3 pb-3">{children}</div>
     </details>
   );

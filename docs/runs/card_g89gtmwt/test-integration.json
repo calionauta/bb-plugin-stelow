@@ -1,0 +1,33 @@
+{
+  "scope_id": "test-integration",
+  "acceptance_criteria": [
+    "Each state has its own temporary repository built with mkdtemp plus git init, never the shared checkout",
+    "An absent docs/settled/ exits 0 with zero paths and reads as empty",
+    "An unborn HEAD reads as unreadable with cause unborn-head",
+    "A repository that is not a git repository reads as unreadable with cause not-a-repo",
+    "A killed process or an exceeded timeout reads as unreadable with its own cause, never as empty",
+    "One path whose content read fails produces a file-level refusal while the rest of the corpus still returns",
+    "A card whose workspace is gone and whose recorded commit does not resolve reads as unreadable no-workspace, never empty"
+  ],
+  "verify_commands": [
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-read.test.mjs"
+  ],
+  "target_files": [
+    "tests/settled-decisions-read.test.mjs",
+    "package.json"
+  ],
+  "test_map": {
+    "tests/settled-decisions-read.test.mjs": [
+      "Each state has its own temporary repository built with mkdtemp plus git init, never the shared checkout",
+      "An absent docs/settled/ exits 0 with zero paths and reads as empty",
+      "An unborn HEAD reads as unreadable with cause unborn-head",
+      "A repository that is not a git repository reads as unreadable with cause not-a-repo",
+      "A killed process or an exceeded timeout reads as unreadable with its own cause, never as empty",
+      "One path whose content read fails produces a file-level refusal while the rest of the corpus still returns",
+      "A card whose workspace is gone and whose recorded commit does not resolve reads as unreadable no-workspace, never empty"
+    ]
+  },
+  "baseline": {
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-read.test.mjs": "missing (authored by this scope)"
+  }
+}

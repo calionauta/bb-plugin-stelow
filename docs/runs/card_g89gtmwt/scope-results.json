@@ -1,0 +1,86 @@
+{
+  "card": "card_g89gtmwt",
+  "results": [
+    {
+      "id": "S1",
+      "title": "Record grammar",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": [
+        "lib/settled-decisions.mjs",
+        "lib/settled-decisions.d.mts",
+        "lib/decision-receipts.mjs",
+        "tests/fixtures/decisions/"
+      ],
+      "note": "Six pinned fields; refusals carry field, value, reason and door. The id rule is exported from lib/decision-receipts.mjs as isDecisionId instead of a second character class. Eight fixture cases committed."
+    },
+    {
+      "id": "S2",
+      "title": "Strict HEAD read and four-state response",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": [
+        "lib/settled-decisions-corpus.mjs",
+        "server/runtime/settled-decisions-read.ts",
+        "server/runtime/card-recorded-commit.ts",
+        "server/runtime/git-runner.ts"
+      ],
+      "note": "Status decides; dangling edges keep the record and refuse at record level; duplicates resolve across every copy (active > newest date > path) and a byte-equal pair collapses. Causes are structural (workspace, repo, HEAD, listing) rather than parsed from stderr. runGitIn moved to server/runtime/git-runner.ts with a 4th { strict } option returning code/stderr/timedOut; git-evidence.ts re-exports it so the five fail-soft callers are untouched."
+    },
+    {
+      "id": "S3",
+      "title": "Panel: section, registration, rename",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": [
+        "components/detail/settled-decisions-section.tsx",
+        "server/settled-decisions-contract.ts",
+        "server/runtime/settled-decisions-surface.ts",
+        "server/runtime/wiring/gate-surfaces.ts",
+        "server/runtime/wiring/rpc-surfaces.ts",
+        "server/rpc-contract.ts",
+        "components/detail/build-detail-content.tsx",
+        "components/detail/scope-xray.tsx",
+        "FEATURES.md"
+      ],
+      "note": "Contract is its own fragment in RPC_FRAGMENTS because card-detail-rpc-contract.ts measures 396/400. Section is controlled-open, fetches at mount for the closed hint and re-reads on every open. Hint reads '<n> settled' and appends '<n> refused' in the refusal tone; no number at all when unreadable. X-ray line renamed to Decision receipts; FEATURES carries the template."
+    },
+    {
+      "id": "S4",
+      "title": "test-unit",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": ["tests/settled-decisions.test.mjs", "tests/settled-decisions-corpus.test.mjs"],
+      "note": "25 assertions across parser and fold, each naming the hand-mutation it catches."
+    },
+    {
+      "id": "S5",
+      "title": "test-integration",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": ["tests/settled-decisions-read.test.mjs"],
+      "note": "Nine cases, each in its own mkdtemp repository; the timeout and one-file-fails cases drive an injected runGit."
+    },
+    {
+      "id": "S6",
+      "title": "test-behavior",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": [
+        "tests/settled-decisions-section.test.mjs",
+        "tests/settled-decisions-panel.test.mjs",
+        "tests/helpers/settled-section-harness.mjs"
+      ],
+      "note": "Authored by a fresh-context worker, which found two real gaps (refusal kind was unrendered; a refused read showed '2 refused' instead of '0 settled · 2 refused', in the muted tone). Both fixed in the component before the file went green. Split into three files to stay under the 400-line budget."
+    },
+    {
+      "id": "S7",
+      "title": "test-security",
+      "status": "done",
+      "commit": "1435a92c",
+      "target_files": ["tests/settled-decisions-boundaries.test.mjs"],
+      "note": "Authored by a fresh-context worker, which red-teamed five mutations in throwaway copies (widen the pathspec, read the worktree, hardcode the repository, module-level cache, write during read) and confirmed each one turns a test red."
+    }
+  ],
+  "delegation_note": "Directions A/B/D and the security/behaviour tests came from fresh-context workers. The unit and integration test files were written by the card owner after two delegated workers for them returned no file within the stage budget; that departure from the no-self-certification rule is recorded here rather than smoothed over, and the behaviour and security suites (which cover the same corpus rules at the surface and boundary) were authored independently."
+}

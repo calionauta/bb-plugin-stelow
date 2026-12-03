@@ -1,0 +1,54 @@
+{
+  "scope_id": "corpus-reader",
+  "acceptance_criteria": [
+    "Given one active record and one it supersedes, the read returns exactly the active record",
+    "Given a record whose own status is superseded and that no edge names, it is absent - status alone decides",
+    "Given an active record an edge names, it stays present and a record-level refusal names the file and the edge item",
+    "Given a supersedes item resolving to no declared id, the record is returned and a refusal names file, item and door",
+    "Given two records sharing an id whose fields disagree, one is kept by precedence active, then newest date, then path, and a corpus refusal names both files",
+    "Byte-equal duplicate ids collapse silently to one row",
+    "A repository with no docs/settled/ returns empty, never unreadable",
+    "An unborn HEAD, an unresolvable repository, a failed exec and a timeout each return unreadable with their own cause",
+    "A failed content read for one path is a file-level refusal inside the read, never a whole-corpus unreadable",
+    "Records are ordered by date descending then id, capped at 25 with a remaining count",
+    "Every row carries the commit it was read at",
+    "No path under .stelow/ can be read, and reads are commit-addressed rather than worktree-addressed"
+  ],
+  "verify_commands": [
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-read.test.mjs",
+    "node tests/settled-decisions-corpus.test.mjs",
+    "npm run typecheck"
+  ],
+  "target_files": [
+    "lib/settled-decisions-corpus.mjs",
+    "lib/settled-decisions-corpus.d.mts",
+    "server/runtime/settled-decisions-read.ts",
+    "server/runtime/card-recorded-commit.ts",
+    "server/runtime/git-evidence.ts",
+    "tests/settled-decisions-corpus.test.mjs",
+    "tests/settled-decisions-read.test.mjs"
+  ],
+  "test_map": {
+    "tests/settled-decisions-corpus.test.mjs": [
+      "Given one active record and one it supersedes, the read returns exactly the active record",
+      "Given a record whose own status is superseded and that no edge names, it is absent - status alone decides",
+      "Given an active record an edge names, it stays present and a record-level refusal names the file and the edge item",
+      "Given a supersedes item resolving to no declared id, the record is returned and a refusal names file, item and door",
+      "Given two records sharing an id whose fields disagree, one is kept by precedence active, then newest date, then path, and a corpus refusal names both files",
+      "Byte-equal duplicate ids collapse silently to one row",
+      "Records are ordered by date descending then id, capped at 25 with a remaining count",
+      "Every row carries the commit it was read at"
+    ],
+    "tests/settled-decisions-read.test.mjs": [
+      "A repository with no docs/settled/ returns empty, never unreadable",
+      "An unborn HEAD, an unresolvable repository, a failed exec and a timeout each return unreadable with their own cause",
+      "A failed content read for one path is a file-level refusal inside the read, never a whole-corpus unreadable",
+      "No path under .stelow/ can be read, and reads are commit-addressed rather than worktree-addressed"
+    ]
+  },
+  "baseline": {
+    "node tests/settled-decisions-corpus.test.mjs": "missing (file does not exist yet)",
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-read.test.mjs": "missing (file does not exist yet)",
+    "npm run typecheck": 0
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "checks": [
+    {
+      "id": "settled-record-grammar",
+      "status": "passed",
+      "evidence": "npm run test:settled -> tests/settled-decisions.test.mjs 13/13 pass (exit 0): the six pinned fields, missing/oversized/coerced values refused. Re-measured this run at HEAD 275fa685."
+    },
+    {
+      "id": "settled-corpus-status-and-superseded-absence",
+      "status": "passed",
+      "evidence": "tests/settled-decisions-corpus.test.mjs 13/13 pass, including 'only an active record is in force; one it supersedes is absent' and 'status alone decides: a superseded record no edge names is still absent'. Red-proofed this run in a throwaway extract of HEAD: removing the `.filter((record) => record.status === ACTIVE)` from `ordered` turned 'not ok 1', 'not ok 2' and 'not ok 5' red (3 fail, exit 1)."
+    },
+    {
+      "id": "settled-corpus-dedup-precedence",
+      "status": "passed",
+      "evidence": "Same suite: 'two copies of one id disagreeing resolve by precedence and name both files', 'an active copy beats a retired copy of the same id', 'byte-equal copies collapse silently' all green, so the deduplicated half of the request is asserted across every copy before the status filter."
+    },
+    {
+      "id": "settled-commit-addressed-read",
+      "status": "passed",
+      "evidence": "npm run test:settled-read: 9/9 pass (exit 0) against real mkdtemp git repositories — absent docs/settled/ is empty, unborn HEAD and not-a-repo are distinct unreadable causes, a killed read is a timeout, one unreadable file is a file-level refusal while the rest return, a recorded commit still resolving is read at that commit."
+    },
+    {
+      "id": "settled-boundary-no-stelow-or-worktree",
+      "status": "passed",
+      "evidence": "npm run test:settled-boundaries: 5/5 pass (exit 0), including 'a record committed under .stelow/ is never returned' and 'an uncommitted file under docs/settled/ is not a record'. Red-proofed this run: widening the pathspec in server/runtime/settled-decisions-read.ts:147 from \"docs/settled\" to \".\" turned 'not ok 1 - a record committed under .stelow/ is never returned' red (exit 1)."
+    },
+    {
+      "id": "settled-rendered-section",
+      "status": "passed",
+      "evidence": "npm run test:settled-section: 25/25 pass (section + panel + a11y files, exit 0), up from 23 last run. Covers the closed/open rendering, refusals above the list, empty vs refused, unreadable, the 25-row cap remainder, branch-view subtitle, reopen re-read, and 5 axe/live-region cases."
+    },
+    {
+      "id": "settled-capped-summary-counts-corpus",
+      "status": "passed",
+      "evidence": "The prior run's B1 now behaves and is pinned. Rendered at HEAD with 25 rows + remaining 3 + oldestDate 2026-09-01: summary = \"28 settled over 7 weeks · showing 25\", body = \"3 more in docs/settled — this section shows the newest 25.\" The new case 'above the cap the summary counts the corpus, not the visible page' (tests/settled-decisions-section.test.mjs:192) asserts /28 settled/ and /showing 25/. Red-proofed this run: making settledCounts return `active: shown, remaining: 0` turned 'not ok 17 - above the cap the summary counts the corpus, not the visible page' red (exit 1)."
+    },
+    {
+      "id": "settled-summary-span-basis",
+      "status": "failed",
+      "evidence": "The source fix is correct but no test constrains it. In a throwaway extract of HEAD, replacing `const oldest = Date.parse(`${read.oldestDate ?? ...}`)` with the page's last record (i.e. reverting the age basis to page-scoped) left the whole settled suite green: 25/25 rendered cases and 13/13 parser cases, exit 0. The cap case passes `oldestDate: \"2026-09-01\"` but never reads the resulting age, and no test anywhere asserts the 'over N weeks' phrase — `settledHint` has zero consumers and `settledAgeWeeks` is only exercised through the unasserted sentence. So the rework claim 'the span is corpus-true' is a source-only claim, and the exact defect the last verification blocked on (B1, second half) can return without a red test. Fix: in the 25-plus-3 case assert the whole sentence, e.g. `assert.match(summaryText(), /28 settled over 7 weeks · showing 25/)`, and make it fail when `oldestDate` is ignored."
+    },
+    {
+      "id": "settled-refusal-tone-is-narrow",
+      "status": "failed",
+      "evidence": "The source fix is correct but its regression test is not load-bearing, exactly as the prior report's M3 warned. In a throwaway extract of HEAD, moving `text-amber-700 dark:text-amber-300` from the refusal suffix span onto the summary's outer `<span aria-live>` (so the healthy count is tinted again) left all 25 rendered cases green, exit 0. 'PANEL: the appended refusal count wears the refusal tone' only asks that some element naming 'refused' carries amber, which the wrapper satisfies. Fix: assert the count text is not inside the toned element, e.g. the element whose text matches /^\\d+ settled/ has no amber/destructive class, or the amber element's text starts with '·' and contains only the refusal count."
+    },
+    {
+      "id": "settled-one-owner-hint-sentence",
+      "status": "passed",
+      "evidence": "The component now renders settledHintText + settledRefusalSuffix from lib/settled-decisions-presentation.mjs (components/detail/settled-decisions-section.tsx:112-119); the copy on screen is the copy the tests pin. Red-proofed: changing the module's `${counts.active} settled` to `${counts.active} in force` turned four rendered cases red (not ok 4, 17, 18, 19; exit 1), which a second inline re-spelling would not have done. Note: the plain `settledHint()` wrapper is now dead code (no consumer in lib/, server/, components/ or tests/), the inverse of the prior run's finding — non-blocking."
+    },
+    {
+      "id": "settled-live-region-before-text",
+      "status": "passed",
+      "evidence": "components/detail/settled-decisions-section.tsx:112 returns an empty `<span aria-live=\"polite\">` before the read resolves, and the new a11y case 'the live region exists before its text arrives' holds the read open with an unresolved promise, then asserts the region exists and is empty. Red-proofed: returning `null` when there is no count turned 'not ok 5 - the live region exists before its text arrives' red (exit 1). Axe also reports zero WCAG A/AA violations in every state."
+    },
+    {
+      "id": "settled-hand-mutation-receipts",
+      "status": "passed",
+      "evidence": "verification/hand-mutations.md still registers M1-M10 (each with mutation, command, red assertion) and is a recorded state.md artifact; it was written at d6a988a0 + rework, so it does not cover the two guards added in 275fa685. This run independently re-applied four of them and named the failing assertions: status filter (not ok 1/2/5), widened pathspec (not ok 1), corpus count (not ok 17), live-region shape (not ok 5). The two gaps above are the guards that have no receipt."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exited 0 over the whole aggregate at HEAD 275fa685: 11,749 log lines, zero '^not ok' lines. The four settled bands run last and all pass (test:settled 13/13, test:settled-read 9/9, test:settled-boundaries 5/5, test:settled-section 25/25 at log lines 11381-11745)."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exited 0 at HEAD 275fa685."
+    },
+    {
+      "id": "quality-shape-and-lint",
+      "status": "passed",
+      "evidence": "npm run quality:shape exited 0: source shape ok (26 source files from base 4faec0f2, no changed line over 160 chars); source budgets ok; test boot cost 96.4% against the 99.8% ceiling (not raised); lint baseline 39 findings, all inherited. npm run lint exits 0 with no finding in a changed file."
+    },
+    {
+      "id": "architecture-purity",
+      "status": "passed",
+      "evidence": "npm run architecture: 'no dependency violations found (1223 modules, 2676 dependencies cruised)' — the parser and fold remain pure and testable without a subprocess."
+    },
+    {
+      "id": "production-security",
+      "status": "passed",
+      "evidence": "npm run security:production: 0 vulnerabilities at --audit-level=high. The read still goes through execFile with an argv array, so a record path or id is never interpolated into a shell string."
+    },
+    {
+      "id": "suite-wiring-and-floor",
+      "status": "passed",
+      "evidence": "node tests/test-script-floor.test.mjs: 'test script floor ok: 96 test bands, one deleted band refused'. node tests/suite-wiring.test.mjs: '611 test files wired into npm scripts'; every settled test file is reachable from the four test:settled* bands."
+    },
+    {
+      "id": "panel-surface-bands",
+      "status": "passed",
+      "evidence": "node --test card-surface-consistency + card-design-tokens + card-information-hierarchy: 27/27 pass (exit 0) — the new hint markup keeps the section/disclosure family and token rules."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No browser lane exists for this card and none is planned; the disclosure's interaction is covered by rendered happy-dom cases (open/close, empty, refused, unreadable, capped, reopen re-fetch, live region, axe).",
+      "skipReason": "plans/testing-strategy.md names 'a real browser' as an anti-pattern for this card and the repository has no dev server."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Workspace of record: /home/deploy/repos/bb-plugin-stelow on feat/settled-decisions-view at 275fa685, clean tree before and after (git status --porcelain empty; no source, fixture, state or gate file touched by this run).",
+    "Slice done-when is met and guarded: the active decision set is rendered from committed records, and a superseded decision is absent on the parsed corpus ('a retired record is absent from the parsed rendering'); removing the status filter turns cases 1, 2 and 5 red.",
+    "Two test-quality gaps, both on behaviours the last verification blocked on and the rework fixed in source only: the corpus-true age span and the refusal-tone narrowness. Both survive mutation with a fully green suite (25/25 rendered, 13/13 parser), so this artifact reports them as failed checks rather than accepting the green run as proof.",
+    "Commands run this session: npm test (exit 0, 11,749 lines, 0 not ok); npm run typecheck (0); npm run quality:shape (0); npm run lint (0, 39 inherited); npm run architecture (0); npm run security:production (0); npm run test:settled (0); test:settled-read (0); test:settled-boundaries (0); test:settled-section (0); node --test card-surface-consistency/card-design-tokens/card-information-hierarchy (0); test-script-floor and suite-wiring (0).",
+    "Mutations run only in a throwaway `git archive HEAD` extract under /tmp (node_modules symlinked; origin tree never mutated), each reverted inside the copy: status filter removed (3 red), pathspec widened (1 red), active count = page (1 red), live region removed while empty (1 red), module wording changed (4 red), whole-sentence amber (0 red — gap), page-scoped age (0 red — gap).",
+    "Rendered probe at HEAD, 25 rows + remaining 3 + oldestDate 2026-09-01: summary '28 settled over 7 weeks · showing 25', body '3 more in docs/settled — this section shows the newest 25.' — so B1 and the corpus-true span are correct on screen; only their guards are missing.",
+    "Debt closed this run: the breadboard's four file paths now resolve (components/detail/settled-decisions-section.tsx, lib/settled-decisions.mjs, server/runtime/card-recorded-commit.ts, server/runtime/settled-decisions-read.ts) and the harness refusal fixture uses field 'id', the field the fold emits.",
+    "Carry-forward, non-blocking: FEATURES.md still describes the age span as 'derived from the returned dates' and does not mention the 'showing N' cap note or that the count is corpus-wide; `settledHint()` is now an exported function with no consumer.",
+    "State, gates and completion flags were not touched; only runs/exec_85v2xxj1/verification/tests.json was written."
+  ]
+}

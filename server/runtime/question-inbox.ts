@@ -10,6 +10,7 @@
  */
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import type { QuestionCount } from "../../lib/question-store.mjs";
+import { isTerminalCardStatus } from "../../lib/card-status.mjs";
 import { expiredQuestionId } from "../../lib/question-evidence.mjs";
 import { expandInteractionQuestions, QUESTION_RENDERER_ID } from "../../lib/question-batch.mjs";
 import type { WorkerCard } from "../workers-types.js";
@@ -153,13 +154,26 @@ function hasOpenQuestions(
  * a human, so it fired `--question "ping"` and got one. Returns null when the
  * live read fails — the same rule as everywhere else here: an unknown is not
  * a zero, and a zero would look like "go ahead and work".
+ *
+ * A finished card is the one case where the answer is known without a read:
+ * its questions closed with it, so both counts are zero. Without that branch,
+ * `bb stelow status` printed `open-questions=N` on a Done card from the same
+ * leftover rows `openQuestionCount` had already stopped counting on the board.
  */
 async function countOpenQuestions(
   deps: QuestionInboxDeps,
-  cards: Array<{ id: string; worker_thread_id: string | null }>,
+  // `status` is required, not optional: narrowing this back to `id` +
+  // `worker_thread_id` at a call site would drop terminality silently, and the
+  // CLI would print `open-questions=N` on a Done card again while a test that
+  // passes a card directly stayed green.
+  cards: Array<{ id: string; status: string | null; worker_thread_id: string | null }>,
 ): Promise<Map<string, QuestionCount> | null> {
   const counts = new Map<string, QuestionCount>();
   for (const card of cards) {
+    if (isTerminalCardStatus(card.status)) {
+      counts.set(card.id, { expired: 0, live: 0 });
+      continue;
+    }
     const expired = openExpiredQuestionIds(deps, card.id).length;
     const live = card.worker_thread_id
       ? await fetchPendingAsks(deps, card.worker_thread_id)

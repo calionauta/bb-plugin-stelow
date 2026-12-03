@@ -1,0 +1,90 @@
+{
+  "checks": [
+    {
+      "id": "settled-parser-and-fold",
+      "status": "passed",
+      "evidence": "npm run test:settled: 13/13 pass in tests/settled-decisions.test.mjs and tests/settled-decisions-corpus.test.mjs, including 'only an active record is in force; one it supersedes is absent' and 'two copies of one id disagreeing resolve by precedence and name both files'."
+    },
+    {
+      "id": "settled-commit-addressed-read",
+      "status": "passed",
+      "evidence": "npm run test:settled-read: 9/9 pass in tests/settled-decisions-read.test.mjs against real mkdtemp git repositories (no docs/settled/ reads empty, unborn HEAD and non-repo are distinct unreadable causes, recorded-commit fallback, per-file refusal, live read names commit)."
+    },
+    {
+      "id": "settled-boundaries",
+      "status": "passed",
+      "evidence": "npm run test:settled-boundaries: 5/5 pass, including 'a record committed under .stelow/ is never returned', 'an uncommitted file under docs/settled/ is not a record', 'two reads see a commit that landed in between, so the read holds no cache', and 'a read writes nothing'."
+    },
+    {
+      "id": "settled-rendered-section",
+      "status": "passed",
+      "evidence": "npm run test:settled-section: 19/19 pass across tests/settled-decisions-section.test.mjs and tests/settled-decisions-panel.test.mjs, including 'a retired record is absent from the parsed rendering, not merely hidden', refusals above the list, subtitle naming the read commit, and 'reopening the section issues a second read'."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exited 0."
+    },
+    {
+      "id": "suite-wiring",
+      "status": "passed",
+      "evidence": "node tests/suite-wiring.test.mjs: '610 test files wired into npm scripts', exit 0. New settled test files are reachable from the four added test:settled* bands."
+    },
+    {
+      "id": "source-shape-and-budgets",
+      "status": "passed",
+      "evidence": "npm run quality:shape exited 0: source shape ok (24 changed files, no changed line over 160 chars), source budgets ok, test boot cost 96.4% under the 99.8% ceiling, lint baseline 39 findings all inherited."
+    },
+    {
+      "id": "architecture",
+      "status": "passed",
+      "evidence": "npm run architecture: 'no dependency violations found (1223 modules, 2676 dependencies cruised)'; the parser and fold stay pure (no lib/ -> server/ edge)."
+    },
+    {
+      "id": "design-surface-regressions",
+      "status": "passed",
+      "evidence": "node --test tests/card-information-hierarchy.test.mjs tests/card-surface-consistency.test.mjs tests/card-design-tokens.test.mjs: 27/27 pass, so the new section satisfies the surface/token/hierarchy checks."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No real browser step exists in this card's plan or lanes.",
+      "skipReason": "plans/testing-strategy.md lists 'A real browser' as an anti-pattern: the card's interactive surface is the disclosure section and it is covered by 19 rendered happy-dom cases (open/close, refusals, empty, unreadable, reopen re-fetch). There is no dev server or browser harness in this repo's lanes to dogfood."
+    },
+    {
+      "id": "accessibility-axe",
+      "status": "failed",
+      "evidence": "plans/testing-strategy.md scope 9 and CI gate 10 make 'axe reports any WCAG A/AA violation on the section' a BLOCK. No test renders the settled-decisions section under axe: grep for axe/violations across tests/settled-decisions-*.mjs, tests/card-surface-consistency.test.mjs, tests/card-design-tokens.test.mjs and tests/detail-presentation.test.mjs returns nothing, and the only axe consumers are tests/exploration-archetypes-ui.test.mjs, tests/rendered-ui-audit.test.mjs and tests/run-failure-rendered.test.mjs, none of which mount this component. The panel test that touches UI quality asserts class strings ('min-h-11 cursor-pointer', named type steps), which is the presence-style pin the same plan bans."
+    },
+    {
+      "id": "security-production",
+      "status": "passed",
+      "evidence": "npm run security:production: 'found 0 vulnerabilities'. The read path calls execFile('git', args) with no shell (server/runtime/git-runner.ts:32), so record paths and ids are never interpolated into a shell string."
+    },
+    {
+      "id": "full-test-suite",
+      "status": "failed",
+      "evidence": "npm test exited 1 at test:source-budgets: tests/test-script-floor.test.mjs:47 throws 'TEST_SCRIPT_FLOOR equals the live band count: raising it is part of adding a band' — actual 96, expected 92. Commit d6a988a0 adds four test:* bands (test:settled, test:settled-read, test:settled-boundaries, test:settled-section) but leaves TEST_SCRIPT_FLOOR = 92 in lib/test-script-floor.mjs:20. Verified by git show: master 4faec0f2 has 92 bands / floor 92, branch d6a988a0 has 96 bands / floor 92. Fix: raise TEST_SCRIPT_FLOOR to 96 in the same commit, per the module's own docstring 'The floor only rises. Adding a band: raise TEST_SCRIPT_FLOOR in the same commit.'"
+    },
+    {
+      "id": "lanes-after-the-failure",
+      "status": "passed",
+      "evidence": "The six lanes npm test never reached after test:source-budgets were run individually and all exited 0: test:last-project, test:frozen-acceptance, test:pins, test:upstream-hygiene, test:upstream-drift, test:scan. All lanes before the failure (test:artifacts through test:rendered-ui) passed in the same npm test run."
+    },
+    {
+      "id": "recorded-hand-mutations",
+      "status": "failed",
+      "evidence": "plans/testing-strategy.md:258 makes a recorded hand-mutation receipt (M1-M10, each naming the test it turns red) a BLOCK. No such receipt exists in the card: execution/scope-results.json S7 records five ad-hoc throwaway-copy mutations for the boundaries suite only, and a grep for M1/M10/'mutation receipt' over .stelow/2026-10-10/sw-card_g89gtmwt returns only plan text. The guard has been inverted for the security seam, not for the ten named invariants."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Workspace: /home/deploy/repos/bb-plugin-stelow on feat/settled-decisions-view at d6a988a0 (clean working tree).",
+    "Targeted settled lanes: test:settled 13/13, test:settled-read 9/9, test:settled-boundaries 5/5, test:settled-section 19/19 — the slice's behaviour (active-only set, superseded provably absent, same-id dedup, .stelow/ never read, commit-addressed read) is exercised and green.",
+    "Gates green: npm run typecheck, npm run quality:shape, npm run architecture, npm run security:production, tests/suite-wiring.test.mjs, and the 27 design-surface tests.",
+    "npm test is RED on the branch: test:source-budgets -> tests/test-script-floor.test.mjs:47 (96 bands vs TEST_SCRIPT_FLOOR 92). Master 4faec0f2 is 92/92; the branch added four test bands without raising the floor.",
+    "Remaining lanes after the failing band were run individually and pass, so the floor mismatch is the only suite failure.",
+    "The M1-M10 hand-mutation receipts required by plans/testing-strategy.md:258 are absent from the card artifacts.",
+    "No axe test mounts the new section, so the plan's scope 9 / CI gate 10 accessibility block has no evidence; the rendered lane is happy-dom by design, so E2E browser testing is skipped rather than replaced with a real browser."
+  ]
+}

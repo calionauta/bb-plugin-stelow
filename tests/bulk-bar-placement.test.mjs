@@ -159,6 +159,7 @@ const BuildPanelView = loadComponent("components/panels/build-panel-view.tsx", "
   // test is about where the bulk bar's strip is reserved, so the queue stands in
   // as a marker like the other surfaces beside the board.
   "../board/review-queue": { ReviewQueue: marker("ReviewQueue") },
+  "../board/release-chip": { ReleaseChip: marker("ReleaseChip") },
   "../board/hill-board": { HillBoard: marker("HillBoard") },
   "../board/card-gallery": { BucketGalleryButton: marker("BucketGalleryButton") },
   "../board/build-bulk-bar": { BulkBarSlot: (props) => { slotCalls += 1; return { bulkBar: props.state }; } },

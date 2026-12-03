@@ -87,6 +87,10 @@ None pending — all operator guides migrated (see above).
   - `2026-10-23-scope-6-record.md` — the prompt cache economy of the research
     and explore spawns, and the per-track completion rule.
   - `2026-10-23-scope-7-record.md` — dead code deleted, stale prose corrected.
+- `settled/*.md` — committed settled-decision records, one decision per file,
+  read by the card's *Settled decisions* section and never from the gitignored
+  `.stelow/` store. Frontmatter grammar in `FEATURES.md` (Settled decisions);
+  the folder holds the record itself, so it needs no further index.
 - `runs/` — per-card execution evidence, never linked from user docs.
 
 ## Rules

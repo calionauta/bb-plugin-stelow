@@ -6,16 +6,19 @@ import { publicationRpcContract } from "./artifacts-publication.js";
 import { workspaceRecoveryRpcContract } from "./workspaces-recovery.js";
 import { cardRpcContract } from "./card-rpc-contract.js";
 import { cardDetailRpcContract } from "./card-detail-rpc-contract.js";
+import { settledDecisionsRpcContract } from "./settled-decisions-contract.js";
 import { artifactReviewRpcContract } from "./artifact-review-rpc-contract.js";
 import { scopeMapApprovalContract } from "./scope-map-rpc-contract.js";
 import { lifecycleRpcContract } from "./lifecycle-rpc-contract.js";
 import { platformRpcContract } from "./platform-rpc-contract.js";
+import { projectReleasesContract } from "./project-releases-contract.js";
 import { executionRpcContract } from "./execution-contract.js";
 import { activityRpcContract } from "./activity-rpc-contract.js";
 
 export const RPC_FRAGMENTS = [
   cardRpcContract,
   cardDetailRpcContract,
+  settledDecisionsRpcContract,
   artifactReviewRpcContract,
   scopeMapApprovalContract,
   githubRpcContract,
@@ -25,6 +28,7 @@ export const RPC_FRAGMENTS = [
   publicationRpcContract,
   workspaceRecoveryRpcContract,
   platformRpcContract,
+  projectReleasesContract,
   executionRpcContract,
   activityRpcContract,
 ];

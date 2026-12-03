@@ -1,0 +1,6 @@
+{
+  "card": "card_g89gtmwt",
+  "escalated": [],
+  "resolved_in_rework": [],
+  "note": "No scope escalated a gap. The two gaps the behaviour test author found (refusal kind not rendered; a refused read presenting '2 refused' in the neutral tone instead of '0 settled · 2 refused' in the refusal tone) were fixed inside scope S3 before the test file went green, so they never travelled as rework scopes."
+}

@@ -1,0 +1,70 @@
+{
+  "task": "critique-verify",
+  "skill": "stelow-workflow-plan-critique",
+  "verifies": "critiques/critique-report.json",
+  "subject": "plans/spec-product.md",
+  "verdict": "needs-revision",
+  "method": {
+    "approach": "Re-derived every load-bearing citation in the critique against the checkout rather than accepting the report. Read spec-product.md, context/settled-decisions.md and the parent triage card; grepped and read each cited source file; re-ran the measurements the critique asserted; re-ran the spec's own perishable measurement.",
+    "reproduced": "23 of 30 findings cite sources that resolve exactly as claimed.",
+    "defects_found": "6 — 1 high, 3 medium, 2 low. All concern the critique's own sourcing, not the spec.",
+    "not_reproduced": "0 claims falsified outright."
+  },
+  "findings": [
+    {
+      "id": "VER-01-crit09-premise-absent-from-inputs",
+      "severity": "high",
+      "evidence": "CRIT-09 is rated critical and opens 'The originating request asks which decisions \"que tem guiado o stelow nos proximos cards\" and values them \"tanto pra LLM/stelow qto pra humanos\"'. Neither phrase exists in any input artifact. The parent card named as the triage source, .stelow/2026-10-10/sw-card_t804npi7/state.md, was never triaged: current_stage: triage, status: active, artifacts: [], history: [] — it carries no triage notes at all, which the card prompt ('read its triage notes, nothing else') presumes exist. `grep -rn 'proximos cards|próximos cards|LLM/stelow|qto pra humanos' ` across both card directories, excluding the critique report itself, returns zero hits. The finding's structural observation does stand on the spec's own text — scope item 6 is the only reader (spec:94), AC-8 is scoped to the card-open path (spec:153-155), and no AC, DoD clause or scope item mentions an agent path — but a critical finding whose motivating quote cannot be located in the inputs it cites cannot be adjudicated at the gate, and it is the single highest-severity item in a report whose other criticals all reproduce. Either re-ground it on the spec text alone or downgrade it to the scope question it actually is."
+    },
+    {
+      "id": "VER-02-med06-same-provenance-hole",
+      "severity": "medium",
+      "evidence": "MED-06 has the same defect as VER-01. It quotes 'forma de visualizar intuitivamente e encantadoramente' as 'stated first' in the originating request and asserts the request 'asks about integrating shipped items mapped in a changelog / displaying release notes'. Neither sentence appears in any input artifact. The only corroboration anywhere in the workflow is the parent card's name slug — .stelow/2026-10-10/sw-card_t804npi7/state.md:3 `name: forma-de-visualizar-intuitivamente-e-encantadorame` — which is a slug, not request prose, and cannot support the quotation marks the finding places around it. The sibling-card half is directionally right: .stelow/2026-10-10/sw-card_rbkbfyqy does exist, so the split is real; but that this card is where the changelog half is owned is not derivable from anything in the inputs. MED-06's substance (the spec states deferrals carefully at spec:96 'OUT scope, stated rather than implied', so two unowned halves read as oversights) survives on the spec alone."
+    },
+    {
+      "id": "VER-03-high04-no-present-day-effect",
+      "severity": "medium",
+      "evidence": "HIGH-04 is correct in principle and measured as such in the critique, but the present-tense claim overstates. Its two mechanisms — 'a staged-but-uncommitted record is read' and 'a record merged on master after a card worktree's branch point is invisible' — are properties of `git ls-files` enumerating the index, which is true. But in this checkout index and HEAD agree exactly: `diff <(git ls-files) <(git ls-tree -r --name-only HEAD)` returns empty. Nothing is staged and master has not moved past any local branch point, so the DoD contradiction between spec:122 ('git-committed artifacts alone') and spec:124 ('git ls-files is the reader') is a latent contract hole, not a live misreport. It also ranks at high alongside defects that are live today. The recommendation should name which property it is buying — committed-only (git ls-tree -r HEAD) buys exactly-committed at the cost of hiding staged work, while the union buys both at the cost of the same provenance rule CRIT-08 says is missing."
+    },
+    {
+      "id": "VER-04-high05-count-is-suffix-dependent",
+      "severity": "low",
+      "evidence": "HIGH-05's quantitative claim — widening the suffix set 'surfaces 14 pre-existing unowned declarations' — does not reproduce as a fixed number, because the suffix set is exactly the decision the finding defers to Interface. Re-measured with one candidate set (adding STATUSES|REASONS to *LABELS|*MAP over the test's own tracked-file list at tests/vocabulary-one-owner.test.mjs:44-46): 20 declarations match, 4 of them already in OWNERS (CARD_STATUS_LABELS, RUN_STATUS_LABELS, TRACKABLE_STATUS_LABELS, BUILD_BOARD_COLUMN_LABELS), leaving 16 unowned. The load-bearing half is confirmed exactly: RESOLUTION_REASONS is declared three times at lib/inbox-events.mjs:13, server/inbox-contract.ts:12 and server/inbox.ts:56, and RESOLUTION_REASONS does contain 'superseded' — so MED-02's collision is real, not hypothetical. The finding's diagnosis of the regex (tests/vocabulary-one-owner.test.mjs:53 requires '= {' so array consts pass) and its three-edit count (forward :53, inverse :78, OWNERS map :34-41) both reproduce. Pin the suffix set or state the count as a floor."
+    },
+    {
+      "id": "VER-05-citation-line-drift",
+      "severity": "low",
+      "evidence": "Roughly four citations resolve to the right symbol but the wrong line, in a report that holds the spec to `path:line` as its Evidence hygiene section demands (spec:204) and whose own MED-05 penalises the spec for exactly this. CRIT-05 and HIGH-09 cite question-staleness's git calls at :96,:120-131; recoveryGitEvidence is called at server/runtime/question-staleness.ts:127 and gitTouchedSince at :142. CRIT-05/CRIT-06 cite git-evidence.ts:192-207 and :235-239; the functions are declared at server/runtime/git-evidence.ts:188 and :227 and exported into deps at :355-358. HIGH-11 places the raw FileOccupancy button at :65-72; it is at components/detail/file-occupancy.tsx:69. Every claim's substance holds — the symbols, the behaviours and the citations' rhetorical force all reproduce — but a downstream implementer following the critique's own precision standard would land on the wrong line four times."
+    },
+    {
+      "id": "VER-06-crit01-fix-has-unscoped-blast-radius",
+      "severity": "low",
+      "evidence": "CRIT-01 is correct and load-bearing — runGitIn at server/runtime/git-evidence.ts:61-79 resolves every failure through one `done({ ok: !error, stdout: ... || \"\" })`, so non-git cwd, git error, the hardcoded `timeout: 15_000` at :70 and maxBuffer overflow are indistinguishable; the module docstring at :10-13 states the rule it then violates for an absence claim ('Every read is fail-soft … reads as \"no evidence\", never as an error'). Q1's recommendation to carry a state enum is the right shape. But neither the finding nor Q1 names where the fix belongs. Correcting runGitIn itself changes every existing consumer exported at :355-358 — card detail staleness, the verify judges, the diff RPC, working-tree evidence, discard eligibility, all of which currently depend on the fail-soft contract the docstring advertises. The recommendation needs to say whether this is a new strict sibling exported alongside runGitIn, or a change to the shared reader, because the second option silently rewrites five surfaces the spec never mentions."
+    },
+    {
+      "id": "VER-07-critique-verified-the-specs-perishable-fact-independently",
+      "severity": "low",
+      "evidence": "Recorded as a positive, not a defect. The spec's own Evidence hygiene section (spec:204-209) names its most perishable measurement and asks for it to be re-run: `parseBundleManifest` returns 0 rows for all 11 `docs/runs/` manifests. The critique raises every citation error in the spec but does not re-run this number — correctly, since it is declared perishable and would need re-doing at commit time. Re-run here and it reproduces exactly: `git ls-files docs/runs/` yields 11 manifest.md files across 11 card directories (12 tracked files, one of which is card_1fgz8lge/audit/interface-contrast-visual-representation.md), and parseBundleManifest (lib/run-bundle.mjs:38-48) returns 0 entries across all 11, total 0. The spec's central Problem measurement, and therefore its 'both Done clauses pass vacuously' argument, is sound as written."
+    }
+  ],
+  "questions": [
+    {
+      "id": "VQ1",
+      "question": "VER-01/02 — the critique's two findings about the originating request rest on quoted text that appears in no input artifact, and the parent triage card the prompt points at was never triaged (current_stage: triage, status: active, artifacts: [], history: []). Re-ground them on the spec's own text — scope item 6 (spec:94) is the only reader, AC-8 (spec:153-155) is scoped to card-open, and no AC/DoD line covers agent consumption — or drop the quotations and downgrade CRIT-09 from critical. Which is it? This matters because CRIT-09 is the report's highest-severity item and a reviewer at the gate will ask where the request text came from."
+    },
+    {
+      "id": "VQ2",
+      "question": "VER-06 — if CRIT-01's fail-soft collapse is fixed in runGitIn itself, five existing surfaces inherit the change through the deps exported at server/runtime/git-evidence.ts:355-358 (card detail staleness, verify judges, diff RPC, working-tree evidence, discard eligibility), all of which the module docstring at :10-13 says currently depend on failing soft. Should the fix be a new strict sibling reader exported alongside runGitIn, leaving the five consumers untouched, or a change to the shared reader? The spec's own tech_hints (spec:23) commits only to 'git ls-files is a two-word argv on the existing runGitIn', which reads as assuming the second option."
+    },
+    {
+      "id": "VQ3",
+      "question": "VER-03 — the committed-vs-index contradiction (spec:122 'git-committed artifacts alone' vs spec:124 'git ls-files is the reader') has no present-day effect: index and HEAD agree exactly in this checkout. Which property is the contract buying — exactly-committed via `git ls-tree -r HEAD` (hides staged work), or the union of HEAD and index (needs the per-row provenance CRIT-08 says is missing, so uncommitted rows are visibly uncommitted)? The answer decides whether CRIT-08 becomes blocking rather than a nice-to-have, which the critique currently does not connect."
+    },
+    {
+      "id": "VQ4",
+      "question": "VER-04/05 — two precision defects in a report whose main argument is that the spec fails its own Evidence hygiene standard: HIGH-05's '14 pre-existing unowned declarations' is suffix-set dependent (16 under one candidate set, RESOLUTION_REASONS triplication confirmed at lib/inbox-events.mjs:13, server/inbox-contract.ts:12, server/inbox.ts:56), and four citations carry line drift while the symbols resolve. Should both be corrected before the report gates, given that MED-05 penalises the spec for exactly this defect class and the critique cannot both charge it and commit it?"
+    }
+  ],
+  "verdict": "needs-revision",
+  "verdict_basis": "The upstream critique's verdict of needs-revision is confirmed and is in fact well-founded: 23 of its 30 findings reproduce exactly against the checkout, including all nine criticals it does not rest on unsourced quotes (runGitIn's collapse at git-evidence.ts:61-79, DisclosureSection rendering children unconditionally at disclosure.tsx:109-154, AC-8's self-contradiction against card-detail.ts:141 reaching question-staleness.ts:127,142, the path-shaped supersede edge in the AC-4 citation at .stelow/2026-10-01/sw-card_48uuhus1/runs/exec_ckn7uyxl/audit/evidence.md:14-17, the 20 tracked fixture paths under tests/fixtures/ that a shape-based locator would read as decisions, and FEATURES.md's same-commit requirement against a spec that lists blueprint sync OUT at :104). No finding is falsified. This verification pass returns needs-revision rather than pass because two of the critique's own claims — CRIT-09 at critical and MED-06 at medium — cannot be sourced to any input artifact, and one of its load-bearing counts is suffix-set dependent; these are the defects a gate reviewer will find first. None of them changes the direction of the critique, which is sound."
+}
