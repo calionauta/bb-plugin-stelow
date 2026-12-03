@@ -52,6 +52,7 @@ const SECTION_FILES = [
   "components/detail/explore-detail-content.tsx",
   "components/detail/research-detail-content.tsx",
   "components/worker-history/worker-history.tsx",
+  "components/detail/settled-decisions-section.tsx",
 ];
 
 test("every section surface comes from the one token", () => {
@@ -115,6 +116,7 @@ const UNEARNED = [
   "components/detail/stage-section.tsx",
   "components/detail/research-quality-section.tsx",
   "components/detail/explore-quality-section.tsx",
+  "components/detail/settled-decisions-section.tsx",
 ];
 
 test("a section starts open only when it is live or blocking", () => {

@@ -1,0 +1,397 @@
+---
+name: slice-a-active-decisions-view-recon
+product_type: software
+intent: feature
+quality: production
+appetite: Lean
+supervisor: high
+exploration_count: 3
+exploration_hybrid: true
+review_mode: Product Spec + Interface + Scopes
+stage: shape
+recipe: shape-recon
+task: shape-evidence
+created_at: 2026-10-28
+checkout:
+  branch: fix/inbox-row-mobile-reflow
+  head: 68849b42
+  dirty: true
+  note: "another thread's branch and a modified tree — see §1"
+human_boundary: none
+---
+
+# Shape recon — Slice A: active decisions view
+
+**Task:** `shape-evidence` (recipe `shape-recon`). Evidence for shaping, not the
+proposal. The coordinator keeps the product calls; this document records what the
+codebase and the committed corpus actually are at this checkout, re-measured rather
+than inherited, and names which of the previous plan's claims have gone stale.
+
+**Inputs read:** the card's slice text in the task prompt (`docs/runs/<card>/` + specs,
+committed only, deduplicated, superseded provably absent) · `state.md` (config: Lean,
+`Product Spec + Interface + Scopes`, `humanBoundary: none`) ·
+`runs/exec_74q5kemf/recon/shape.md` (prior recon) · `context/settled-decisions.md` ·
+`critiques/critique-report-pass3.md` (22 findings) · `critiques/gap-resolution.md` ·
+`plans/spec-product_v2.md` (the plan under revision).
+
+**The parent triage notes do not exist.** The prompt points at
+`.stelow/2026-10-10/sw-card_t804npi7/state.md`; that file is a bare state header —
+`artifacts: []`, `history: []`, `triage: pending`, no notes. The only triage content
+available is the slice text itself, which is explicit: this card owns items 1+2 and
+nothing else from the parent request. No triage context was invented to fill the gap.
+
+---
+
+## 0. Intent classification (first, per the card)
+
+**Intent is `feature`.** No existing surface renders a deduplicated list of decisions
+from a committed corpus; the nearest surfaces render a *count sentence* and a *prompt
+block* (§3). Nothing is broken — something is absent. The classification is unchanged
+from the prior recon, but its **premise is not**: the substrate that did not exist on
+2026-10-11 now exists in code (§3). That is the single most important update in this
+document, and it is not a detail of the plan — it changes what the slice is.
+
+---
+
+## 1. Checkout, and why every number below carries a scope
+
+| fact | value |
+|---|---|
+| branch | `fix/inbox-row-mobile-reflow` — **not** the branch this card started on |
+| HEAD | `68849b42` (`fix: raise zod past the memory-exhaustion advisory`, 2026-10-27) |
+| commits since the plan's checkout (`8f514e1e`) | **51** |
+| tree | dirty: `lib/jtbd-contracts.mjs`, `tests/artifact-validation.test.mjs`, two staged new runtime files, the whole `skills/stelow-product-job-to-be-done/` tree |
+| untracked card bundles | 8, including this card's own `docs/runs/card_g89gtmwt/` |
+
+This is a shared checkout. AGENTS.md's rule applies literally here: another thread
+owns the branch and the dirty files. Every measurement below is therefore labeled
+**HEAD** (`git ls-tree`, `git grep` against a ref) or **worktree** (files on disk,
+which include uncommitted and untracked work). A recon that mixed the two would
+report 19 card directories as "committed" when 11 are.
+
+**Nothing in this document was written to the working tree except this file and its
+run directory.** No state, gates, or completion records were touched.
+
+---
+
+## 2. The corpus the DoD names, measured
+
+The slice's Done condition is two clauses over one corpus: *the current decision set is
+visible* and *a superseded decision is provably absent*, sourced **only** from
+git-committed artifacts under `docs/runs/<card>/` and specs.
+
+| claim | command | result at this checkout |
+|---|---|---|
+| committed card dirs | `git ls-tree -d --name-only HEAD docs/runs/` | **11** |
+| committed files under them | `git ls-tree -r --name-only HEAD -- docs/runs` | **12** (11 `manifest.md` + 1 body file) |
+| manifests parse to rows | `parseBundleManifest` over all 19 worktree dirs | **0 rows** (`non-empty: []`) |
+| `.stelow/` is gitignored | `git check-ignore -v .stelow/` | `.gitignore:13:.stelow/` (was line 10 at `8f514e1e`) |
+| tracked files under `.stelow/` | `git ls-files .stelow` | **0** |
+| `docs/decisions` exists | `git ls-tree -r HEAD --name-only -- docs/decisions` | **0 rows** |
+| committed files with decision-ish frontmatter | `git grep -lE '^(approved\|status\|supersedes):' HEAD -- docs` | **0 files** |
+| committed specs / plans | `git ls-files \| grep -E 'plans/\|spec-product\|spec-tech'` | **1**, and it is a test fixture (`tests/fixtures/review-gates/spec-tech.state.md`) |
+| tracked dirs under `docs/` | `git ls-tree -d --name-only HEAD docs/` | **`docs/runs` only** |
+| live decision-receipt stores in this repo's state | `find .stelow -name decision-receipts.json` | **0** |
+
+Three consequences, stated plainly:
+
+**(a) The corpus is empty, and it is empty structurally — not accidentally.** All 19
+worktree manifests parse to zero rows, including the one that visibly contains a row:
+
+```
+| `audit/interface-contrast-visual-representation.md` | audit | — | written from the card's audit analysis |
+```
+
+`parseBundleManifest`'s regex (`lib/run-bundle.mjs:41`) requires a backticked
+`` `[0-9a-f]{8}` `` or `` `????????` `` in the SHA column; `—` reads as absent. The
+previous recon called this "the single populated row is invisible to the parser", and it
+still is. It is a hand-edit, not a rendering: the renderer emits a real SHA
+(`lib/artifact-manifest.mjs:200`).
+
+**(b) "Specs" as a committed source class does not exist.** Specs live at
+`.stelow/<date>/<card>/plans/spec-product_v*.md`, under the same gitignore entry. The
+slice's source list resolves to *bundles with zero parseable rows* plus *a class with
+zero instances*. A v3 plan that keeps both sources and promises visibility is
+promising a non-empty set from two empty sets.
+
+**(c) There is no `status` in any committed artifact to filter on.** The 0-file
+frontmatter measurement matters because v2's plan defined a closed
+`active | superseded | withdrawn` enum for a corpus where no file carries any status
+field at all — and, as §3 shows, the shipping primitive does not carry one either.
+
+**The safe failure is not "empty".** An empty panel that says "0 decisions" while the
+card has made twelve is a false absence claim, and it is the failure mode the settled
+decisions and the pass-3 critique both name. Any v3 shape must decide *where a record
+becomes committed* before it can honestly claim either clause. That is H1 below.
+
+---
+
+## 3. What already exists — the substrate landed after the plan was written
+
+`78cf1573 feat: decision receipts as permission (decide command, challenge gate,
+served reads) (#353)` is not in the plan's world. It ships most of what v2 designed as
+new:
+
+| concern | what exists now | where |
+|---|---|---|
+| record grammar | `{schemaVersion, id, kind:"selection", selectedId, rejectedOptionIds, scopeIds, authorizesVersions, supersedes[], supersededBy, challengeId, reason, approvedBy, approvedAt}` | `lib/decision-receipts.mjs:23-61` |
+| id rule | host-minted, `[A-Za-z0-9_.-]{1,80}` | `lib/decision-receipts.mjs:16`, validated `:72-86` |
+| supersession | explicit edge, both directions (`supersedes` + `supersededBy`) | `lib/decision-lineage.mjs:17-31` |
+| "current" | `resolveLive()` → `{live, superseded, conflicts}` | `lib/decision-lineage.mjs:17` |
+| conflicts | two live receipts, overlapping scopes, contradictory picks | `lib/decision-lineage.mjs:40-51` |
+| store | one JSON file per card state dir, append-or-replace by id | `server/runtime/decision-store.ts:29`, `:58`, `:102` |
+| writer | `bb stelow decide` — host mints, worker proposes, challenge gate | `server/runtime/cli/cli-decide.ts:37`, `:102`; registered `cli-dispatcher.ts:63` |
+| agent reader | `decisionReads` prompt block, capped at 5, omitted ids named | `server/runtime/decision-reads.ts:22-31`; `FEATURES.md:281-293` |
+| UI reader | one header sentence: live/stale/unknown counts + contradiction | `lib/decision-xray.mjs:21`, `:36`; wired at `server/scope-map-reader.ts:63-72` |
+
+Four facts follow, and each one closes or reopens a question the plan was arguing:
+
+1. **The definition of a decision is no longer open (H2 collapses).** A decision is a
+   host-minted selection receipt. It has a declared id, an explicit winner, explicit
+   losers, explicit scopes, and an explicit supersede edge. The plan's invented
+   `active|superseded|withdrawn` enum is a second scheme for a concept that has one —
+   precisely the defect `mergePlannedTasks`' comment warns about
+   (`lib/spec-scope-reader.mjs:184`). **There is no `status` field anywhere in the
+   shipping grammar**, and `resolveLive` is edge-driven only. CRIT-03's answer is
+   therefore not "pick status-driven or edge-driven": the repo has already picked, in
+   code, and it is edge-driven.
+2. **The writer's location is known, which falsifies settled decision 1's premise.**
+   That decision put the writer out of scope because "its location is genuinely
+   unknown". `bb stelow decide` writes receipts today at
+   `<stateDir>/decision-receipts.json`. What is genuinely unknown is something else:
+   whether the writer's output ever becomes a *committed* artifact (§4).
+3. **Dedup by declared id is already the store's own rule — within one store.**
+   `saveDecisionReceipt` replaces by id (`server/runtime/decision-store.ts:58-79`); the
+   store therefore cannot hold two rows for one minted id. Cross-bundle duplication is
+   a different problem and is still unsolved (§4, §7-H3).
+4. **Nothing in the repo has ever produced a receipt.** Zero `decision-receipts.json`
+   files exist under `.stelow` in this checkout, so the "population" the plan wanted to
+   seed does not exist even where the gitignore does not apply. The kill criterion from
+   settled decision 7 ("if the panel ships and is never opened, delete it") has a
+   sibling that is measurable today: *the writer itself has never been used here.*
+
+**What does not exist:** any surface that lists receipts. The xray renders a count
+sentence by design — its own comment refuses per-node badges ("the nine-times problem
+again", `lib/decision-xray.mjs:5-8`) — and `decisionReads` is a prompt string. The
+list-with-provenance is genuinely new UI.
+
+---
+
+## 4. The actual gap: receipts never reach a committed artifact
+
+`bb stelow export` (and `done`, which calls the same writer) bundles **registered
+artifacts only**:
+
+- `readBundleSources` reads the card's `state.md` artifact list and nothing else
+  (`server/runtime/cli/cli-bundle-writer.ts:93-126`);
+- `decision-receipts.json` is written by the store, not registered as an artifact, so
+  it is never in that list;
+- the bundle's stable-basename writer (`assignBundleNames`, `lib/run-bundle.mjs:14-31`)
+  is unchanged: three executions of one stage still produce
+  `report.md · verify-report.md · verify-report.md-2` (re-executed here).
+
+So today the chain is: `decide` → gitignored state → xray count sentence. The slice
+needs: `decide` → **committed** record → list with provenance. The missing link is one
+write path, and it is small — but it is writer-side, which is exactly what settled
+decision 1 excluded. Three honest shapes exist, none of them decided here:
+
+- **W1 — export bundles the store.** Add the receipts file as a bundle source with a
+  stable name; the committed corpus then lives at `docs/runs/<card>/decision-receipts.json`
+  or a rendered `decisions.md`. Reuses every existing piece; requires touching
+  `readBundleSources` and the manifest's section set.
+- **W2 — `decide` writes a committed mirror directly.** A second write per decision,
+  into `docs/runs/<card>/` (or a new `docs/decisions/<card>/`). More immediate, but it
+  puts a git write inside a CLI that currently writes only state, and it splits one
+  record across two homes.
+- **W3 — forward-only, no writer change.** Commit one real record by hand (or accept an
+  empty corpus and qualify the Done clause by corpus state). Cheapest, and it makes the
+  absence proof real from commit one — but it means the view is populated only where
+  someone remembered to write.
+
+**A dangling edge is silently tolerated today, at both ends.** `markSuperseded`
+(`server/runtime/decision-store.ts:102-121`) maps over existing entries and skips ids
+that are not there; `resolveLive` guards both directions with `byId.has(...)`
+(`lib/decision-lineage.mjs:19-27`). A typo in `--supersedes` therefore produces no
+error and no effect: the record it meant to retire stays live. That is HIGH-01's
+mechanism, verified rather than argued — and it is a *write-side* silence, so a reader
+that refuses dangling edges cannot repair a corpus the writer already corrupted.
+
+---
+
+## 5. Precedents re-verified at this HEAD (with the drift named)
+
+The plan and the critique cite ~20 `path:line` facts. The ones a v3 plan will lean on
+were re-read here; three moved, and one whole subsystem did not exist when the plan was
+written (§3).
+
+| precedent | now at | drift |
+|---|---|---|
+| `auditTrailStatus` disjoint discriminant + sibling fields (the state-enum shape) | `server/lifecycle-rpc-contract.ts:315-326` | was `:313-319`; **shape confirmed**: `state: z.enum([...6 members])`, `detail`, `head`, `path`, `contract`, `recon` |
+| its four registration points | contract `:315`, factory `server/runtime/card-audit-trail.ts:35`/`:38`, `wiring/gate-surfaces.ts:73`, `wiring/rpc-surfaces.ts:127` | confirmed four; `tests/runtime-wiring.test.mjs:118-135` asserts layer imports only, so a missing map entry is invisible |
+| separate-RPC-for-cost precedent | `server/card-detail-rpc-contract.ts:21-34` (`sharedCheckoutExposure` at `:35-47`) | confirmed; the *cost* rationale is the citable part ("Asked when the reader asks") |
+| `workspace.path` authority for a card's checkout | `server/runtime/card-audit-trail.ts:42-43` | confirmed (HIGH-09's second authority is `question-staleness.ts:140-142`) |
+| `runGitIn` — fail-soft, module-private | `server/runtime/git-evidence.ts:61-80`, exported `:348` | unchanged |
+| the real ceiling is `maxBuffer`, not the timeout | `maxBuffer = 1024*1024` at `:64`; `timeout: 15_000` at `:70` | MED-02 stands. Re-measured: **1855 paths / 64,566 bytes / 34.81 B/path → 30,125 paths** at 1 MiB (critique said 1726/60,305/30,011). Conclusion unchanged: scope the read |
+| a per-call-cwd git runner already exists (8 MiB buffer) | `server/runtime/card-diff.ts:143-156` | MED-01 stands; a fourth runner would be avoidable |
+| `git ls-tree` has exactly one production caller today | `scripts/check-source-budgets.mjs:80` | **new measurement** — no server/lib code reads a commit; the read path is net-new, not a habit |
+| `latestSpecTech` lexicographic max | `server/scopes.ts:148` | moved from `:143`; bug unchanged |
+| `isSpecTechFile` returns boolean | `lib/tracking-paths.mjs:53` | unchanged; the prior recon's correction still holds |
+| `plannedTaskGhosts` — absence read from the source, never the merged list | `lib/spec-scope-reader.mjs:235` | unchanged; same rule applies to this slice's absence proof |
+| `canonicalTaskId` — one key for two spellings | `lib/spec-scope-reader.mjs:216-224` | unchanged |
+| `SECTION_SURFACE` / families | `components/disclosure.tsx:22`, `SUMMARY_ROW` `:52`, `SUMMARY_LINK` `:60` | unchanged |
+| `SECTION_FILES` — hand-maintained section registry | `tests/card-surface-consistency.test.mjs:45-55`; open-rule test `:120` | unchanged; an unregistered file is skipped by both rules (HIGH-06) |
+| vocabulary test only sees `const X_LABELS\|MAP = {` | `tests/vocabulary-one-owner.test.mjs:53` | unchanged; array consts pass silently |
+| "a reason that could not be measured never renders as a clean one" | `lib/shared-checkout-exposure.mjs:48-55` | unchanged; the state-design principle to reuse |
+| artifact list section (closed, hint count, grouped rows, provenance-ish) | `components/detail/build-detail-progress.tsx:38-65` | the closest UI precedent for the new section |
+| decision word already owns 75 tracked paths | `git ls-files \| grep -ic decision` = **75** | was 49; the collision is now *with the subsystem the slice reuses* |
+
+---
+
+## 6. Constraints a v3 slice inherits (enforced, not stylistic)
+
+- **UI rules are tests.** New section file must be added to `SECTION_FILES` and use
+  `SECTION_SURFACE` + a named Disclosure family; a section starts closed unless `live`
+  or `blocking` (`tests/card-surface-consistency.test.mjs:57,75,120`); every fact gets
+  one home (`tests/card-information-hierarchy.test.mjs:146`); type sizes come from
+  `lib/design-tokens.ts` (`tests/card-design-tokens.test.mjs`).
+- **Owned vs vendored.** `lib/` + `tests/` are authored; `skills/` and `data/stelow`
+  are synced and must not be edited. New state-machine logic belongs in `lib/` with a
+  node test.
+- **Shape budget.** 400 lines/file, 50 lines/function, 160 chars/line; `components/detail/`
+  files run 82–154 lines, so a new section has room but not much.
+- **Registration.** A new RPC needs four edits (§5) or it is unreachable with no compile
+  error.
+- **FEATURES.md + blueprint** entries are owed for a user-facing surface; AGENTS.md
+  requires the prose to change in the same commit.
+- **Test value.** No agent self-certification: the behavior test for this slice must be
+  authored or red-teamed outside the implementing run.
+- **Shared checkout.** Any plan that writes to the tree must name how it avoids
+  committing another thread's work.
+
+---
+
+## 7. Hill chart for v3 — the decisions still standing
+
+Ordered by what unblocks the most, cheapest first. Each carries the default that holds
+if the coordinator does not choose otherwise. **None of these are decided here.**
+
+**H1 — Where does a record become committed?** (§4: W1/W2/W3.) This is now the whole
+risk of the slice: the DoD's first clause is unsatisfiable from today's committed tree,
+and the race is not "will the panel look nice" but "does the corpus exist at merge".
+*Default:* W1 — export bundles the receipts store under its stable name, because it
+reuses `readBundleSources` + the manifest renderer and puts the record where the slice
+already promised to read (`docs/runs/<card>/`). **CRIT-01 is not closed by a spec
+sentence; it is closed by a committed record.**
+
+**H2 — What is a decision?** *Closed by code, not by this cycle:* a selection receipt
+(§3). The v3 spec should delete the invented status enum and reuse `resolveLive`'s
+vocabulary (live / superseded / conflict) instead of minting a third one.
+
+**H3 — Dedup across bundles.** Identity is the minted id (already declared, already the
+store's rule). What is open is the **winner rule** when two copies of one id disagree
+(export copies can drift), and the refusal that makes a disagreement visible instead of
+letting `ls-tree` order decide. *Default:* byte-equal copies collapse silently; unequal
+copies refuse with the two paths named, because silently picking one is the "arbitrary
+pick" `decision-lineage.mjs:1-8` exists to prevent.
+
+**H4 — What proves absence, and what happens to a broken edge?** Kind is settled
+(§2, `plannedTaskGhosts` applied at corpus level); mechanism is now just `resolveLive`
+over the merged set. The live gap is the **dangling edge**: today the writer swallows
+it (§4). *Default:* the reader refuses an edge that resolves to no record and names
+file + id, per the "a refusal names a valid redirect" rule; the writer's silence is
+recorded as a known defect rather than fixed from inside this slice.
+
+**H5 — Naming.** `decision` now owns 75 tracked paths and, unlike in v2's framing, the
+owner *is* this concept: receipts are hosted decisions. The question is no longer
+"avoid the word" but "does the section mean the receipt or the product's conversational
+sense". *Default:* name the surface after the record it lists ("Recorded decisions" /
+receipt wording), keep the artifact class `decision-receipts` (already shipped), and
+state the sense in `FEATURES.md`. Adding a new axis to `OWNERS` is only needed if a new
+vocabulary const is introduced — with `resolveLive` reused, it may not be.
+
+**H6 — The surface.** A closed `DisclosureSection` with a hint count, one row per live
+receipt (winner, scopes, edge), and refusals as rows above the list — never as an empty
+body. Reuse `BuildArtifacts`' shape (`build-detail-progress.tsx:38-65`). *Default:*
+own RPC (subprocess cost, `:21-34` precedent), HEAD-only read, sha in the subtitle.
+
+**H7 — Which repository's HEAD?** Two authorities exist today: `workspace.path`
+(`server/runtime/card-audit-trail.ts:42-43`) and the card's recorded
+`git_root`/`head_sha` (`server/runtime/question-staleness.ts:140-142`); a managed
+worktree answers `isolated` without a subprocess
+(`server/card-detail-rpc-contract.ts:33-34`). *Default:* read the card's workspace
+HEAD, state the resolved sha, and treat "worktree ≠ project default" as a nameable
+state rather than a silent divergence.
+
+---
+
+## 8. Rabbit holes (timeboxed, must not become scope)
+
+- **R1 — Receipt → bundle plumbing.** Does exporting the store need a manifest column
+  (it has no `stage`), or a new section? *Timebox:* one spike over
+  `renderBundleManifest` (`lib/artifact-manifest.mjs:200`). Answer decides W1's cost.
+- **R2 — Page the parser gap first?** One `—` SHA hides the corpus's only row. Fixing
+  the fixture is a one-line hand-edit to committed history, not code. *Timebox:*
+  minutes; do not let it become a backfill project.
+- **R3 — Backfill.** Can any historical card's decisions be recovered from committed
+  artifacts? Measured: no (0 records, 0 specs). Do not spend a spike proving it twice.
+- **R4 — Agent path.** `decisionReads` already serves receipts to workers; making the
+  *view's* corpus agent-readable is a property of the record's committed location, not
+  a second surface. Deferred to H1's answer.
+
+---
+
+## 9. What this evidence does **not** decide
+
+1. H1's choice between W1/W2/W3 — the coordinator's call, and the one that decides
+   whether CRIT-01 closes.
+2. Whether the plan keeps the writer formally OUT while W1/W2 touch the write path. The
+   scope boundary moved; the spec must say which side of it the export edit sits on.
+3. The refusal carrier and copy (HIGH-03, MED-04) beyond the precedent named.
+4. Whether receipts become a documented artifact class (revisit trigger 2 from
+   `settled-decisions.md`) — H1 forces this early, but the blueprint edit is a separate
+   commitment.
+5. The disconfirming argument is still live: `bb stelow export` + `grep` over a committed
+   store serves this job without a panel. It has not been retired.
+
+---
+
+## 10. appetite_fit — preliminary, mechanical only
+
+`appetite: Lean`. Scopes are not yet mapped; the hill chart is **7 decisions**, of which
+one (H2) is closed by existing code and one (H3) is a rule, not a surface. The work
+concentrates in H1 (one write path) and H6 (one section) — narrower than v2, whose
+substrate half is now free. **No cut is proposed on complexity grounds** (estimation-bias
+correction: the model overestimates); the only cuttable surface remains the panel
+itself, and settled decision 7 already names its kill criterion. `appetite_fit` here
+means *fits, with H1 as the single risk concentration*; Plan Critique validates it.
+
+---
+
+## 11. Evidence hygiene
+
+- Every code fact carries `path:line` at `68849b42`; every corpus number was executed
+  here, not inherited. Where a prior measurement moved, both values are shown (§5).
+- **Scope discipline:** HEAD vs worktree is labeled everywhere, because this checkout is
+  dirty and on another thread's branch (§1). `19` card directories are *not* `11`
+  committed ones.
+- **Not re-measured:** external sources (Fowler ADR, MADR, beads) are inherited from the
+  context stage and are not claims of this document.
+- **The most perishable fact** is §2's zero-rows result and §4's zero receipt stores:
+  both change the moment W1 or a manual record lands. Re-run before planning.
+- **No fabrication.** The parent triage notes are absent and are reported as absent
+  (§top). Where a question is open it is named open (§9).
+
+---
+
+```
+stage          : shape
+description    : Shape stage. Define run knobs, hill chart, rabbit holes.
+status         : done
+artifacts      : runs/exec_fuiqwatj/recon/shape.md
+inputs         : slice text (task prompt), state.md, runs/exec_74q5kemf/recon/shape.md,
+                 context/settled-decisions.md, critiques/critique-report-pass3.md,
+                 critiques/gap-resolution.md, plans/spec-product_v2.md
+next-candidate : critique
+gate           : none
+rework-on      : shape
+```

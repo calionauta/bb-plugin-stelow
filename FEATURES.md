@@ -303,7 +303,62 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   feed `decisionReads`. A fresh contradiction between two live receipts warns
   on the spot (stdout plus trail comment naming both sides) instead of waiting
   to be found, and the Scope X-ray header carries one decisions sentence
-  (live/stale counts plus any contradiction) — never a badge per scope.
+  (live/stale counts plus any contradiction) — never a badge per scope. That
+  header line reads **Decision receipts**, because a second, different counter
+  now sits on the same card (see *Settled decisions*).
+- **Settled decisions on a build card.** A closed section lists the decisions
+  that are in force for the project, read from committed Markdown files under
+  `docs/settled/` at one commit — never from the gitignored `.stelow/` store and
+  never from an uncommitted file. Each row carries its title, author, date and
+  the commit it was read at; a per-row source reveals its declared id and path.
+  A record whose own `status` is not `active` is absent, and a superseded
+  decision is provably gone rather than merely unrendered — it is COUNTED, not
+  only dropped: the summary reads "2 settled · 1 retired", so a corpus whose
+  every record has been retired is distinguishable from a project that never
+  wrote one. That distinction decides the empty state's sentence: with nothing
+  committed the section says "No settled decision is committed for this
+  project." and names `docs/settled/`; with records committed and all retired it
+  says "N committed decisions are retired, so none is in force here." instead,
+  because the first sentence is false about a repository that does hold a
+  record. Defects render as
+  refusal rows above the list, each naming file, field, value and the fix;
+  the closed summary shows the active count (including `0`), appends the refusal
+  count, and shows no number at all when the read could not happen, so a failed
+  read never reads as a clean corpus. The summary also carries the set's age
+  span ("over N weeks"), derived from the oldest and newest dates in the whole
+  corpus rather than the visible page — a count says how many decisions are in
+  force, not how fresh the set is. Above the 25-row cap the count stays
+  corpus-wide and the summary names the page it is showing ("28 settled over 7
+  weeks · showing 25"); a single decision reports no span, because one record has
+  no span to report. The subtitle names the
+  commit read, says uncommitted records are not shown, labels a branch view when
+  the workspace HEAD differs from the commit the card recorded, and says
+  "Recorded commit … checkout is gone" when the read had to fall back to the
+  card's recorded commit after its workspace was discarded, and in every state
+  says that the decision receipts counted elsewhere on the card are a different
+  set. Reopening re-reads with no
+  cache. A record is a Markdown file with this frontmatter:
+
+  ```markdown
+  ---
+  id: panel-reads-committed-records
+  title: The panel reads only committed settled decisions
+  status: active
+  author: deploy
+  date: 2026-10-28
+  supersedes:
+    - panel-reads-any-decision-file
+  ---
+  ```
+
+  Write one when a decision would otherwise be re-litigated by someone who was
+  not in the room: a scope boundary, a policy, a construction choice with a
+  named cost. Do not write one for a task, a status, or anything the code or the
+  run bundle already answers — the section exists to answer "what is still
+  settled", and a corpus of chores stops answering it. This repository commits
+  two records under `docs/settled/` as the worked example: one active decision
+  and the one it supersedes, so the absent row is visible from the first
+  checkout.
 - **Scope Mapping in Explore** (`scope-mapping`). Explore can run the
   `stelow-product-scope-mapping` method as one focused technique. It writes the
   readable `explore-scope-map.md` artifact first and may include validated

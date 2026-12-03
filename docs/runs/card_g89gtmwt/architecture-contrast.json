@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "card-g89gtmwt-architecture-v1",
+  "route": "architecture-refinement",
+  "briefStatus": "generation-ready",
+  "authority": "agent",
+  "disposition": "continue",
+  "shapeVersion": "plans/spec-product_v3.md rev 3.1",
+  "scopeMapVersion": "card-g89gtmwt-scope-map-v1",
+  "decisionQuestion": "How is the settled-decisions read constructed so one closed card section can list committed active records with their refusals, state the commit it read, and stay correct for a discarded workspace - without a second git runner, a cache, or a writer?",
+  "primaryDimension": "separation of defect levels (record / file / corpus) into separately provable places",
+  "jobImportance": "A reader must be able to tell which records are in force and from which commit, so a wrong verdict is the failure this construction exists to prevent.",
+  "fixedConstraints": [
+    {
+      "name": "Read source",
+      "value": "committed docs/settled/*.md at git HEAD only, never the worktree, never .stelow/",
+      "source": "spec AC-11, AC-19; scope-map record-grammar/corpus-reader OUT lists"
+    },
+    {
+      "name": "State model",
+      "value": "four disjoint states unreadable | empty | refused | populated from one precedence function",
+      "source": "spec section 'Reader response'"
+    },
+    {
+      "name": "Absent directory",
+      "value": "missing docs/settled/ is empty, with no second probe",
+      "source": "spec AC-8; pass-4 CRIT-01"
+    },
+    {
+      "name": "Currentness",
+      "value": "the record's own status decides; supersedes is evidence only",
+      "source": "spec section 'Status decides'; AC-1..AC-3"
+    },
+    {
+      "name": "Git runner",
+      "value": "one shared runner with an explicit strictness flag; the five fail-soft consumers untouched",
+      "source": "spec AC-18; server/runtime/git-evidence.ts:62"
+    },
+    {
+      "name": "Refresh",
+      "value": "reopening re-reads with no cache",
+      "source": "spec AC-14"
+    },
+    {
+      "name": "Ordering and caps",
+      "value": "newest date then id, 25 rows, 'N more' line, 100-file read cap",
+      "source": "spec AC-20; scope-map corpus-reader"
+    },
+    {
+      "name": "Registration",
+      "value": "all four RPC registration points in one commit",
+      "source": "spec AC-16; server/rpc-contract.ts:16 RPC_FRAGMENTS"
+    },
+    {
+      "name": "Design vocabulary",
+      "value": "SECTION_SURFACE / DisclosureSection, closed by default, min-h-11, design-token sizes",
+      "source": "spec AC-17, AC-26; components/disclosure.tsx:22, :196"
+    },
+    {
+      "name": "Boundaries",
+      "value": "three approved scopes; a boundary change travels as a challenge, never an in-place edit",
+      "source": "scope-map.json; stages/architecture.md 'Do NOT'"
+    }
+  ],
+  "criteria": [
+    "carries the breadboard: N1..N4 each have a named file and S1..S3 stay where they are read",
+    "keeps the pure layers testable without git",
+    "respects the 400-line file / 50-line function budgets and the 396/400 contract headroom",
+    "forces no acceptance criterion to change",
+    "cheap to undo if the kill criteria delete the section"
+  ],
+  "relatedDimensions": [
+    "one read feeding every display",
+    "named failure states with a door",
+    "commit-addressed reads so a discarded workspace still answers",
+    "the interface is served, never reinterpreted"
+  ],
+  "evidence": [
+    {
+      "source": "measured",
+      "reference": "server/card-detail-rpc-contract.ts (4faec0f2)",
+      "claim": "396 of 400 lines used, so the four-state union cannot be absorbed there; a separate contract fragment is required"
+    },
+    {
+      "source": "measured",
+      "reference": "server/rpc-contract.ts:16",
+      "claim": "RPC_FRAGMENTS registers fragments, so the contract module has a fourth registration point that is a list entry, not an edit to a union file"
+    },
+    {
+      "source": "measured",
+      "reference": "server/runtime/git-evidence.ts:62",
+      "claim": "runGitIn(cwd, args, maxBuffer) is module-private and fail-soft ({ok, stdout}), so strictness must be a trailing defaulted options argument plus an export"
+    },
+    {
+      "source": "measured",
+      "reference": "docs/settled/ at 4faec0f2",
+      "claim": "the directory does not exist, so the populated state is judged from fixtures and has never been observed"
+    },
+    {
+      "source": "measured",
+      "reference": "server/runtime/question-staleness.ts:120-160",
+      "claim": "cardWorkspaceGitEvidence does not exist there; that module reads nullable question_evidence rows, so the recorded-commit fallback needs its own reader"
+    },
+    {
+      "source": "measured",
+      "reference": "server/runtime/card-ledger.ts:165",
+      "claim": "the newest verification_runs row per card is already read with ORDER BY created_at DESC LIMIT 1, so the fallback has a shipped query shape"
+    },
+    {
+      "source": "scenario",
+      "reference": "architecture/direction-a.md, direction-b.md, direction-d.md",
+      "claim": "three independently generated directions converged on per-file outcomes as a construction unit inside one unary aggregate response, and each rejects a staged wire transport or a boundary revision as the cost of the alternative"
+    },
+    {
+      "source": "human",
+      "reference": "interfaces/selected-interface.md (2026-11-23)",
+      "claim": "the interface is settled as H: one closed disclosure, rows carrying id/author/date/commit, refusals above the list, surface-level source disclosure"
+    }
+  ],
+  "options": [
+    {
+      "id": "A",
+      "primaryValue": "defect levels stay in separately proven places; every rule testable without a subprocess",
+      "relatedValues": ["onboarding familiarity", "clean deletion per kill criteria"],
+      "compatibility": "valid"
+    },
+    {
+      "id": "H",
+      "primaryValue": "A's rank separation plus D's direct rendering and thin factory, with B's one-pass settling kept inside the merge",
+      "relatedValues": ["fewest files that still keep the gates honest", "no view-model", "one traversal producing row|refusal"],
+      "compatibility": "valid"
+    }
+  ],
+  "invalidOptions": [
+    {
+      "id": "B",
+      "reason": "its seeded page/cursor transport cannot satisfy AC-20 (global order) or AC-15 (closed-hint count) before the last page, so it double-reads the corpus or invents populated-so-far / refused-so-far states; its own worker rejects the transport and keeps only the per-file construction unit, which H adopts"
+    },
+    {
+      "id": "D",
+      "reason": "collapses the map's named capability files (8 -> 5 in the worker's own count: lib/settled-decisions-corpus.mjs, its .d.mts and server/runtime/settled-decisions-surface.ts disappear) — legal only as a scope-map capabilities revision, which this stage may not do in place — and it ships the parser and the corpus fold in one file and one review, so the parser can no longer be accepted while the merge is refused, against the spec's defect table"
+    }
+  ],
+  "missingInputs": [
+    "no measured cost for N content reads: one git show per path, capped at 100, argued from maxBuffer arithmetic, not benchmarked",
+    "no viewport measurement of the four-field mono meta line; 'wrap, never truncate' is a constraint, not a measurement",
+    "no committed corpus exists, so populated and refused renderings are proven from fixtures only"
+  ],
+  "acceptedSacrifice": "Five production files plus two .d.mts where a two-module reduction would fit the budget, and review is the only thing that stops a rank peeking at the one below it.",
+  "reshapeProof": null,
+  "nextAction": "Write plans/spec-tech with the three scopes sequenced record-grammar -> corpus-reader -> panel, carrying the N4 correction (own reader over verification_runs) and the contract-fragment registration, then advance to planning."
+}

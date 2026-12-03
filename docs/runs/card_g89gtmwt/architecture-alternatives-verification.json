@@ -1,0 +1,47 @@
+{
+  "alternatives": [
+    {
+      "id": "A",
+      "summary": "Verified against outputs/architecture-alternatives.json requirements: 7/7 sections present, 3398 words, ASCII structure and flow, trade-off ends in a recommendation, all three scopes mapped.",
+      "states": ["sections 0-7 present", ">=600 words", "decisive recommendation", "scope table covers record-grammar, corpus-reader, panel"]
+    },
+    {
+      "id": "B",
+      "summary": "Verified: 7/7 sections present, 1437 words, ASCII structure and flow, recommendation is explicit (not this direction), scope table names the two boundary frictions it would force.",
+      "states": ["sections 0-7 present", ">=600 words", "decisive recommendation", "friction named for AC-20 and AC-15"]
+    },
+    {
+      "id": "D",
+      "summary": "Verified: 7/7 sections present, 1390 words, ASCII structure and flow, recommendation is explicit (not this direction), scope table names the five-to-three file collapse.",
+      "states": ["sections 0-7 present", ">=600 words", "decisive recommendation", "warehouse boundary change named"]
+    },
+    {
+      "id": "H",
+      "summary": "Verified: the hybrid names the directions it composes (A, B, D), carries its own composed ASCII sketch rather than prose only, and states what it refuses from each.",
+      "states": ["composed from A+B+D", "own sketch in a fenced block", "refusals named per direction"]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "alternativeId": "A",
+      "benefit": "Every rule testable without git; repository path is an argument by construction.",
+      "cost": "Five files plus two declarations for one disclosure."
+    },
+    {
+      "alternativeId": "B",
+      "benefit": "Earliest possible content; per-file refusals are natural.",
+      "cost": "Forces AC-20 and AC-15 to change or double-reads the corpus; invents partial states."
+    },
+    {
+      "alternativeId": "D",
+      "benefit": "Fewest files; cheapest to delete when the kill criteria fire.",
+      "cost": "Collapses five approved capability files; puts two defect levels in one module."
+    },
+    {
+      "alternativeId": "H",
+      "benefit": "Keeps defect-level separation and the approved map, while taking the two cheap reductions and the one-pass settling.",
+      "cost": "File count stays at A's level; direct rendering must not grow into a second rule."
+    }
+  ],
+  "verdict": "ready"
+}

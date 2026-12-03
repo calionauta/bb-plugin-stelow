@@ -1,0 +1,90 @@
+{
+  "checks": [
+    {
+      "id": "settled-parser-grammar",
+      "status": "passed",
+      "evidence": "npm run test:settled -> tests/settled-decisions.test.mjs 12/12 pass (exit 0) at HEAD 157d94fa, tree clean: six-field record, status exactly active|superseded|withdrawn, id rule imported from the shipped receipt module, real calendar date (2026-02-30 refused), 140-char title refused rather than truncated, normalisation stated once, unknown fields tolerated, one verdict per file."
+    },
+    {
+      "id": "settled-corpus-active-only-and-dedup",
+      "status": "passed",
+      "evidence": "Same command, tests/settled-decisions-corpus.test.mjs 13/13 pass (exit 0): 'only an active record is in force; one it supersedes is absent', 'status alone decides: a superseded record no edge names is still absent', 'an all-superseded corpus is empty, not refused', same-id precedence (active -> date -> path), byte-equal collapse, dangling edge kept with a record-level refusal, total ordering. Red-proofed this run in a detached worktree of 157d94fa: dropping `.filter((record) => record.status === ACTIVE)` from lib/settled-decisions-corpus.mjs:177 turned 'not ok 1', 'not ok 2' and 'not ok 5' red (3 fail, exit 1)."
+    },
+    {
+      "id": "settled-commit-addressed-read",
+      "status": "passed",
+      "evidence": "npm run test:settled-read -> tests/settled-decisions-read.test.mjs 9/9 pass (exit 0) against real mkdtemp git repositories: absent docs/settled is empty not unreadable, unborn HEAD / not-a-repo / gone workspace / killed-read-timeout are four distinct unreadable causes, one bad blob is a file-level refusal while the rest return, a recorded commit that still resolves is read at that commit and named, a live workspace reports the read commit beside the card's recorded commit."
+    },
+    {
+      "id": "settled-boundary-docs-settled-only",
+      "status": "passed",
+      "evidence": "npm run test:settled-boundaries -> 5/5 pass (exit 0): 'a record committed under .stelow/ is never returned', 'an uncommitted file under docs/settled/ is not a record', the repo path is an argument, a second read sees a commit that landed in between (no cache), and a read writes nothing. Red-proofed this run in the same detached worktree: widening the pathspec at server/runtime/settled-decisions-read.ts:147 from \"docs/settled\" to \".\" turned 'not ok 1 - a record committed under .stelow/ is never returned' red (exit 1). This is the parent card's own invariant and it is guarded by a test, not a claim."
+    },
+    {
+      "id": "settled-section-rendered-and-a11y",
+      "status": "passed",
+      "evidence": "npm run test:settled-section -> 27/27 pass (exit 0) across the section, panel and a11y files: closed by default on DisclosureSection, rows carry title/author/date/commit newest first, per-row Source reveals id and path, a retired record is absent from the parsed rendering, empty vs refused vs unreadable render differently, refusals above the list naming kind/file/field/value/door, summary counts the corpus above the cap ('28 settled over 7 weeks · showing 25'), remainder line, subtitle names the commit and the uncommitted omission plus the branch view, reopen issues a second read, no span for a single decision, axe A/AA clean with a live region."
+    },
+    {
+      "id": "summary-count-span-tone-guards-are-load-bearing",
+      "status": "passed",
+      "evidence": "The two guards the previous verification blocked on (V1/V2) now fail when reverted, each mutation applied alone in a detached worktree of 157d94fa and reverted between runs (tree clean each time). M11: oldest date taken from the visible page instead of `oldestDate` -> 'not ok 8 - above the cap the summary counts the corpus, not the visible page' (1 fail). M12: amber class moved onto the summary's outer aria-live span -> 'not ok 17 - the refusal tone marks the refusal count, never the healthy one' (1 fail). M13: dropping the `< 2` records guard in settledAgeWeeks -> 'not ok 18 - a single decision has no span to report' (1 fail)."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exited 0 at HEAD 157d94fa: 1558 passing test cases, zero '^not ok' lines, zero fail/cancelled/skipped in every aggregate. The four settled bands run last and are green inside the aggregate (test:settled 12+13, test:settled-read 9, test:settled-boundaries 5, test:settled-section 27)."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exited 0 with no diagnostics."
+    },
+    {
+      "id": "lint-and-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape exited 0: 'source shape ok: 27 source file(s) from 4faec0f2, no changed line over 160 characters'; budgets ok; 'test boot cost: 557 leaf commands, 537 start node (96.4%) of process boot', ceiling 99.8% untouched; 'lint ok: 39 finding(s), all inherited — 39 recorded in scripts/lint-baseline.json' (0 findings on changed files)."
+    },
+    {
+      "id": "architecture-purity",
+      "status": "passed",
+      "evidence": "npm run architecture (depcruise) exited 0: 'no dependency violations found (1223 modules, 2676 dependencies cruised)' — the parser and the fold stay free of a lib/ -> server/ edge."
+    },
+    {
+      "id": "declaration-surface",
+      "status": "passed",
+      "evidence": "npm run test:declaration-surface exited 0: 'declaration surface test ok: 307 files, no orphan declaration'; 'declaration drift ok: 307 pairs, arity 0, 41 invisible exports (ceiling 42), 35 unchecked (ceiling 35)' — no baseline widening."
+    },
+    {
+      "id": "suite-wiring-and-floor",
+      "status": "passed",
+      "evidence": "node tests/suite-wiring.test.mjs: '611 test files wired into npm scripts'; node tests/test-script-floor.test.mjs: '96 test bands, one deleted band refused'. Every settled test file is reachable from the four test:settled* bands, and those bands are inside npm test."
+    },
+    {
+      "id": "design-surface-bands",
+      "status": "passed",
+      "evidence": "npm run test:card-details exited 0 (all lanes, including the card-surface-consistency / card-design-tokens / card-information-hierarchy sweep over components/ and tests/card-detail-* bands: 22/22, 4/4, 2/2 observed). npm run test:bands: 'test_bands ok: 20 stages across 6 bands'. The new section is policed by the same sweeps, not added to a widenable list."
+    },
+    {
+      "id": "production-security",
+      "status": "passed",
+      "evidence": "npm run security:production (npm audit --omit=dev --audit-level=high) exited 0: 'found 0 vulnerabilities'."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No browser lane exists for this card. The disclosure's interaction is covered by the 18 rendered happy-dom cases (open/close, empty, refused, unreadable, capped, reopen re-fetch, tone, live region) plus 5 axe cases inside test:settled-section.",
+      "skipReason": "plans/testing-strategy.md names a real browser as an anti-pattern for this card and the repository has no dev server; the rendered lane is the card's contracted evidence for the summary/disclosure interaction."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "All commands re-run at HEAD 157d94fa on a clean tree (git status --porcelain empty) in /home/deploy/repos/bb-plugin-stelow; branch commit 'fix: pin the settled summary's count, span and tone'.",
+    "Targeted bands: test:settled 12/12 + 13/13, test:settled-read 9/9, test:settled-boundaries 5/5, test:settled-section 27/27, test:declaration-surface ok, test:card-details ok, test:bands ok (20 stages/6 bands).",
+    "Aggregate gate: npm test exit 0, 1558 passing cases, zero '^not ok'. Supporting gates: typecheck, quality:shape (incl. 96.4% boot cost vs 99.8% ceiling), lint (39 inherited, 0 new), architecture (1223 modules, 0 violations), security (0 vulnerabilities).",
+    "Five independent red-proofs were run this pass in a detached worktree of 157d94fa, one mutation at a time, reverted between runs (git status clean after each): status filter removed -> corpus not ok 1/2/5; pathspec widened to '.' -> boundaries not ok 1; age basis taken from the page -> section not ok 8; amber moved to the outer summary span -> section not ok 17; single-record span guard dropped -> section not ok 18.",
+    "The slice's done-when holds on measured behaviour, not on prose: superseded and non-active records are absent because the status filter is load-bearing (M1 red), and nothing outside committed docs/settled/ can appear because the commit-addressed pathspec is load-bearing (.stelow treated as a mutation red).",
+    "Observation, not a defect: this repository has no committed docs/settled/ records yet (git ls-tree HEAD -- docs/settled -> 0 files), so the live card renders the empty copy by design (AC-8: absent corpus is empty, never unreadable). The populated/refused/capped renderings are asserted on the rendered lane's fixtures and on real mkdtemp git repos.",
+    "FEATURES.md carries the behaviour this run measured, including '28 settled over 7 weeks · showing 25' and the single-decision no-span sentence, so the prose did not drift behind the code."
+  ]
+}

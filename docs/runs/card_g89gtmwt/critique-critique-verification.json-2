@@ -1,0 +1,76 @@
+{
+  "findings": [
+    {
+      "id": "VER-01-refused-is-an-unauthorized-fourth-state-the-critique-argued-inside",
+      "severity": "high",
+      "evidence": "critiques/decisions-receipt.md:13 records the binding answer to Q2 as `unreadable | empty | populated` with siblings detail/head/records/refusals, and says the nine answers are not re-openable by the implementation; plans/spec-product_v3.md:40 carries that answer as `Q2 reader response — one state plus sibling details`. v3's type at spec:182-185 has four states: refused is new. The critique's HIGH-01 accepts the type as given, asks for precedence inside it, and recommends `populated = at least one usable record; refused = files present and none usable` — writing the fourth state into the contract instead of asking whether it exists. The receipt's Q4 (decisions-receipt.md:15) already covers the only case refused would serve: a refusal is a row 'visible even when every record is refused', which is populated with zero rows. So the critique missed a decision drift it was positioned to catch, and its recommendation entrenches it. Either delete refused (populated with zero rows plus refusals), or record a new decision that authorises a fourth state."
+    },
+    {
+      "id": "VER-02-ac-12-branch-label-fires-on-commit-drift-not-branch-and-has-no-input-on-some-cards",
+      "severity": "high",
+      "evidence": "spec:169-171 and AC-12 (spec:225-226) compare the workspace HEAD with 'the commit the card recorded', cited at server/runtime/question-staleness.ts:140-142. That table's head_sha is written per artifact option when an ask is created (server/runtime/ask-artifacts.ts:245-258, INSERT at :252) from recoveryGitEvidence's `rev-parse HEAD` of the workspace (server/runtime/git-evidence.ts:190-214); the comparison itself is `checkoutMoved = observed.headSha !== snapshot.headSha` in lib/question-store.mjs:177-192. It therefore detects 'commits landed since the ask', not 'this checkout is a branch'. A clean workspace branch whose HEAD equals the recorded sha renders as project truth even after master moved; committing a record flips the label only because it moved HEAD. Cards with no artifact-bearing ask have no question_evidence rows at all (the only INSERT is ask-artifacts.ts:252), so the AC-12 condition is undefined for them. AC-11's subtitle does show a sha, but a bare sha with no branch or ref does not tell the reader the source is a branch. R3 (spec:270-272) treats this label as the mitigation and the critique's HIGH-04 parenthetical assumes it works; it does not."
+    },
+    {
+      "id": "VER-03-high04-fallback-points-at-the-deleted-worktree-and-a-snapshot-that-predates-the-record",
+      "severity": "medium",
+      "evidence": "HIGH-04 recommends falling back to 'the card's recorded git_root + head_sha'. Question evidence's git_root is `rev-parse --show-toplevel` at the workspace path (server/runtime/git-evidence.ts:190-211, persisted at ask-artifacts.ts:248-258), i.e. the same worktree that removal deletes; head_sha is the HEAD at ask time, which under the plan's forward-only model (spec:339-340) predates the record a person commits later. A snapshot fallback would answer 'nothing was committed then', not 'what is settled now'; the durable location is the common dir / project checkout, which the plan never reads. The critique also names discard (server/runtime/card-lifecycle.ts:280-303) as the trigger, but discard refuses completed/blocked cards and pushed branches (lib/discard-policy.mjs:26-64), while the routine post-merge path (server/worktree-cleanup.ts:98-142, gated by cleanupIntegrationGate at lib/discard-policy.mjs:179-189) removes the worktree and branch of exactly the completed card the Problem section describes. Direction (durability) holds; evidence and prescribed fallback do not. State the post-cleanup behaviour as an AC and read the project checkout, not the recorded snapshot."
+    },
+    {
+      "id": "VER-04-problem-table-0-of-19-is-a-mixed-basis-measurement-the-critique-did-not-re-run",
+      "severity": "medium",
+      "evidence": "spec:70-71 states 'committed card bundles | 11 directories, 12 files under docs/runs/' and, one row later, 'manifests that parse to rows | 0 of 19'. Re-measured at 68849b42: HEAD has 12 files / 11 manifests, all 0 rows through parseBundleManifest (lib/run-bundle.mjs:38-50); the dirty worktree has 19 manifests, of which docs/runs/card_cbnihg4c/manifest.md parses 58 rows and docs/runs/card_hh2nwqs4/manifest.md parses 9 (67 total, both untracked). '0 of 19' is therefore false on both bases: the HEAD denominator is 11 and the 19-file corpus yields 67 rows. The committed conclusion survives as '0 of 11', so the OUT scope at spec:330-331 stands, but the plan's own rule (spec:361-362, label HEAD vs worktree) is violated by the row, and this is the table whose numbers justify cutting docs/runs as a source. The critique re-ran the other measurements and skipped this one."
+    },
+    {
+      "id": "VER-05-candidate-file-rule-undefined-so-a-readme-or-template-becomes-a-refusal-on-every-card",
+      "severity": "medium",
+      "evidence": "spec:121-122 says one committed Markdown file under docs/settled and 'Filename is free form'; the locator at spec:164 is `git ls-tree -r HEAD --name-only -- docs/settled` with no extension or frontmatter filter, and AC-6 (spec:210-212) turns a missing required field into a file-level refusal. A docs/settled/README.md documenting the grammar — the artifact HIGH-02 correctly says is missing — would parse as a record with no id/title/status/author/date and render as a refusal row above the list on every card, forever. Nothing states whether candidates are `*.md`, files whose frontmatter yields an id, or every path. This also decides CRIT-01's empty-state question: without a skip rule, 'zero records and zero refusals' is reachable only when the directory is absent, which AC-8 wants to call unreadable. Pin the candidate rule (glob and/or required-frontmatter rule) and say whether a documented non-record file is allowed."
+    },
+    {
+      "id": "VER-06-high01-third-hole-is-contradicted-by-the-next-paragraph-two-of-three-holes-stand",
+      "severity": "medium",
+      "evidence": "HIGH-01 says 'nothing states that refused means files present, none usable'. spec:192-194 states exactly that: 'refused is not a second name for empty: empty means the corpus held nothing, refused means it held files and none of them was usable. Collapsing the two is the false absence claim this slice exists to forbid.' The claim is false on the page it cites. The other two holes reproduce: Refusal.file is a single string (spec:189) while AC-5 requires a refusal that 'names both paths' (spec:207-209), and AC-4 (spec:205-206) never says whether a record with a dangling edge is still returned while AC-6 drops a whole file for a bad field. 'Cannot carry' is also too strong — a string can join two paths; the defect is that the shape cannot represent them as two facts. Keep the two live holes, drop the third, and let VER-01 settle the state question."
+    },
+    {
+      "id": "VER-07-crit01-reproduces-but-its-second-option-makes-ac-9-unreachable",
+      "severity": "low",
+      "evidence": "CRIT-01 reproduces exactly: `ls -d docs/settled` fails, `git ls-tree -r HEAD --name-only -- docs/settled` exits 0 with zero rows, `git cat-file -e HEAD:docs/settled` exits 128. Its primary recommendation (an absent directory IS empty) is the only coherent fix; its alternative (a second probe making absence a distinct unreadable state) is self-defeating, because git cannot commit an empty directory and, with the candidate rule unpinned (VER-05), every committed candidate is either a record or a refusal under AC-6. Under that option AC-9's 'zero records and zero refusals' has no reachable input, so the empty state would be dead code and first run would always read unreadable — the opposite of the finding's own goal. State one line, not a fork."
+    },
+    {
+      "id": "VER-08-med02-precedent-claim-is-only-one-third-real",
+      "severity": "low",
+      "evidence": "MED-02 says three unreadable causes 'are already distinguishable in the repo's own surface and get different sentences there: no workspace (card-audit-trail.ts:42-44), a git failure, and an unborn HEAD'. Only the first is true: server/runtime/card-audit-trail.ts:43 returns workspaceUnavailable and :46-47 returns OWNERSHIP_UNVERIFIED, and the module never runs git, so it has no unborn-HEAD or exec-failure copy to copy from. Narrow the precedent to 'one cause has copy to copy; the other two need new copy'. The recommendation itself (enumerate causes with one copy line each, plus a re-read control or an explicit door) is right and should stay."
+    },
+    {
+      "id": "VER-09-confirmation-critique-citations-reproduce-and-the-needs-revision-verdict-stands",
+      "severity": "low",
+      "evidence": "Re-derived at 68849b42, not accepted from the report: CRIT-01's three probes; scope-xray.tsx:78 and FEATURES.md:303 (HIGH-03); card-lifecycle.ts:145-170, :280-303 and git-evidence.ts:82-107 (HIGH-04); the four-state type and spec:192-194 (VER-01, VER-06); tests/card-surface-consistency.test.mjs:131-132 (MED-04); card-audit-trail.ts:42-44 (MED-02); tests/audit-trail-e2e.test.mjs:47-53 and tests/audit-trail-identity.test.mjs:46-52 (MED-03); frontmatterBlock at lib/gap-registry.mjs:36-45 (LOW-02); docs/host-plugin-blueprint.md absent with docs/README.md:5-7 (HIGH-02, LOW-03); AC-14's four registration points and AC-15's SECTION_FILES/UNEARNED both exist. No upstream finding is falsified except HIGH-01's third hole (VER-06); the critique's needs-revision verdict is confirmed and the report needs the corrections above before the gate."
+    }
+  ],
+  "questions": [
+    {
+      "id": "VQ1",
+      "question": "The binding answer to Q2 (critiques/decisions-receipt.md:13) pinned three states, `unreadable | empty | populated`, and v3 ships four. Should `refused` be removed — representing 'files present, none usable' as populated with zero rows plus refusals, exactly as Q4 describes — or is a fourth state a new decision that must be recorded before the gate? Any answer changes HIGH-01: two of its three holes survive, the third was false."
+    },
+    {
+      "id": "VQ2",
+      "question": "AC-12's label compares the workspace HEAD with the head captured at ask time, so it detects commits since the ask, not a branch, and it has no input on cards that never asked an artifact-bearing question (the only question_evidence writer is ask-artifacts.ts:252). Should the panel compare against the default branch and name the branch it read, or drop the branch-view claim and always state branch plus commit? Which behaviour applies when no recorded commit exists?"
+    },
+    {
+      "id": "VQ3",
+      "question": "Record durability after the workspace is gone: the critique asks for a fallback to the recorded git_root + head_sha, but that git_root is the worktree itself (git-evidence.ts:190-211) and head_sha predates the record. Should the reader fall back to the project checkout (common dir / main worktree) at its current HEAD, covering the routine post-merge cleanup path (server/worktree-cleanup.ts:98-142) and not only discard, or is the loss accepted with copy that names the removed workspace?"
+    },
+    {
+      "id": "VQ4",
+      "question": "The Problem table's '0 of 19' is a mixed-basis number: HEAD has 11 manifests and all parse to 0 rows, while the dirty worktree's 19 manifests include two that parse (58 and 9 rows). Should the row be restated as '0 of 11 at HEAD' with the worktree figure labelled, and the OUT-scope line (spec:330-331) say 'measured empty at HEAD'? The plan's own Evidence hygiene rule (spec:361-362) requires the label."
+    },
+    {
+      "id": "VQ5",
+      "question": "Which files under docs/settled are candidates — every path, `*.md`, or only files whose frontmatter declares an id? Without a rule, a README or template documenting the grammar (the artifact HIGH-02 asks for) becomes a file-level refusal on every card, and AC-9's empty state is reachable only when the directory is absent. Pin the rule and say whether a non-record documentation file is allowed."
+    },
+    {
+      "id": "VQ6",
+      "question": "Should the critique report itself be edited before the gate — drop HIGH-01's third hole, collapse CRIT-01's second option to a single recommendation, narrow MED-02's precedent claim, and re-aim HIGH-04 at post-merge cleanup with a project-checkout fallback — or should those corrections be left to the spec rewrite and recorded only in this verification?"
+    }
+  ],
+  "verdict": "needs-revision"
+}

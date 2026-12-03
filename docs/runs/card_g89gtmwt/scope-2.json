@@ -1,0 +1,55 @@
+{
+  "record": {
+    "files_touched": [
+      "lib/settled-decisions.mjs",
+      "lib/settled-decisions-corpus.mjs",
+      "lib/settled-decisions-presentation.mjs",
+      "server/runtime/settled-decisions-read.ts",
+      "server/runtime/settled-decisions-surface.ts",
+      "server/settled-decisions-contract.ts",
+      "components/detail/settled-decisions-section.tsx",
+      "tests/settled-decisions-read.test.mjs",
+      "tests/settled-decisions-surface.test.mjs",
+      "verification/hand-mutations.md"
+    ],
+    "commands_run": [
+      "npm run test:settled -> exit 0 (12 + 13)",
+      "npm run test:settled-read -> exit 0 (15)",
+      "npm run test:settled-boundaries -> exit 0 (5)",
+      "npm run test:settled-section -> exit 0 (31)",
+      "npm run typecheck -> exit 0",
+      "npm run quality:shape -> exit 0"
+    ],
+    "limitations": "The audit rework scopes were executed in one commit (91095706) before they were created as scopes; the red proof below was captured by re-applying each original defect to the fixed tree and watching the new test go red, not by watching the defect on the pre-fix tree."
+  },
+  "freeze_sha": "91095706",
+  "baseline": {
+    "npm run test:settled-read": 0,
+    "npm run test:settled-section": 0,
+    "npm run typecheck": 0
+  },
+  "scope_id": "scope-2",
+  "acceptance_criteria": [
+    "The populated wire member keeps oldestDate, truncated and listedPaths",
+    "A stripped member makes the capped span a page claim, and a test fails if it is stripped"
+  ],
+  "verify_commands": [
+    "npm run test:settled-read",
+    "npm run typecheck"
+  ],
+  "target_files": [
+    "server/settled-decisions-contract.ts",
+    "tests/settled-decisions-read.test.mjs"
+  ],
+  "test_map": {
+    "tests/settled-decisions-read.test.mjs": [
+      "The populated wire member keeps oldestDate, truncated and listedPaths",
+      "A stripped member makes the capped span a page claim, and a test fails if it is stripped"
+    ]
+  },
+  "red_proof": {
+    "failed_command": "remove truncated/listedPaths from the populated schema member, then npm run test:settled-read",
+    "exit_code": 1,
+    "output_excerpt": "not ok 11 - the populated member keeps the fields the capped hint needs through the schema"
+  }
+}

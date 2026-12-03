@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "artifact": "interfaces/alternatives-verification.json",
+  "verifiedAt": "2026-10-28",
+  "method": "mechanical re-read of alternatives.json against alternatives.md; each proposal re-measured after the first pass failed on section 0 and word floor, which is recorded rather than hidden",
+  "proposalsChecked": 3,
+  "hybridChecked": true,
+  "checks": [
+    {
+      "scope": "proposal A",
+      "check": "required fields",
+      "pass": true,
+      "detail": "all present"
+    },
+    {
+      "scope": "proposal A",
+      "check": "wireframe is a sketch",
+      "pass": true,
+      "detail": "box-drawing present"
+    },
+    {
+      "scope": "proposal A",
+      "check": "scope coverage vs recorded map",
+      "pass": true,
+      "detail": "served=['panel'] friction=[]"
+    },
+    {
+      "scope": "proposal A",
+      "check": "wireframe matches the markdown sketch",
+      "pass": true,
+      "detail": "first line found in alternatives.md"
+    },
+    {
+      "scope": "proposal B",
+      "check": "required fields",
+      "pass": true,
+      "detail": "all present"
+    },
+    {
+      "scope": "proposal B",
+      "check": "wireframe is a sketch",
+      "pass": true,
+      "detail": "box-drawing present"
+    },
+    {
+      "scope": "proposal B",
+      "check": "scope coverage vs recorded map",
+      "pass": true,
+      "detail": "served=['panel'] friction=['panel']"
+    },
+    {
+      "scope": "proposal B",
+      "check": "wireframe matches the markdown sketch",
+      "pass": true,
+      "detail": "first line found in alternatives.md"
+    },
+    {
+      "scope": "proposal C",
+      "check": "required fields",
+      "pass": true,
+      "detail": "all present"
+    },
+    {
+      "scope": "proposal C",
+      "check": "wireframe is a sketch",
+      "pass": true,
+      "detail": "box-drawing present"
+    },
+    {
+      "scope": "proposal C",
+      "check": "scope coverage vs recorded map",
+      "pass": true,
+      "detail": "served=['panel'] friction=['panel']"
+    },
+    {
+      "scope": "proposal C",
+      "check": "wireframe matches the markdown sketch",
+      "pass": true,
+      "detail": "first line found in alternatives.md"
+    },
+    {
+      "scope": "hybrid",
+      "check": "names the proposals it composes",
+      "pass": true,
+      "detail": "A, B, C"
+    },
+    {
+      "scope": "hybrid",
+      "check": "has its own composed wireframe",
+      "pass": true,
+      "detail": "box-drawing present"
+    },
+    {
+      "scope": "The ledger",
+      "check": "8 numbered sections (0-7)",
+      "pass": true,
+      "detail": "found [0, 1, 2, 3, 4, 5, 6, 7]"
+    },
+    {
+      "scope": "The ledger",
+      "check": "at least 800 words",
+      "pass": true,
+      "detail": "916 words"
+    },
+    {
+      "scope": "The ledger",
+      "check": "state coverage table",
+      "pass": true,
+      "detail": "present"
+    },
+    {
+      "scope": "The ledger",
+      "check": "design smell audit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scope": "The standing-truth board",
+      "check": "8 numbered sections (0-7)",
+      "pass": true,
+      "detail": "found [0, 1, 2, 3, 4, 5, 6, 7]"
+    },
+    {
+      "scope": "The standing-truth board",
+      "check": "at least 800 words",
+      "pass": true,
+      "detail": "853 words"
+    },
+    {
+      "scope": "The standing-truth board",
+      "check": "state coverage table",
+      "pass": true,
+      "detail": "present"
+    },
+    {
+      "scope": "The standing-truth board",
+      "check": "design smell audit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scope": "The one-line answer",
+      "check": "8 numbered sections (0-7)",
+      "pass": true,
+      "detail": "found [0, 1, 2, 3, 4, 5, 6, 7]"
+    },
+    {
+      "scope": "The one-line answer",
+      "check": "at least 800 words",
+      "pass": true,
+      "detail": "880 words"
+    },
+    {
+      "scope": "The one-line answer",
+      "check": "state coverage table",
+      "pass": true,
+      "detail": "present"
+    },
+    {
+      "scope": "The one-line answer",
+      "check": "design smell audit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scope": "ledger rows, one age signal, source on the row",
+      "check": "8 numbered sections (0-7)",
+      "pass": true,
+      "detail": "found [0, 1, 2, 3, 4, 5, 6, 7]"
+    },
+    {
+      "scope": "ledger rows, one age signal, source on the row",
+      "check": "at least 800 words",
+      "pass": true,
+      "detail": "1134 words"
+    },
+    {
+      "scope": "ledger rows, one age signal, source on the row",
+      "check": "state coverage table",
+      "pass": true,
+      "detail": "present"
+    },
+    {
+      "scope": "ledger rows, one age signal, source on the row",
+      "check": "design smell audit",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "failed": 0,
+  "verdict": "pass",
+  "firstPass": {
+    "verdict": "fail",
+    "reasons": [
+      "section 0 was written as a bold block, not a numbered section",
+      "each proposal was under the 800-word floor (693/733/684)",
+      "the hybrid had no sections and no state table"
+    ],
+    "remedy": "rewritten to the contract, then re-verified: this file records the second pass"
+  }
+}
