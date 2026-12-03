@@ -1194,7 +1194,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   appends `open-questions=<n>` per card when anything is open, which is that
   probe's real answer. A card whose live read fails omits the column entirely
   rather than printing `0`: an unknown is not a zero, and a zero is the claim
-  that stops a worker from asking the one question it needed to ask.
+  that stops a worker from asking the one question it needed to ask. A finished
+  card's questions closed with it, so a Done card omits the column even when
+  `expired_questions` still holds an unanswered row — a count there advertises
+  a wait whose answer form opens empty, the same phantom wait the board stopped
+  showing.
   A preview is CLOSED by default, and closed means the control and nothing
   else: no peek, no faded fragment, no "What this looks like" label above it.
   One labelled "Show preview" button (the shared chevron, `aria-expanded`)
