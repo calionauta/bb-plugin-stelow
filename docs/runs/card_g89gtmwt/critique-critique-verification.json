@@ -1,0 +1,62 @@
+{
+  "task": "critique-verify",
+  "skill": "stelow-workflow-plan-critique",
+  "verifies": "critiques/critique-report.json (pass 3, 21 findings: 3 critical / 9 high / 8 medium / 2 low)",
+  "subject": "plans/spec-product_v2.md",
+  "verdict": "needs-revision",
+  "method": {
+    "approach": "Treated the pass-3 report as untrusted. Read spec-product_v2.md end to end, context/settled-decisions.md, critiques/gap-resolution.md, critiques/critique-report-pass2.json and the on-disk critique-report.json; then re-derived every load-bearing citation against the checkout: read each cited source file at the cited line, re-ran the measurements the report asserts, and re-ran the two runtime experiments it describes (a fresh `git init` repo, and the byte/timeout arithmetic behind the buffer-ceiling claim).",
+    "reproduced": "21 of 21 findings rest on claims that resolve exactly as written — every cited symbol exists at the cited line, and every measurement reproduces at HEAD 8f514e1e.",
+    "defects_found": "5 — 2 medium, 3 low. All three citation defects are in the report's supporting pointers, not in the findings' substance; none is falsified.",
+    "not_reproduced": "0 claims falsified outright.",
+    "transport_note": "The dependency payload handed to this task is not byte-identical to runs/exec_vf3qcrus/critiques/critique-report.json: three finding ids were renamed (MED-05 -> 'four-registration-points', MED-06 -> 'fixtures-rely-on-directory-depth', LOW-02 -> 'two-carried-citations-are-imprecise') with otherwise identical evidence. The renames track the evidence, which is why VER-01 below is scoped to the on-disk artifact."
+  },
+  "findings": [
+    {
+      "id": "VER-01-med05-id-contradicts-its-own-count",
+      "severity": "medium",
+      "evidence": "MED-05 is a count finding, and its id in the on-disk artifact is `MED-05-rpc-wiring-has-three-registration-points-and-no-ac` while its own evidence enumerates four edits and says so in the sentence 'the audited precedent needs four edits, verified by grep'. Re-checked: the four are real and exactly four — the contract entry at server/lifecycle-rpc-contract.ts:313-319 (`auditTrailStatus: { … state: z.enum([…'refused','unsupported','unavailable']) … }`), the factory at server/runtime/card-audit-trail.ts:34-36 (`export function createAuditTrailStatus(deps)`), the gate-surface map at server/runtime/wiring/gate-surfaces.ts:76 (`auditTrailStatus: buildAuditTrailStatus(core),`) and the RPC-surface map at server/runtime/wiring/rpc-surfaces.ts:128 (`auditTrailStatus: gates.auditTrailStatus,`). So the count of four is correct and the id is wrong; the payload handed to this task carries the corrected id. Left uncorrected on disk it is the cheapest thing in the report for a gate reviewer to catch, in a report whose method is pinning numbers. The second half of the finding also holds unrefuted: tests/runtime-wiring.test.mjs:120-146 asserts dependency layering between the wiring modules, not registration completeness, and no test in tests/ enumerates the gate/RPC surface maps, so an RPC registered in the contract but omitted from both maps is exactly the hole described."
+    },
+    {
+      "id": "VER-02-high09-execution-route-citation-resolves-to-a-capability-string",
+      "severity": "medium",
+      "evidence": "HIGH-09 supports 'isolated workspaces are a first-class spawn environment' with two citations. One resolves exactly: lib/file-occupancy.mjs:95-97 is `if (isolated) { return { isolated: true, files: [], lines: [], shared: 0 }; }`, the short-circuit the claim needs. The other does not: lib/execution-route.mjs:110 is the string literal `\"isolated-workspace\",` — the last entry of `SCOPE_BATCH_PILOT_REQUIRES` (:108-111), a capability precondition for running scope batches in parallel. Nothing on that line is about a spawn environment. The claim itself is still true and better supported by a citation already in the repo's own words: server/card-detail-rpc-contract.ts:33-34 — 'A managed worktree answers `isolated` without a subprocess at all, because isolation is the reason there is nothing to report.' HIGH-09 is the report's strongest new finding and its central question (which repository's HEAD is the corpus, given card-audit-trail.ts:42-43 reads `workspace.path` while question-staleness.ts:142 reads `row.git_root`/`row.head_sha`) is verified and unanswered; only the incidental pointer needs replacing."
+    },
+    {
+      "id": "VER-03-high04-gap-resolution-pointer-lands-on-the-consequences-not-the-argument",
+      "severity": "low",
+      "evidence": "HIGH-04 says 'gap-resolution.md:36-40 argued VQ1 in because nothing reads the artifact'. That range is the 'Consequences the spec must now carry' section (VQ1 contradicts the Lean appetite claim; VQ1 puts a second reader in scope). The argument is at critiques/gap-resolution.md:12-15: 'the agent consumption path is IN … with the writer out of scope, an IN scope day one would ship a substrate nothing writes and nothing reads.' The substance of HIGH-04 — that naming the reader answers the objection while marking its form undecided does not, and that AC-12 plus the DoD line at spec-product_v2.md:254 are satisfiable by a JSON blob nothing calls — reproduces untouched (spec:187-189 and :254 read exactly that way; agent surface form is listed under 'Deliberately not decided' at :324 and as rabbit hole R2 at :284). Only the pointer moves."
+    },
+    {
+      "id": "VER-04-med02-the-spec-gets-two-wrong-numbers-not-one",
+      "severity": "low",
+      "evidence": "MED-02 catches the real defect — spec-product_v2.md:117-119 derives 'a ~29k-file ceiling' from 'the inherited timeout: 15_000', and 15_000 is a duration in milliseconds at server/runtime/git-evidence.ts:68, not a byte budget (the binding limit is maxBuffer, defaulting to 1024*1024 at :61-64). Both halves reproduce exactly. But the finding corrects only the causal claim and leaves the arithmetic: re-measured, `git ls-files` yields 1726 paths in 60305 bytes = 34.94 B/path, so 1048576 / 34.94 = 30,011 paths, not ~29k — and at the spec's own rounded 35 B/path it is 29,959, which rounds to ~30k, not ~29k. So an implementer reading H2 inherits two wrong numbers: a constraint attributed to the wrong parameter and a ceiling off by about a thousand files. Neither changes the conclusion (scope the read, do not raise the buffer), which is why this stays low."
+    },
+    {
+      "id": "VER-05-transport-renamed-three-ids-relative-to-the-on-disk-report",
+      "severity": "low",
+      "evidence": "Recorded as a provenance fact, not a defect in the analysis. The findings handed to this task differ from runs/exec_vf3qcrus/critiques/critique-report.json in three identifiers: MED-05 arrives as 'rpc-wiring-has-four-registration-points-and-no-ac' against '…three-registration-points…' on disk (see VER-01), MED-06 as 'fixtures-rely-on-directory-depth-not-a-path-prefix' against 'fixtures-belong-in-tests-fixtures-not-under-the-locator-parent', and LOW-02 as 'two-carried-citations-are-imprecise' against 'evidence-hygiene-drops-measurements-that-decided-things'. The evidence bodies are otherwise the same text. Worth knowing because a gate reviewer who reads the JSON on disk and one who reads the transported payload see different finding names for the same evidence, and because VER-01's contradiction exists only in the on-disk variant."
+    },
+    {
+      "id": "VER-06-every-load-bearing-measurement-reproduces-at-8f514e1e",
+      "severity": "low",
+      "evidence": "Recorded as a positive. Re-ran, unprompted by the report, the measurements the spec itself calls perishable and the ones the report builds on, all against HEAD 8f514e1e: `git ls-files` -> 1726 paths / 60305 bytes; 20 tracked paths under tests/fixtures/ (the figure that made a shape-matching locator unsafe); `ls -d docs/decisions` fails and `git ls-tree -r HEAD --name-only -- docs/decisions` returns 0 rows; 12 tracked files across 11 card directories under docs/runs/; 49 tracked paths matching `git ls-files | grep -i decision`, of which server/decision-store.ts, the three judges in server/decisions/, 5 components/settings/decision-* files and exactly 18 test paths are the DB-backed subsystem HIGH-08 measures, with tests/fixtures/decision-harness.mjs imported by 4 test files. isSpecTechFile returns a boolean (lib/tracking-paths.mjs:51-54), the correction v2 carries, and MED-04's runtime experiment reproduces exactly: in a fresh `git init` repo, `git ls-tree -r HEAD --name-only -- docs/decisions` exits 128 with 'fatal: Not a valid object name HEAD' before the path scope is consulted. The report's own numbers are trustworthy; its problem is pointers, not facts."
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "VER-01 — MED-05's count finding is right (four registration sites: contract, factory, gate-surfaces.ts:76, rpc-surfaces.ts:128, all verified) but the on-disk id says three and its own evidence says four. Which is authoritative for the gate: the transported payload's corrected id, or the JSON a reviewer opens on disk? Fixing it costs one string, and the report's method is pinning counts."
+    },
+    {
+      "id": "Q2",
+      "question": "VER-02 — HIGH-09's point that a per-card panel asserts a project fact from whatever checkout the card happens to hold is verified and unanswered, but one of its two supporting citations points at a scope-batch capability string. Replace `lib/execution-route.mjs:110` with `server/card-detail-rpc-contract.ts:33-34` (the repo's own statement that a managed worktree is answered `isolated` without a subprocess), or drop the pointer and keep the two that carry the claim?"
+    },
+    {
+      "id": "Q3",
+      "question": "VER-03/04 — two small numeric or pointer defects in a report that spends three criticals on falsifiability. HIGH-04's gap-resolution pointer should read :12-15 rather than :36-40, and H2's '~29k-file ceiling' is ~30k even after the timeout/byte confusion is fixed. Both corrections are one line each. Correct both before the report gates, or let them ride as immaterial?"
+    }
+  ],
+  "verdict": "needs-revision",
+  "verdict_basis": "The upstream report's needs-revision is confirmed and is well-founded: 21 of 21 findings rest on claims that reproduce exactly against the checkout, including all three criticals, which are verified independently of the report's own framing. CRIT-01's arithmetic is measured, not argued: docs/decisions does not exist, `git ls-tree -r HEAD -- docs/decisions` returns 0 rows, the fixture corpus is excluded by the exact-path rule at spec:108 and :114-115, and the writer is OUT at :316 — so the one user-visible DoD clause at :259 has no row to attribute on commit one while its checkbox reads satisfied. CRIT-02's precedent is verbatim (server/lifecycle-rpc-contract.ts:313-319 declares a disjoint discriminant plus sibling detail/head/path/contract, rendered by a six-entry per-state copy table at components/artifacts/artifact-inventory.tsx:223-231), against a spec whose { ok | unreadable | empty | populated } puts `ok` in a set with the three states it subsumes and then uses it as an orthogonal axis at spec:170-177. CRIT-03's closed enum is closed at spec:84-85 with one member defined and `withdrawn` appearing nowhere else in the file. HIGH-06's claim that a new section escapes the card-surface rules is structurally exact: tests/card-surface-consistency.test.mjs:41-51 is a nine-path literal array and its closed-unless-earned loop iterates paired EARNED/UNEARNED lists over those same paths (:105-135), while tests/debt-ceiling.test.mjs:17-27 and tests/card-design-tokens.test.mjs:35-39 walk the tree. HIGH-08's naming collision is measured at 49 paths with a live DB-backed subsystem behind them. HIGH-09's two answers to 'the card's git state' exist as described and disagree on a branch. Nothing is falsified, and the five defects found are two pointers and three numbers — the direction and the substance of the report stand. This pass returns needs-revision rather than pass because the report's own method is falsifiability, and it ships an id that contradicts its evidence and a citation that resolves to an unrelated string; those are exactly the defects a gate reviewer is licensed to discount the whole report over."
+}

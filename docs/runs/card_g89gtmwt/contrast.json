@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "artifact": "interfaces/contrast.json",
+  "generatedAt": "2026-10-28",
+  "decisionQuestion": "How does a reader see the project's settled decisions on a build card, and what does the closed state tell them before they open it?",
+  "shapeVersion": "spec-product_v3 revision 3.1",
+  "scopeMapVersion": "card-g89gtmwt-scope-map-v1",
+  "scopeMapStatus": "approved on the card 2026-10-28 (host scope-approve refused with a stale-version error; recorded in session.log)",
+  "brief": {
+    "situation": "A build card has no surface that lists what the project has settled. The X-ray shows a receipts count from a gitignored store; the new section reads committed records under docs/settled/.",
+    "reader": "The operator who was in the room, and the teammate who was not — the second reader is the one the spec exists for.",
+    "job": "Answer 'what is settled right now' in one glance, and make any single row quotable with its source.",
+    "nonNegotiable": "The commit a record was read at must be visible on the row, not behind a click: an unsourced claim is not a record."
+  },
+  "fixedConstraints": [
+    "closed by default; a decision set is history, so startsOpen() earns nothing",
+    "SECTION_SURFACE plus one named disclosure family",
+    "refusals above the list and counted in the hint",
+    "25 rows plus an 'N more' line",
+    "id, title, author, date, file and commit reachable per row",
+    "subtitle states the commit read and the uncommitted omission",
+    "design tokens for type, min-h-11 and cursor-pointer for controls",
+    "one mount, on build cards only"
+  ],
+  "criteria": [
+    { "id": "c1", "text": "the commit is visible without expanding anything per row", "weight": "must" },
+    { "id": "c2", "text": "25 rows scan without a horizontal truncation that drops a field", "weight": "must" },
+    { "id": "c3", "text": "the four states are visibly different, and unreadable is never a zero", "weight": "must" },
+    { "id": "c4", "text": "build cost stays inside the panel scope the map approved", "weight": "should" },
+    { "id": "c5", "text": "no new formatter or grouping survives longer than its reader", "weight": "should" }
+  ],
+  "missingEvidence": [
+    "no human first reaction was captured before the alternatives were generated — the gate question is the first reaction, and it arrives after synthesis, which the method's step 3 would normally prevent",
+    "no measured corpus size exists: 0 records are committed today, so 'reads well at 25 rows' is a judged claim, not a measured one",
+    "no mobile width has been tested against the hybrid's longer meta line; the wrap-not-truncate rule is a design decision awaiting a real viewport"
+  ],
+  "alternatives": [
+    { "id": "A", "title": "The ledger", "primaryValue": "density", "served": ["panel"], "friction": [], "wireframeRef": "alternatives.md#proposal-a--the-ledger" },
+    { "id": "B", "title": "The standing-truth board", "primaryValue": "freshness", "served": ["panel"], "friction": ["panel"], "wireframeRef": "alternatives.md#proposal-b--the-standing-truth-board" },
+    { "id": "C", "title": "The one-line answer", "primaryValue": "economy", "served": ["panel"], "friction": ["panel"], "wireframeRef": "alternatives.md#proposal-c--the-one-line-answer" },
+    { "id": "H", "title": "Ledger rows, one age signal, source on the row", "primaryValue": "auditable scanning", "served": ["panel"], "friction": ["panel"], "wireframeRef": "alternatives.md#hybrid--ledger-rows-one-age-signal-source-on-the-row", "composes": ["A", "B", "C"] }
+  ],
+  "scores": {
+    "A": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true, "sacrifice": "the rationale is never on screen" },
+    "B": { "c1": true, "c2": true, "c3": true, "c4": false, "c5": false, "sacrifice": "a month taxonomy and three formatters the map did not budget" },
+    "C": { "c1": false, "c2": true, "c3": true, "c4": true, "c5": true, "sacrifice": "the commit is behind a click, which the spec forbids" },
+    "H": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true, "sacrifice": "a longer meta line that must wrap, and one nested disclosure" }
+  },
+  "recommendation": {
+    "option": "H",
+    "reason": "It is the only option that satisfies the non-negotiable (visible commit) without adding a sort or a formatter the approved map did not budget. A is the fallback; C violates the spec's central guarantee; B spends the panel scope on grouping."
+  },
+  "acceptedSacrifice": "The hybrid's meta line is the longest of the three. At narrow widths it wraps to a second line instead of truncating, because a truncation would drop the commit — the one field that cannot be sacrificed.",
+  "provenance": {
+    "repoPrecedents": [
+      "components/disclosure.tsx:22 SECTION_SURFACE; :45 SUMMARY_ROW; :60 SUMMARY_LINK; startsOpen() :75-77",
+      "components/detail/build-detail-progress.tsx:38-65 the artifact list shape (closed section, hint, grouped rows)",
+      "components/detail/scope-xray.tsx:78 the existing 'Decisions:' meta line this slice renames",
+      "tests/card-surface-consistency.test.mjs:45-55 SECTION_FILES registry; :120 the starts-closed rule"
+    ],
+    "designResearch": "none cited — no external design reference informed an option, so no ui-design-research step was run"
+  },
+  "firstReaction": null,
+  "firstReactionNote": "Not captured. The method asks for it before agent synthesis; the alternatives were generated in one pass by the card owner because the host started no native interface run, and saying so is more honest than inventing a reaction.",
+  "disposition": {
+    "stop": "human-decision-required",
+    "route": "int-gate",
+    "owner": "int-gate then selection",
+    "note": "The pick is the human's, recorded on the card, then bound host-side with `bb stelow decide --selected … --rejected … --scopes panel`. This file does not record a pick."
+  }
+}

@@ -1,0 +1,304 @@
+---
+stage: verification
+task: ui-review
+skill: stelow-workflow-testing-execution
+appetite: Lean
+review_mode: Product Spec + Interface + Scopes
+review_gates: [spec, interface, scope]
+ui_scope_present: true
+product_type: software
+status: partial
+checkout_of_record: /home/deploy/repos/bb-plugin-stelow
+branch: feat/settled-decisions-view
+head: 19e357f5
+detected_at: 2026-12-01
+decision_receipts_read: [dec_dpprl8fv]
+---
+
+# UI review — Slice A: Settled decisions view
+
+Scope of this review is the rendered face of the slice only: the *Settled decisions*
+disclosure, its rows, refusals, pinned hint, subtitle and state copy. The parser and the
+strict read were verified by `verification/tests.json` in this same run; this file does not
+re-certify them.
+
+## Verdict
+
+**`partial`.** The section the card asked for exists and behaves as the selected interface
+describes: one closed section, rows carrying the commit, refusals above the list, a remainder
+line, the reopen read, and the branch-view / recorded-commit captions. That is the card's
+Done-when, and it is met.
+
+One acceptance criterion is nonetheless false in a reachable configuration, and two claims
+that the suite reports as green are not backed by what the tests actually assert:
+
+- **B1 (blocking, narrow trigger)** — above the 25-row cap the closed summary reports the
+  *page* as the active count: it renders `25 settled` while the body directly below says
+  `3 more in docs/settled`. AC-15 asks for the active count; the count is understated and
+  contradicts its own remainder line.
+- **M1 (major)** — the count is placed in an `aria-live` region that is created together with
+  its text, the one pattern most screen readers do not announce; the a11y test asserts the
+  region exists and carries a number, which the broken pattern also satisfies.
+- **M2 (major, evidence)** — `settledHint` in `lib/settled-decisions-presentation.mjs` has no
+  consumer; the component re-spells the same sentence. The "pinned hint" evidence recorded in
+  this run was produced by executing a function the UI never calls.
+
+Everything else I checked is delivered. Nothing here is a data-loss or security risk; the
+rework is small and stays inside the interface decision (`dec_dpprl8fv`, selected H).
+
+## What works
+
+- One closed section on the build card, built on `DisclosureSection` + `SECTION_SURFACE`, no
+  hand-rolled `<details>`; mounted from `build-detail-content.tsx:102`
+  (`components/detail/settled-decisions-section.tsx:160-170`; band test 9 green).
+- Rows carry title, `author · date · sha12` and a per-row `Source` control that reveals the
+  declared id and the relative path. The commit is never behind a click, as the interface
+  required (`settled-decisions-section.tsx:75-101`; band tests 10-11).
+- A retired record is absent from the parsed DOM, not merely hidden — the card's central
+  promise (`settled-decisions-section.test.mjs:116-133`; band test 12).
+- Refusals render above the list, each naming kind, files, field, value, reason and door, in
+  the only tone shift on the surface (`settled-decisions-section.tsx:59-73`; band tests 14-15).
+- Empty and refused renderings share no sentence and differ visibly, and the empty copy never
+  mentions a refusal (`:135-158`; band test 13).
+- Unreadable renders no number, only the cause copy and the reopen door
+  (`lib/settled-decisions-presentation.mjs:12-18`; band test 19).
+- Subtitle names the commit read and the omission, labels a branch view with both commits,
+  and says "Recorded commit … checkout is gone" on the recorded-commit fallback
+  (`settled-decisions-presentation.mjs:75-89`; band test 22).
+- Reopening re-reads with no cache; closing reads nothing; a record committed in between
+  appears (`settled-decisions-section.tsx:130-158`; band test 23).
+- `N more in docs/settled — this section shows the newest N.` names both the remainder and
+  the shown count (`:200-204`; band test 20).
+- Touch targets `min-h-11` + `cursor-pointer`, named type steps only (no `text-[Npx]`, no bare
+  `text-sm`) (`settled-decisions-panel.test.mjs:80-98`; band test 8).
+- X-ray line reads `Decision receipts:` so the two counters cannot be read as one
+  (`components/detail/scope-xray.tsx:78`; band test 6). `FEATURES.md:309-344` carries the
+  section, the six-field template and the when-to-write paragraph (band test 7).
+
+## Findings
+
+### B1 — `blocking` · the capped summary reports the page as the corpus
+
+| | |
+|---|---|
+| Gate | spec AC-15 + AC-20; panel scope criterion 2 ("the active count") |
+| Where | `components/detail/settled-decisions-section.tsx:107-112`; `lib/settled-decisions-presentation.mjs:32-39,50-58` |
+| What the spec asks | the closed hint shows the active count, including `0`; the list is capped at 25 with an `N more` line |
+| What the code does | `settledCounts` returns `read.records.length`, and `records` is already the 25-row page (`lib/settled-decisions-corpus.mjs:178-187`); `remaining` is on the same response and unused by the hint |
+
+Rendered, from the committed harness (`mount(populated(25 rows, { remaining: 3 }))`):
+
+```
+SUMMARY: "▶Settled decisionsRead at 5f4d0c1a2b3e · uncommitted records are not shown25 settled over 3 weeks"
+HAS_REMAINDER: true   // "3 more in docs/settled — this section shows the newest 25."
+```
+
+So one section tells the reader **25 settled** and, two lines lower, that **3 more exist**.
+28 decisions are in force; the summary says 25. A false absence in the summary is the exact
+failure this slice was built to prevent (spec *Problem*, AC-15), only smaller.
+
+The same root cause skews the age signal: `settledAgeWeeks(read.records)` (`:110`) measures
+the visible page. Because the corpus is sorted newest first, the true span is always **≥**
+the shown span, so `over N weeks` is a lower bound presented as the set's span. With `Lean`
+appetite and one data source, the honest cheap fix is available without a contract change:
+`active = records.length + remaining` (both already on the response), e.g.
+`28 settled · showing 25`. Deriving a corpus-wide age needs the oldest date in the response,
+which is a contract question — either extend the read or label the phrase as the shown page's
+span. The hint string is pinned by AC-15 and by no committed test (see M2), so whichever
+wording lands must be pinned in `settled-decisions-section.test.mjs` in the same commit.
+
+No `PANEL:` test covers this: band test 20 asserts the 25 `<li>` and the remainder text only,
+and feeds `remaining: 3` without ever reading the summary.
+
+### M1 — `major` · the announceable count is created together with its text
+
+| | |
+|---|---|
+| Gate | a11y (WCAG 4.1.3 status messages), panel criterion 2 |
+| Where | `components/detail/settled-decisions-section.tsx:107-123,161-167`; `tests/settled-decisions-a11y.test.mjs:82-90` |
+
+`summaryHint(null)` returns `undefined`, so no `aria-live` element exists at first paint. When
+the post-mount read lands, a `<span aria-live="polite">` **with its text** is inserted into the
+summary. Live regions announce *changes to an existing region*; a region inserted with its
+content is not announced by most screen readers, so the count silently appears for exactly the
+user the comment on `:113-114` says it protects.
+
+The committed test cannot catch this: it mounts with a resolved read, then asserts a
+`[aria-live]` element *exists* and *carries a number* — both true of the broken pattern. That
+is the presence-only shape `references/guard-contract.md` bans, on an a11y claim.
+
+Fix: always render the wrapper (`<span aria-live="polite">{settledHint(read)}</span>`), so the
+region is empty at first paint and only its text arrives; assert in the test that the region
+exists **before** the read resolves and is empty. This fix and M2 are the same one-line change.
+
+### M2 — `major` (evidence) / `minor` (code) · the pinned hint is dead code
+
+| | |
+|---|---|
+| Gate | spec AC-15 evidence; DRY |
+| Where | `lib/settled-decisions-presentation.mjs:61-67`; `components/detail/settled-decisions-section.tsx:107-123` |
+
+`grep -rn settledHint --include='*.ts' --include='*.tsx' --include='*.mjs' .` returns the
+definition and nothing else: no component, no test. `summaryHint` re-implements the same
+expression inline — including the plural rule and the ` · N refused` suffix.
+
+Consequence for this run's evidence: `verification/tests.json` records the age phrase as
+verified by *direct execution of `settledHint`*. That executed a function the section never
+calls. Today the two copies are textually identical, so the rendered string is right; nothing
+keeps them so, and the copy that is exercised is not the copy on screen. The component should
+call `settledHint(read)` (it is already imported-adjacent; only the unused import would need
+adding) and the section test should pin the rendered sentence, which also closes B1's
+"pin the new wording" step.
+
+### M3 — `minor` · the refusal tone covers the healthy count too
+
+`settled-decisions-section.tsx:112-119` wraps the whole sentence — `2 settled over 3 weeks ·
+1 refused` — in the amber class when `refused > 0`. AC-15 says *the refusal count* is appended
+in the refusal tone; here the active count wears it as well, so a corpus with one bad file
+paints a true, healthy count as a warning. The comment on `:103-106` argues for one toned
+element (against two muted counts reading as one fact) — keep that, but split the text: wrapper
+for layout, amber span only around `${refused} refused`.
+
+### N1 — `minor` · the interface receipt's component paths do not exist
+
+`interfaces/breadboard.json` names `components/card/surfaces/settled-decisions.tsx`,
+`lib/settled-records.mjs` and `server/rpc/settled-decisions.ts` for U1-U8/N1-N3/S1-S3. None
+exists; the build is `components/detail/settled-decisions-section.tsx`,
+`lib/settled-decisions-corpus.mjs` and `server/runtime/settled-decisions-read.ts` (spec-tech
+agrees, `plans/spec-tech.md:146-149`). The behaviour was built to the map; the map's addresses
+were never reconciled, so a reader following the receipt lands on nothing. Record it, or fix
+the paths when the branch's docs are next touched — no code change.
+
+### N2 — `minor`, inherited · one rendered refusal is asserted against an impossible shape
+
+`tests/helpers/settled-section-harness.mjs` builds its refusal fixture with `field: "status"`,
+`value: "dec_7"` for the corpus refusal, while the fold emits `field: "id"`, `value: <id>`
+(`lib/settled-decisions-corpus.mjs:73-82`). The rendered `field = value` line therefore passes
+against a pair production cannot produce. Already recorded as non-blocking in this run's
+`tests.json`; repeated here because it is UI evidence, not backend evidence.
+
+### N3 — `minor`, unverified · no viewport measured
+
+`SUMMARY_ROW` is a non-wrapping flex row (`components/disclosure.tsx:56-63,161-192`); the hint
+is `shrink-0` and the subtitle wraps inside `min-w-0`. A long branch-view subtitle beside a
+long hint was never measured — the interface receipt already declares this
+(`selected-interface.md`, "What remains unverified"). No defect claimed; do not read the green
+suite as a layout pass.
+
+### N4 — `minor`, note · the row is three bands, not two
+
+Breadboard U3 calls the decision row "two-line"; the rendered row is title, mono meta, then the
+`Source` control (`settled-decisions-section.tsx:78-99`). U4 is a separate affordance, so this
+does not violate the map, but at 25 rows the section is 75 text bands plus refusals. Visual
+density note only; `Lean` appetite does not budget a compact variant.
+
+## Gate evidence (commands run this pass)
+
+| Command | Result |
+|---|---|
+| `npm run test:settled-section` (section 15 + panel 4 + a11y 4) | **23/23 pass**, exit 0 — includes the 4 axe cases |
+| `node --test tests/card-surface-consistency.test.mjs tests/card-design-tokens.test.mjs tests/card-information-hierarchy.test.mjs` | **27/27 pass**, exit 0 |
+| Live render probe, 25 rows + `remaining: 3` | summary `25 settled over 3 weeks`, body `3 more …` → B1 reproduced |
+| `grep -rn settledHint` | definition only → M2 |
+| `npm run typecheck`, `npm run quality:shape`, `npm run lint`, `npm run architecture` | green per `verification/tests.json` (same run, same HEAD); not re-run here |
+
+Axe runs over happy-dom, which loads no stylesheet: `color-contrast` never fires (stated in the
+a11y file's header). Contrast of the amber refusal rows and the branch-view subtitle is **not
+verified** by anything in this run and belongs to a live-site pass.
+
+## Review-gate verdicts
+
+### Spec gate (`plans/spec-product_v3.md`, panel-relevant ACs)
+
+| AC | Verdict |
+|---|---|
+| 10 refusals above the list, not pixel-identical to empty | **met** — kind/file/field/value/door row + distinct copy; fixture shape caveat N2 |
+| 11 subtitle states commit + uncommitted omission | **met** |
+| 12 recorded-commit fallback is labelled | **met** — `Recorded commit … checkout is gone` |
+| 13 branch view names both commits | **met** |
+| 14 reopen re-reads, no cache | **met** |
+| 15 hint count incl. 0, refusal tone, no number when unreadable | **partial** — `0` and unreadable met; refusal tone over-broad (M3); count wrong above the cap (B1) |
+| 16 four RPC anchors | **met** (panel band) |
+| 17 section family, starts closed | **met** |
+| 20 cap 25 + `N more` | **met** |
+| 21 row carries its own head | **met** — `sha12` on the meta line |
+| 24 X-ray line renamed | **met** |
+
+### Interface gate (`interfaces/selected-interface.md` + `breadboard.json`, decision `dec_dpprl8fv`)
+
+| Chosen element | Verdict |
+|---|---|
+| One closed disclosure; summary carries count, age span, commit | **met** — count+age in hint, commit in subtitle, both inside `<summary>` |
+| Row: title + mono `author · date · commit`; commit never behind a click; wraps | **met** — `break-words`, no truncation |
+| Per-row `source` → id + relative path; three-level ceiling | **met** — U5 is the last level |
+| Refusals above the list, counted in the hint | **met** |
+| Cap 25 + `N more in docs/settled` | **met** |
+| Names in the map resolve to code | **not met** — N1 (map addresses stale, behaviour built) |
+
+### Scope gate (`scopes/panel.json`, 12 criteria)
+
+1 closed `DisclosureSection`, 3 rows/refusals/remainder/subtitle, 5 empty≠refused, 6 four RPC
+anchors, 7 X-ray label, 8 FEATURES template, 9 touch/type rules: **all met**.
+2 active count incl. 0 / refusal tone / no number: **partial** — B1 (count), M3 (tone).
+4 rows with title, author, date, path, commit: **met** via the row's `Source` control (the
+interface allows path behind the per-row source; the scope wording is silent on nesting).
+10 reopen re-reads: **met**.
+
+## Phase routing (per `stelow-workflow-testing-execution`)
+
+| Phase | Ran | Result |
+|---|---|---|
+| P1 E2E browser | **skipped** | `plans/testing-strategy.md` names a real browser an anti-pattern for this card; the repo has no dev server. Interactive coverage is the 23 rendered happy-dom cases (open/close, empty, refused, unreadable, reopen re-fetch, axe). |
+| P2 UI quality | **yes — rendered lane + a11y lane + spec/interface/scope lenses** | Findings above; every claim traced to a file:line or a command. |
+| P3 Unit tests | **yes — UI band only** | `test:settled-section` 23/23; the reader/parser bands belong to `tests.json`. |
+| P4 Code review | **folded into P2** | Fresh-context lens over the rendered component, its presentation module and the tests' assertions. |
+| P5 Final checklist | **yes** | below. |
+
+## Final checklist
+
+- [ ] E2E/browser — skipped with reason (no browser lane; declared anti-pattern for this card)
+- [x] UI audited — rendered band + axe + three review lenses
+- [x] Rendered tests pass — 23/23
+- [ ] Claimed-green assertions actually load-bearing — M1's live region and the capped hint are not
+- [x] Tests co-located — no production code in test files
+- [x] Docs — `FEATURES.md` carries the section and the template; `docs/` correctly untouched
+- [x] No regression in the shared tokens — card-surface-consistency / card-design-tokens / hierarchy green
+- [ ] Interface map addresses resolve — N1
+- [ ] User's requirements met — the set is visible and a retired record is provably absent (met); the count claim is false above the cap (B1)
+
+## Recommended disposition
+
+**`partial` → rework-on: execution.** One blocking fix, two majors, and the minors recorded;
+none changes the chosen interface, so `dec_dpprl8fv` stays as it is.
+
+1. **B1 + M2 + M1 in one diff.** Make `summaryHint` render `settledHint(read)` inside an
+   always-present `<span aria-live="polite">`. While there, make the count the corpus count:
+   `active = records.length + remaining` (already on the response) and say `showing N` when
+   `remaining > 0`, or state the age as the shown page's span. Pin the resulting sentence in
+   `settled-decisions-section.test.mjs` and add a case that mounts 25 rows with
+   `remaining: 3` and asserts the summary names 28 — the missing case today. Update
+   `tests/settled-decisions-a11y.test.mjs` to assert an empty live region *before* the read
+   resolves.
+2. **M3.** Two spans: layout wrapper, amber only around the refusal suffix; extend the tone
+   test to assert the active count is not inside the toned element.
+3. **N1.** When docs are next touched, repoint the breadboard's U/N/S addresses at
+   `components/detail/settled-decisions-section.tsx`, `lib/settled-decisions-corpus.mjs`,
+   `server/runtime/settled-decisions-read.ts`; no code change.
+4. **N2/N3/N4** stay recorded debt. N2 is the prior run's item 5 and would need a harness
+   fixture change plus a section-test assertion; N3 needs a live viewport; N4 is density.
+
+A live pass on a card with a real committed `docs/settled/` record (none exists in this
+checkout — the section renders `0 settled` on every card here) remains the only way to judge
+the populated visual state, contrast and the summary's fit at a narrow width.
+
+### Hand-off (workflow mode)
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : partial
+artifacts      : runs/exec_7lhp7gij/verification/ui-review.md
+next-candidate : diff-gate
+gate           : none
+rework-on      : execution
+```

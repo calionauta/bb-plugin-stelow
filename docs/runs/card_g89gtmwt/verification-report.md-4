@@ -1,0 +1,243 @@
+---
+stage: verification
+task: verification-report
+skill: stelow-workflow-testing-execution
+appetite: Lean
+review_mode: Product Spec + Interface + Scopes
+review_gates: [spec, interface, scope]
+ui_scope_present: true
+product_type: software
+status: partial
+checkout_of_record: /home/deploy/repos/bb-plugin-stelow
+branch: feat/settled-decisions-view
+head: 157d94fa
+detected_at: 2026-12-01
+decision_receipts_read: [dec_dpprl8fv]
+verdict_source: >-
+  this session: the tests lane (runs/exec_ejrn6zt7/verification/tests.json) and the UI lane
+  (ui-review.md) at 157d94fa, plus the code-level claims both rest on, re-read here
+---
+
+# Verification report — Slice A: Settled decisions view
+
+Stage: verification · skill `stelow-workflow-testing-execution` · card `sw-card_g89gtmwt`
+· spec `plans/spec-product_v3.md` (v3.1, AC-1…27, DoD, Risks R1–R8) · interface
+`interfaces/selected-interface.md` (pick **H**, the person's answer of 2026-11-23, receipt
+`dec_dpprl8fv`, scope `panel`) · quality: production · intent: feature · review gates: spec,
+interface, scope · checkout: `feat/settled-decisions-view` at **157d94fa**, tree clean
+(`git status --porcelain` empty on the origin workspace before this report).
+
+Inputs read: this run's `verification/tests.json` (15 checks, the `tests` dependency),
+`verification/ui-review.md` (the rendered/a11y lane), `verification/hand-mutations.md` (M1–M12),
+`plans/testing-strategy.md` (12 blocking gates, M1–M10 table, anti-pattern list), the spec's AC
+list, DoD, Risks and copy table, `FEATURES.md`'s Settled decisions entry, and `AGENTS.md`
+(test-value, state-honesty and UI-vocabulary rules).
+
+---
+
+## 1. Verdict
+
+**PARTIAL — rework on `execution`. Nothing in the slice's own promise is broken; three items in
+the rework are open, two of them regressions that the rework itself introduced.**
+
+The product promise is verified at 157d94fa and it is guarded, not merely asserted: the active set
+is readable from committed records only, a superseded record is provably absent because the
+`status === active` filter is load-bearing (M1: `not ok 1/2/5`), and nothing outside
+`docs/settled/` can appear because the pathspec is load-bearing (M6: `not ok 1`). The pipeline is
+green end to end, including the four settled bands and the three aggregate gates.
+
+What is open is narrower:
+
+| # | Finding | Gate | Severity |
+|---|---|---|---|
+| V1 | The reworked per-row `Source` control is 12 px `text-primary` — the token this repo records at 4.33:1, below AA | accessibility; production quality | **P1 / must fix** |
+| V2 | The wrap remedy fires at every width, so the count is stranded on its own line where it fits (900 px: 82.6 px header, 56 px without) | design; interface U1 | P2 / must fix |
+| V3 | AC-24's sentence is in the body's first line, not in the subtitle the AC names | spec (AC-24) | P2 / fix or receipt |
+| V4 | A row is three stacked blocks (title, mono line, 44 px control), not the two-line row H and U3 pin — carried over through two reworks | interface (H, U3) | P2 / decide or fix |
+| V5 | In the recorded-commit and branch states the subtitle drops "uncommitted records are not shown" (AC-11), and a test pins the absence | spec (AC-11) | P3 |
+| V6 | M13 is recorded in `tests.json` but not in `verification/hand-mutations.md` | evidence hygiene | P3 |
+
+No architecture, security, data-loss or correctness defect was found. V1 and V2 are one class each
+(V1 `text-foreground` on the control, the colour `SUMMARY_LINK` already exists to provide; V2 drop
+`basis-full`/`pl-0` from the hint). `wrap` has exactly one caller
+(`components/detail/settled-decisions-section.tsx:163`), so the second fix has no blast radius
+beyond this section.
+
+## 2. What was run, and what it returned
+
+| Lane / gate | Result | Source |
+|---|---|---|
+| `npm test` (aggregate) | exit 0, **1558** passing cases, zero `^not ok`, zero fail/cancelled | tests.json |
+| `npm run test:settled` | 12/12 parser + 13/13 corpus | tests.json |
+| `npm run test:settled-read` | 9/9 against real `mkdtemp` repos | tests.json |
+| `npm run test:settled-boundaries` | 5/5 (`.stelow/` absent, uncommitted absent, path is an argument, no cache, read writes nothing) | tests.json |
+| `npm run test:settled-section` | 27/27 (18 section + panel + a11y, axe A/AA clean) | tests.json, re-run in the UI lane |
+| red-proofs (this pass) | 5 mutations in a detached worktree, each red alone: status filter → corpus 1/2/5; pathspec → boundaries 1; page-based age → section 8; amber on outer span → section 17; span guard dropped → section 18 | tests.json |
+| `npm run typecheck` | exit 0, no diagnostics | tests.json |
+| `npm run quality:shape` | exit 0; 27 changed files from 4faec0f2, no line over 160; boot cost 96.4% vs 99.8% ceiling (untouched); lint 39 findings, all inherited, 0 on changed files | tests.json |
+| `npm run architecture` | exit 0, no violations (1223 modules, 2676 deps) | tests.json |
+| `npm run test:declaration-surface` | exit 0; 307 files, drift 307 pairs, arity 0, 41 invisible (ceiling 42), 35 unchecked (ceiling 35) — no widening | tests.json |
+| `npm run test:card-details`, `test:bands` | exit 0; 20 stages / 6 bands | tests.json |
+| `npm run security:production` | exit 0, 0 vulnerabilities | tests.json |
+| P1 — E2E browser | **skipped, conformant** | `plans/testing-strategy.md:294` names a real browser an anti-pattern; no dev server exists. Substituted by 27 rendered cases in happy-dom plus geometry in headless Chromium inside the UI lane, which is not a gate input. |
+| P2 — UI quality | 6/8, no blockers, two refinements + two interface/spec deviations | ui-review.md |
+| P3 — unit tests | impact subset + aggregate, above | tests.json |
+| P4 — parallel review | ➖ not duplicated: critique passes 3–4 and the product/interface gates already ran; the UI lane is a fresh-context pass, and both behaviour and security tests were authored by fresh contexts (`hand-mutations.md`, "Additional mutations") | tests.json, hand-mutations.md |
+
+Re-measured by me at 157d94fa rather than inherited, because two findings rest on it:
+`variant="link"` on the row control (`settled-decisions-section.tsx:87`) resolving to
+`text-primary`/`text-xs`; `disclosure.tsx:68-70` and `:105` recording *"the primary token measures
+4.33:1 on the card, below AA for 12px text"*; `basis-full pl-0` at `disclosure.tsx:197` with
+`wrap` passed unconditionally at `settled-decisions-section.tsx:163`; `RECEIPTS_NOTE` living in
+the body and `settledSubtitle` never naming receipts; the X-ray line reading
+**Decision receipts:** (`scope-xray.tsx:78`); the one shared runner with `{ strict: true }`
+(`settled-decisions-read.ts:24,88,108,137,149`); `git ls-tree HEAD -- docs/settled` → **0 files**.
+
+## 3. Acceptance criteria
+
+| AC | Requirement (abridged) | Verdict |
+|---|---|---|
+| 1 | active record returned, one it supersedes absent | ✅ corpus case 1; M1 red |
+| 2 | `superseded` + no edge naming it is still absent | ✅ case 2; M2 red |
+| 3 | `active` named by an edge is present; the disagreement is a refusal | ✅ case 3 + same-id corpus refusal |
+| 4 | dangling edge keeps the record, refusal names file + item + door | ✅ case 4; M3 red |
+| 5 | same-id precedence active → date → path, one row, refusal names both paths, byte-equal collapses | ✅ case 8; M7 red |
+| 6 | missing field / bad id / bad date / unknown status → file dropped, refusal with field, value, door; rest returns | ✅ parser 12/12; one bad blob is a file-level refusal |
+| 7 | quoted scalars, multi-line `supersedes` → one record, one item per entry | ✅ parser |
+| 8 | no `docs/settled/` → `empty`, copy says nothing committed | ✅ read case 1 |
+| 9 | unborn HEAD / not-a-repo / failed exec / timeout → `unreadable` with its own cause, never `empty` | ✅ M4, M5 red; four distinct causes |
+| 10 | every refusal is a row above the list with kind, file(s), field, value, door; not pixel-identical to empty | ✅ rendered 27/27 |
+| 11 | subtitle states the commit read **and** that uncommitted records are not shown | ⚠️ **V5** — true for the live read; the recorded-commit and branch subtitles drop the omission clause, and `tests/settled-decisions-section.test.mjs:302` pins that absence |
+| 12 | discarded workspace → read the recorded commit, labelled accordingly | ✅ "Recorded commit … · this card's checkout is gone"; AC-12 caption distinct from a live read |
+| 13 | differing commit → branch view naming both | ✅ rendered case |
+| 14 | reopen re-reads, no cache | ✅ M10 red; boundary case 4 sees an intervening commit |
+| 15 | hint shows the active count incl. `0`; refusal count in the refusal tone; no number when `unreadable` | ✅ M11/M12/M13 red; `0 settled` / `0 settled · 1 refused` / no number |
+| 16 | four registration points edited, map entries asserted | ✅ `server/rpc-contract.ts:20`, `wiring/gate-surfaces.ts:31,79,208`, `wiring/rpc-surfaces.ts:166`, `settled-decisions-surface.ts`; wiring entry removed → anchor test red |
+| 17 | in `SECTION_FILES`, in the unearned list, `SECTION_SURFACE` + named family, starts closed | ✅ `test:card-details` sweeps green |
+| 18 | one shared strict runner with an explicit flag; five fail-soft consumers untouched | ✅ `runGitIn` + `{ strict: true }`; no fourth runner |
+| 19 | repo path is an argument; each corpus case builds its own repo; fixtures hold the parser table only | ✅ `mkdtemp` per case; no live checkout |
+| 20 | newest 25 by date desc then id, "N more" naming the rest | ✅ rendered capped case |
+| 21 | a row carries its own `head` when rendered or copied | ✅ M9 red |
+| 22 | 141-char title refused not truncated; `2026-02-30` refused | ✅ M8 red |
+| 23 | `FEATURES.md` carries the six-field block + when to write one + the section | ✅ `FEATURES.md:330-349` (id, title, status, author, date, supersedes) and the entry at `:309` |
+| 24 | X-ray line renamed "Decision receipts"; **the subtitle** states receipts are not counted | ⚠️ rename ✅ (`scope-xray.tsx:78`, `FEATURES.md:307`); sentence is the **first body line**, not the subtitle — **V3** |
+| 25 | upstream blueprint proposal named as a separate commit | ➖ not verifiable from this checkout (lives in the stelow repo); named in the spec, no local artifact |
+| 26 | every control `min-h-11` + `cursor-pointer`; type sizes from `lib/design-tokens.ts` | ✅ targets and named sizes (`TEXT_BODY`/`TEXT_META`); **colour is V1** |
+| 27 | kill criterion instrument is corpus-side (records, supersessions, age) and no open counter is added | ✅ `author` + `date` make the corpus readable; the section is read-only |
+
+DoD, all three corpus states: **populated with the retired record provably absent** ✅ (parsed
+corpus, not the rendered list) · **zero records states nothing is recorded, differently from a
+failed read** ✅ (`git ls-tree HEAD -- docs/settled` is 0 files, so the live card renders exactly
+this by design) · **broken corpus produces a refusal row above the list, counted in the hint** ✅ ·
+**reads committed files only, states the commit, never reads `.stelow/`** ✅ (M6 red).
+
+## 4. Findings
+
+### V1 — the row's `Source` control moved onto a token at 4.33:1 (P1, must fix)
+
+`DecisionRow` uses `variant="link" size="sm"` (`settled-decisions-section.tsx:87`), which is
+`text-primary` at `text-xs`. The same repository's `components/disclosure.tsx:68-70` records of
+that exact token: *"the primary token measures 4.33:1 on the card, below AA for 12px text"*, and
+`:105` repeats it for 14 px; `SUMMARY_LINK` exists to avoid it precisely here. AA for text below
+18.66 px is 4.5:1, so the control is under the bar on every one of up to 25 rows. axe cannot
+disprove it: `color-contrast` does not fire in a stylesheet-less DOM, which is why the a11y file is
+green. Fix: `className="min-h-11 px-0 text-foreground"` (plus a dotted underline if the at-rest
+affordance is wanted) — one class, target and single family preserved. Caveat stated: the ratio is
+this repo's measurement of a host token, so the finding cannot be closed from this checkout, only
+fixed by taking the token the repo already chose for this job.
+
+### V2 — the wrap remedy is unconditional (P2, must fix)
+
+`SectionSummary` adds `basis-full pl-0` to the hint whenever `wrap` is set, and the section sets it
+always. Measured in the UI lane: the count is orphaned on its own line at **every** width —
+900 px header **82.6 px** vs **56 px** with `basis-full` removed and the hint right-aligned on the
+title row; identical geometry at ≤320 px. The benefit exists only below ~683 px, where the label's
+max-content forces the wrap anyway. One class pair, one caller (`settled-decisions-section.tsx:163`),
+no blast radius.
+
+### V3 — AC-24's sentence is not in the subtitle (P2, fix or receipt)
+
+Subtitle: `Read at <sha> · uncommitted records are not shown`; `RECEIPTS_NOTE` is the body's first
+child. The rework genuinely improved this (17 px under the summary instead of the last line of a
+3,424 px body), but the section is closed by default, so `28 settled` still sits two rows under the
+X-ray's `Decision receipts: N` with the disambiguating sentence hidden. The AC's literal home is
+empty. Fix: a clause on the subtitle (`· receipts not counted`) or attach it to the X-ray number,
+which is the number that gets misread.
+
+### V4 — the interface's two-line row is still three blocks (P2, decide or fix)
+
+`selected-interface.md` and breadboard **U3** pin "a mono line with author, date and commit" under
+the title; rendered, the row has a third block — the 44 px control — at **133 px per row** (154 px
+at 320 px), **3,424 px** for a capped list. H's dense-ledger reading depends on the two-line shape.
+Two acceptable exits, and only two: move the control onto the mono line
+(`flex flex-wrap items-center gap-2`, keeps AC-26's target) or record a receipt that H's row shape
+is superseded. A third round of silently carrying it is the one outcome this gate should not
+accept: an interface pinned by a person, then overridden by default, teaches the next reader that
+the interface is decoration.
+
+### V5 — AC-11's omission clause disappears in two states (P3)
+
+`settledSubtitle` states the omission only on a plain live read; the recorded-commit caption
+("…this card's checkout is gone") and the branch caption (two SHAs) drop it, and
+`tests/settled-decisions-section.test.mjs:302` asserts its absence for the branch case. AC-11
+reads unconditionally. Either add a short clause to those two captions or record why the branch
+label supersedes it — the test currently encodes the deviation, which is the thing to fix.
+
+### V6 — one red-proof is missing from the receipt (P3)
+
+`tests.json` cites M13 (the `< 2`-records span guard → `not ok 18`) but
+`verification/hand-mutations.md` ends at M12 and says "Both were re-mutated". The gate
+(`testing-strategy.md:258`) asks for a recorded mutation per critical invariant; the receipt should
+carry the third row.
+
+## 5. State honesty and the product promise
+
+The card's own invariant — *sourced only from git-committed artifacts, never gitignored
+`.stelow/`* — is verified twice, by behaviour and by red-proof: M6 widens the pathspec and the
+boundary test goes red, and the boundary band asserts `.stelow/` and uncommitted files separately.
+Nothing renders that the read did not return: the panel adds no row of its own, and a retired
+record cannot reach it. The four states stay disjoint in copy as well as in type (`0 settled`,
+`0 settled · 1 refused`, no number at all), so a failed read never reads as a clean corpus.
+
+**Observation, not a defect:** this repo has **0 committed records** (`git ls-tree HEAD --
+docs/settled` → 0), so the live card renders the empty copy by design (AC-8) and every populated
+assertion runs on fixtures and real `mkdtemp` repositories. The kill criterion's instrument is
+therefore readable from day one: `author` and `date` make "records committed, records superseded,
+age of the newest record" a corpus-side question, and R1's answer — delete the section rather
+than keep a view of nothing — stays checkable instead of rhetorical.
+
+## 6. Documentation and prose
+
+`FEATURES.md` carries the six frontmatter fields as a copy-paste block, one paragraph on when a
+record is worth writing, and the section's measured behaviour including `28 settled over 7 weeks ·
+showing 25` and the single-decision no-span sentence. The X-ray's own line reads **Decision
+receipts** in the same change, so R8's two counters are named apart. The prose did not drift behind
+the code in this rework; V3 is a location finding, not a missing sentence.
+
+## 7. Final checklist (Phase 5)
+
+- [x] E2E/browser — skipped under the strategy's own anti-pattern rule, substituted by 27 rendered
+      cases + measured geometry; the skip is named, not silent
+- [ ] UI accessible — **open**, V1 (AA token)
+- [x] Unit tests pass — aggregate 1558, four settled bands green
+- [x] New tests red-proofed — M1–M13, five this pass, each red alone in a detached worktree
+- [x] Tests co-located — behaviour in `lib/` + `tests/`, no production code in tests
+- [x] Code review — critique passes 3–4, gates, fresh-context test authors
+- [ ] Reviewed against the stated intent — **open**, V4 (interface H's row, carried over)
+- [x] No behavioural regression in the slice's promise
+- [ ] Documentation updated — done for behaviour; V3 is the AC-24 location
+- [x] AGENTS.md — no architecture change; the portable pattern's upstream proposal is AC-25
+
+## Hand-off (workflow mode)
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : partial
+artifacts      : .stelow/2026-10-10/sw-card_g89gtmwt/runs/exec_ejrn6zt7/verification/report.md
+next-candidate : run `scripts/stelow next` (the promise and the pipeline are green at 157d94fa;
+                 rework is V1 one class on the Source control, V2 one class pair on the hint,
+                 V3 one subtitle clause or an X-ray attachment, V4 one row-shape decision)
+gate           : none
+rework-on      : execution
+```

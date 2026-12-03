@@ -1,0 +1,71 @@
+{
+  "alternatives": [
+    {
+      "id": "A",
+      "summary": "Conventional layered build: pure parser -> pure corpus merge -> thin server read (the only rank that spawns a process) -> its own contract module -> one closed section fed by one response.",
+      "states": [
+        "populated with refusals above the rows",
+        "refused (files present, none usable)",
+        "empty (no docs/settled/ or no paths)",
+        "unreadable with a named cause and the reopen door",
+        "branch view when the workspace HEAD differs from the recorded commit"
+      ]
+    },
+    {
+      "id": "B",
+      "summary": "Decoupled/incremental read, amended by its own worker: discovery (ls-tree), per-file settling into FileUnit (row | refusal | unreadable-file), and a pure fold that owns ordering and the cap — all inside ONE unary aggregate response; the seeded page/cursor wire transport is rejected in the direction itself.",
+      "states": [
+        "listing",
+        "per-file unit: row | refusal | unreadable-file",
+        "aggregate populated",
+        "aggregate refused",
+        "aggregate empty",
+        "aggregate unreadable with cause"
+      ]
+    },
+    {
+      "id": "D",
+      "summary": "Radical reduction: three authored modules (one lib module owning parse plus the corpus fold, one server module owning commit resolution plus git, one ~45-line contract neighbour), no separate factory file; the section renders straight from the RPC result with four inline derivations.",
+      "states": [
+        "populated",
+        "refused",
+        "empty",
+        "unreadable"
+      ]
+    },
+    {
+      "id": "H",
+      "summary": "Hybrid: A's rank split, with B's one-pass per-file settling kept inside the merge (never on the wire) and D's rendering directness plus a thin factory kept, and D's module collapse rejected.",
+      "states": [
+        "populated with refusals above the rows",
+        "refused",
+        "empty",
+        "unreadable with cause and door",
+        "branch view labelled with both commits"
+      ]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "alternativeId": "A",
+      "benefit": "Every rule has one home, so every rule is testable without git; the repository path is an argument because the caller is another rank (AC-19); unreadable has exactly one home.",
+      "cost": "Five production files plus two .d.mts for one disclosure, and nothing but review stops a rank from peeking at the one below it."
+    },
+    {
+      "alternativeId": "B",
+      "benefit": "Constructs the spec's per-file defect rule directly as a unit (row | refusal | unreadable-file) rather than reverse-engineering it from an error string, and isolates one failed blob from the other ninety-nine.",
+      "cost": "Its own worker rejects the page/cursor transport: AC-20 ordering and AC-15's closed-hint count both need the whole corpus, so the staged wire either double-reads or invents partial states. Only the construction unit survives."
+    },
+    {
+      "alternativeId": "D",
+      "benefit": "Three authored modules instead of eight; the response schema never touches card-detail-rpc-contract.ts; sequential reads cannot stampede a shared checkout; the section derives its four display values inline instead of through a view-model.",
+      "cost": "Collapsing the map's two lib modules into one and dropping the factory file is legal only as a scope-map capabilities revision, which this stage may not perform in place; it also ships the parser and the corpus fold in one file and one review, so the parser can no longer be accepted while the merge is refused."
+    },
+    {
+      "alternativeId": "H",
+      "benefit": "Keeps the defect levels in separate, separately-proven places and stays inside the approved scope map, while taking D's direct rendering and thin factory and B's single-pass settling where they cost nothing.",
+      "cost": "Five files where three would fit the 400-line budget, and the section must not grow a view-model or the directness becomes a second rule."
+    }
+  ],
+  "verdict": "ready"
+}

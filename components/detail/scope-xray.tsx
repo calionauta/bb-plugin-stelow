@@ -75,7 +75,7 @@ export function ScopeXray({ xray }: { xray: ScopeXrayView }) {
           : view.freshness.note}
       </p>
       {draft || !view.decisions ? null : (
-        <p className={TEXT_META}>Decisions: {view.decisions}</p>
+        <p className={TEXT_META}>Decision receipts: {view.decisions}</p>
       )}
       <ul className="space-y-1.5">
         {view.nodes.map((node) => (

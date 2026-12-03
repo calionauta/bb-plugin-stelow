@@ -1,0 +1,43 @@
+{
+  "scope_id": "test-unit",
+  "acceptance_criteria": [
+    "Every acceptance criterion in scopes/record-grammar.json and scopes/corpus-reader.json maps to at least one assertion",
+    "Removing the status filter turns the status test red",
+    "Making supersedes authoritative instead of status turns a test red",
+    "Truncating a 141-character title instead of refusing turns the title test red",
+    "Coercing 2026-02-30 to a valid date instead of refusing turns the date test red",
+    "Returning refused for an all-superseded corpus turns the precedence test red",
+    "Dropping the per-row commit turns the row-shape test red",
+    "The test file is wired into a package.json script so CI runs it"
+  ],
+  "verify_commands": [
+    "node tests/settled-decisions.test.mjs",
+    "node tests/settled-decisions-corpus.test.mjs",
+    "node tests/suite-wiring.test.mjs"
+  ],
+  "target_files": [
+    "tests/settled-decisions.test.mjs",
+    "tests/settled-decisions-corpus.test.mjs",
+    "package.json"
+  ],
+  "test_map": {
+    "tests/settled-decisions.test.mjs": [
+      "Every acceptance criterion in scopes/record-grammar.json maps to at least one assertion",
+      "Truncating a 141-character title instead of refusing turns the title test red",
+      "Coercing 2026-02-30 to a valid date instead of refusing turns the date test red"
+    ],
+    "tests/settled-decisions-corpus.test.mjs": [
+      "Removing the status filter turns the status test red",
+      "Making supersedes authoritative instead of status turns a test red",
+      "Returning refused for an all-superseded corpus turns the precedence test red",
+      "Dropping the per-row commit turns the row-shape test red"
+    ],
+    "tests/suite-wiring.test.mjs": [
+      "The test file is wired into a package.json script so CI runs it"
+    ]
+  },
+  "baseline": {
+    "node tests/settled-decisions.test.mjs": "missing (authored by this scope)",
+    "node tests/suite-wiring.test.mjs": 0
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "checks": [
+    {
+      "id": "settled-parser-grammar",
+      "status": "passed",
+      "evidence": "npm run test:settled -> tests/settled-decisions.test.mjs 12/12 pass, exit 0, at HEAD 75a56c31 with a clean tree: six pinned fields, status exactly active|superseded|withdrawn, id rule imported from lib/decision-receipts.mjs, real calendar date (2026-02-30 refused), 141-char title refused not truncated, one verdict per file."
+    },
+    {
+      "id": "settled-corpus-active-only-and-dedup",
+      "status": "passed",
+      "evidence": "Same command, tests/settled-decisions-corpus.test.mjs 13/13 pass, exit 0: status decides what is in force, a superseded record no edge names is absent, an all-superseded corpus is empty not refused, same-id precedence active -> date -> path, byte-equal collapse, dangling edge kept with a record-level refusal, total ordering newest date then id."
+    },
+    {
+      "id": "superseded-absence-is-load-bearing",
+      "status": "passed",
+      "evidence": "Verifier mutation in a detached worktree of 75a56c31 (/tmp/opencode/rp-settled, node_modules symlinked): dropped `.filter((record) => record.status === ACTIVE)` at lib/settled-decisions-corpus.mjs:177 -> 10 pass / 3 fail, 'not ok 1 - only an active record is in force; one it supersedes is absent', 'not ok 2 - status alone decides: a superseded record no edge names is still absent', 'not ok 5 - an all-superseded corpus is empty, not refused'. Mutation reverted; worktree clean."
+    },
+    {
+      "id": "dedup-precedence-is-load-bearing",
+      "status": "passed",
+      "evidence": "Same worktree: replaced `const duplicates = resolveDuplicateIds(records);` with a pass-through `{ kept: records, refusals: [] }` -> 11 pass / 2 fail, 'not ok 8 - two copies of one id disagreeing resolve by precedence and name both files', 'not ok 10 - byte-equal copies collapse silently'. Reverted."
+    },
+    {
+      "id": "commit-addressed-read-and-unreadable-causes",
+      "status": "passed",
+      "evidence": "npm run test:settled-read -> tests/settled-decisions-read.test.mjs 9/9 pass, exit 0, each case against its own mkdtemp git repository: absent docs/settled is empty, a non-record file is refused, unborn HEAD / not-a-repo / gone workspace / timeout are four distinct unreadable causes, one bad blob is a file-level refusal while the rest return, a recorded commit is read at that commit and named, a live read reports the commit beside the card's recorded one."
+    },
+    {
+      "id": "committed-artifacts-only-boundary",
+      "status": "passed",
+      "evidence": "npm run test:settled-boundaries -> 5/5 pass, exit 0. Verifier mutation of the same worktree: widened the listing pathspec at server/runtime/settled-decisions-read.ts:147 from \"docs/settled\" to \".\" -> 4 pass / 1 fail, 'not ok 1 - a record committed under .stelow/ is never returned'. The other four assert an uncommitted file is not a record, the repo path is an argument, a second read sees an intervening commit (no cache), and a read writes nothing. Reverted."
+    },
+    {
+      "id": "real-repo-end-to-end-slice-promise",
+      "status": "passed",
+      "evidence": "Verifier-authored script (/tmp/opencode/settled-e2e.mjs, run with the repo's strip-types loader) built one real git repo containing a committed active record, a committed superseded record, an active record force-committed under .stelow/, and an uncommitted docs/settled file, then called the real readSettledDecisionsAt. Result: {\"ok\":true,\"state\":\"populated\",\"ids\":[\"dec-active\"],\"refusals\":0}; the single returned row carries HEAD. This proves the card's done-when through the real read path, not only on fixtures."
+    },
+    {
+      "id": "rendered-section-panel-and-a11y",
+      "status": "passed",
+      "evidence": "npm run test:settled-section -> 29/29 pass, exit 0 (19 section + 5 panel + 5 a11y, up from 27 last pass): closed by default on DisclosureSection, two-band rows with title/author/date/commit newest first, per-row Source reveals id and path, a retired record absent from the parsed rendering, empty vs refused vs unreadable render differently, refusals above the list naming kind/file/field/value/door, corpus-wide count above the cap, no span for a single decision, reopen issues a second read, five axe A/AA cases clean with an aria-live count."
+    },
+    {
+      "id": "aa-token-guard-for-row-control",
+      "status": "passed",
+      "evidence": "Panel test 5 green at 75a56c31. Verifier mutation: set the control's className to `text-primary` -> 4 pass / 1 fail, 'not ok 5 - the row's source control uses a text colour that clears AA, not the primary token'. The token is the one SUMMARY_LINK and DETAILS_SUMMARY_CLASS already use for AA-safe inline controls, and `cn` is twMerge so the className overrides variant link's text-primary (components/ui/button.tsx:23,51; lib/utils.ts:4-6)."
+    },
+    {
+      "id": "omission-clause-guard",
+      "status": "passed",
+      "evidence": "Section test 19 green at 75a56c31 (a recorded-commit read states the omission it shares with a live read; the branch view still states it). Verifier mutation: removed \" · uncommitted records are not shown\" from the recorded subtitle at lib/settled-decisions-presentation.mjs:94 -> 18 pass / 1 fail, 'not ok 19'. Reverted."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exited 0 at HEAD 75a56c31 on a clean tree: 1560 passing test cases, zero '^not ok' lines, zero fail / cancelled / skipped in every aggregate. The four settled bands are inside the aggregate and green there."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exited 0, no diagnostics."
+    },
+    {
+      "id": "lint-and-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape exited 0: 'source shape ok: 27 source file(s) from 4faec0f2, no changed line over 160 characters'; budgets ok; 'test boot cost: 557 leaf commands, 537 start node (96.4%)', ceiling 99.8% untouched; 'lint ok: 39 finding(s), all inherited — 39 recorded in scripts/lint-baseline.json' (0 on changed files)."
+    },
+    {
+      "id": "architecture-purity",
+      "status": "passed",
+      "evidence": "npm run architecture exited 0: 'no dependency violations found (1223 modules, 2676 dependencies cruised)' — the parser and fold stay free of a lib/ -> server/ edge."
+    },
+    {
+      "id": "declaration-surface",
+      "status": "passed",
+      "evidence": "npm run test:declaration-surface exited 0: 'declaration surface test ok: 307 files, no orphan declaration'; 'declaration drift ok: 307 pairs, arity 0, 41 invisible exports (ceiling 42), 35 unchecked (ceiling 35)' — no baseline widening."
+    },
+    {
+      "id": "suite-wiring-and-bands",
+      "status": "passed",
+      "evidence": "npm run test:bands exited 0: 'test_bands ok: 20 stages across 6 bands; resolution fallback verified'. tests/suite-wiring.test.mjs (inside npm test) reports 611 test files wired; every settled test file is reachable from the four test:settled* bands, which run inside npm test."
+    },
+    {
+      "id": "production-security",
+      "status": "passed",
+      "evidence": "npm run security:production (npm audit --omit=dev --audit-level=high) exited 0: 'found 0 vulnerabilities'."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No browser lane exists for this card and no browser is installed in this checkout. The interaction is covered by 29 rendered happy-dom cases (open/close, empty, refused, unreadable, capped, reopen re-fetch, tone, live region, axe A/AA).",
+      "skipReason": "plans/testing-strategy.md names a real browser an anti-pattern for this card and the repository has no dev server; the rendered lane is the card's contracted evidence for the summary/disclosure interaction."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "All commands re-run by this verifier at HEAD 75a56c31 ('fix: clear AA on the row control and say what is not shown') on a clean tree (git status --porcelain empty) in /home/deploy/repos/bb-plugin-stelow, branch feat/settled-decisions-view.",
+    "Targeted bands: test:settled 12/12 + 13/13, test:settled-read 9/9, test:settled-boundaries 5/5, test:settled-section 29/29 (19+5+5). Aggregate: npm test exit 0, 1560 pass, 0 fail. Supporting gates: typecheck, quality:shape (27 files, 0 lines >160, boot 96.4% vs 99.8% ceiling, 39 inherited lint findings, 0 new), architecture (0 violations), declaration surface (no widening), bands (20 stages / 6 bands), security (0 vulnerabilities).",
+    "Five verifier mutations were applied one at a time in a detached worktree of 75a56c31 and reverted between runs (tree clean after each): status filter removed -> corpus not ok 1/2/5; dedup pass-through -> corpus not ok 8/10; pathspec widened to '.' -> boundaries not ok 1; row control set to text-primary -> panel not ok 5; recorded-subtitle omission removed -> section not ok 19. The superseded-absent, deduplicated and committed-only claims of this slice are therefore load-bearing, not prose.",
+    "An independent end-to-end script drove the real reader against one real git repository holding an active record, its superseded predecessor, an active record force-committed under .stelow/, and an uncommitted docs/settled file: the reader returned exactly ['dec-active'] with 0 refusals and the row's head equal to HEAD.",
+    "Residual graded outside this lane (AC-24, P3): 'receipts are not counted here' is asserted and emitted only for a live read (lib/settled-decisions-presentation.mjs:103; tests/settled-decisions-section.test.mjs:292-298). The recorded-commit, branch and unreadable subtitles (same file, lines 88-98) omit the sentence, and no test pins it in those states. The X-ray rename to 'Decision receipts' does hold globally (scope-xray.tsx:78).",
+    "Residual (doc completeness, P3): FEATURES.md's Settled decisions bullet enumerates what the subtitle says (commit read, uncommitted records not shown, branch view, recorded commit) but not the receipts clause added by 75a56c31; the rename rationale lives in the Decision receipts bullet. No false claim, an incomplete enumeration.",
+    "Evidence limit on the AA fix: axe runs in happy-dom, which loads no stylesheet, so the color-contrast rule never fires (tests/settled-decisions-a11y.test.mjs:10-11). The V1 guard is therefore a code-text token pin; the token is the one the repo's own AA-safe inline control family uses, and twMerge guarantees it wins over variant link's text-primary.",
+    "Evidence limit on the V2 fix: removing `basis-full` from the hint (components/disclosure.tsx:197) is a class-level remedy for the stranded count; layout width is not measurable in this suite and no headless browser is installed here. `wrap` has exactly one caller (components/detail/settled-decisions-section.tsx:165), so the shared component change has no other blast radius.",
+    "Evidence nit: verification/hand-mutations.md M14 cites `--test tests/settled-decisions-panel.test.mjs` but its recorded failure index 'not ok 10' only reproduces when the three-file band runs; the panel file alone fails at #5, which is what this verifier observed.",
+    "Observation, not a defect: this repository has 0 committed files under docs/settled (git ls-tree HEAD -- docs/settled), so the live card renders the empty copy by design (AC-8). The populated/refused/capped paths are proven on temp repositories and on the rendered lane's payloads; risk R1 (the corpus staying empty) is the card's stated, corpus-side kill criterion."
+  ]
+}

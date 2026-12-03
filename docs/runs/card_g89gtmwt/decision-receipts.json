@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "receipts": [
+    {
+      "schemaVersion": 1,
+      "id": "dec_dpprl8fv",
+      "kind": "selection",
+      "selectedId": "H",
+      "rejectedOptionIds": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scopeIds": [
+        "panel"
+      ],
+      "authorizesVersions": {},
+      "supersedes": [],
+      "supersededBy": null,
+      "challengeId": null,
+      "reason": "Card answer 2026-11-23: Hybrid (recommended) - ledger rows, one age phrase in the subtitle, per-row source for id and path. AC-15 keeps the commit and the counts visible, so the section fetches at mount and re-reads on reopen.",
+      "approvedBy": "human",
+      "approvedAt": "2026-11-23T18:53:53.079Z"
+    }
+  ],
+  "challenges": []
+}

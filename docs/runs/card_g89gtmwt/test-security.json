@@ -1,0 +1,35 @@
+{
+  "scope_id": "test-security",
+  "acceptance_criteria": [
+    "No read path can resolve under .stelow/, and a test proves it by placing a record there and showing it is not returned",
+    "Reads are commit-addressed: an uncommitted file under docs/settled/ in the worktree is absent from the read",
+    "The repository path is an argument of the read, so a second repository can be read without editing the module",
+    "No cache exists: two consecutive reads of the same card both hit git, proven by a commit landing between them",
+    "The five fail-soft consumers of runGitIn are unchanged: their existing tests stay green with the strict flag added",
+    "No writer exists: a read leaves docs/settled/ and the receipts store byte-identical"
+  ],
+  "verify_commands": [
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-boundaries.test.mjs",
+    "node tests/audit-trail-e2e.test.mjs"
+  ],
+  "target_files": [
+    "tests/settled-decisions-boundaries.test.mjs",
+    "package.json"
+  ],
+  "test_map": {
+    "tests/settled-decisions-boundaries.test.mjs": [
+      "No read path can resolve under .stelow/, and a test proves it by placing a record there and showing it is not returned",
+      "Reads are commit-addressed: an uncommitted file under docs/settled/ in the worktree is absent from the read",
+      "The repository path is an argument of the read, so a second repository can be read without editing the module",
+      "No cache exists: two consecutive reads of the same card both hit git, proven by a commit landing between them",
+      "No writer exists: a read leaves docs/settled/ and the receipts store byte-identical"
+    ],
+    "tests/audit-trail-e2e.test.mjs": [
+      "The five fail-soft consumers of runGitIn are unchanged: their existing tests stay green with the strict flag added"
+    ]
+  },
+  "baseline": {
+    "node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/settled-decisions-boundaries.test.mjs": "missing (authored by this scope)",
+    "node tests/audit-trail-e2e.test.mjs": 0
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "scope_id": "record-grammar",
+  "acceptance_criteria": [
+    "An active record's frontmatter parses to one record carrying id, title, status, author, date and supersedes",
+    "A record missing author is dropped with a refusal naming the file, field and door",
+    "An id outside ^[A-Za-z0-9_.-]{1,80}$ is refused, never coerced",
+    "A title longer than 140 characters is refused, never truncated",
+    "A date that is not a real calendar date (2026-02-30) is refused",
+    "An unknown status value is refused; the three statuses active, superseded and withdrawn are accepted",
+    "Quoted scalars lose exactly one matching quote pair; blank values read as absent",
+    "A multi-line supersedes list yields one item per line; mixed indentation inside one list is refused",
+    "An unknown extra key is tolerated and ignored, never rejected"
+  ],
+  "verify_commands": [
+    "node tests/settled-decisions.test.mjs",
+    "npm run typecheck",
+    "node tests/declaration-surface.test.mjs"
+  ],
+  "target_files": [
+    "lib/settled-decisions.mjs",
+    "lib/settled-decisions.d.mts",
+    "lib/decision-receipts.mjs",
+    "lib/decision-receipts.d.mts",
+    "tests/settled-decisions.test.mjs",
+    "tests/fixtures/decisions/"
+  ],
+  "test_map": {
+    "tests/settled-decisions.test.mjs": [
+      "An active record's frontmatter parses to one record carrying id, title, status, author, date and supersedes",
+      "A record missing author is dropped with a refusal naming the file, field and door",
+      "An id outside ^[A-Za-z0-9_.-]{1,80}$ is refused, never coerced",
+      "A title longer than 140 characters is refused, never truncated",
+      "A date that is not a real calendar date (2026-02-30) is refused",
+      "An unknown status value is refused; the three statuses active, superseded and withdrawn are accepted",
+      "Quoted scalars lose exactly one matching quote pair; blank values read as absent",
+      "A multi-line supersedes list yields one item per line; mixed indentation inside one list is refused",
+      "An unknown extra key is tolerated and ignored, never rejected"
+    ]
+  },
+  "baseline": {
+    "node tests/settled-decisions.test.mjs": "missing (file does not exist yet)",
+    "npm run typecheck": 0
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "interfaceId": "H",
+  "selectedBy": "human",
+  "scopeCoverage": [
+    {
+      "scopeId": "panel",
+      "effect": "served",
+      "note": "The whole interface is the panel: one closed disclosure on a build card, its rows, its refusals and its pinned hint. The age span is derived from the date the record already carries, so no other scope moves. Repointed 2026-12-01: Three component paths named directories this checkout does not contain (server/rpc/, components/card/surfaces/, lib/settled-records.mjs), and N4's cardWorkspaceGitEvidence has no home in question-staleness.ts (that module reads nullable question_evidence rows). Affordance ids, places, wiresOut edges and stores are unchanged; only the component strings were repointed to the files the build actually wrote."
+    }
+  ],
+  "places": [
+    {
+      "id": "P1",
+      "name": "Settled decisions section",
+      "description": "A closed disclosure inside a build card. The rest of the card stays interactive while it is open, which is why this is one place and not a modal: nothing blocks what is behind it.",
+      "system": "frontend",
+      "mode": "Read"
+    },
+    {
+      "id": "P2",
+      "name": "Backend",
+      "description": "The RPC handler, the strict git read against the card workspace, and the merge rules. Reachable only through the section's fetch.",
+      "system": "backend"
+    }
+  ],
+  "affordances": [
+    {
+      "id": "U1",
+      "kind": "ui",
+      "name": "Settled decisions summary",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "click",
+      "wiresOut": [
+        "N1",
+        "S1"
+      ],
+      "notes": "SECTION_SURFACE summary row, min-h-11, cursor-pointer, starts closed. Carries count, age span and commit; shows no number when the read is unreadable, and appends the refusal count in the refusal tone when refusals exist."
+    },
+    {
+      "id": "U2",
+      "kind": "ui",
+      "name": "Refusal row",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "One row per refusal above the list: kind, file(s), field, value and the door. The only tone shift on the surface."
+    },
+    {
+      "id": "U3",
+      "kind": "ui",
+      "name": "Decision row",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "Two-line row: the title (the decision), then a mono line with author, date and commit. Never truncates the commit; wraps instead."
+    },
+    {
+      "id": "U4",
+      "kind": "ui",
+      "name": "Row source link",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "click",
+      "wiresOut": [
+        "S3",
+        "U5"
+      ],
+      "notes": "Per-row disclosure for id and relative path. This is the nesting ceiling: section, row source, file."
+    },
+    {
+      "id": "U5",
+      "kind": "ui",
+      "name": "Source detail",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "The record's declared id and its path, revealed in place under the row. No further disclosure."
+    },
+    {
+      "id": "U6",
+      "kind": "ui",
+      "name": "Remainder line",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "The N more in docs/settled line, rendered only above the 25-row cap."
+    },
+    {
+      "id": "U7",
+      "kind": "ui",
+      "name": "Subtitle and pinned hint",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "States the commit that was read and that uncommitted records are not shown; labels itself a branch view when the workspace commit differs from the card's recorded commit. The hint string is pinned by test."
+    },
+    {
+      "id": "U8",
+      "kind": "ui",
+      "name": "State copy block",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "render",
+      "notes": "Empty, refused and unreadable copy, one line each with its door (close and reopen re-reads with no cache). Never renders empty as a zero."
+    },
+    {
+      "id": "N1",
+      "kind": "code",
+      "name": "readSettledDecisions",
+      "place": "P2",
+      "component": "server/runtime/settled-decisions-read.ts",
+      "control": "call",
+      "wiresOut": [
+        "N2"
+      ],
+      "notes": "The section's own RPC. Registered at all four points: contract, factory, wiring/gate-surfaces.ts, wiring/rpc-surfaces.ts."
+    },
+    {
+      "id": "N2",
+      "kind": "code",
+      "name": "readCommittedRecordFiles",
+      "place": "P2",
+      "component": "lib/settled-decisions.mjs",
+      "control": "call",
+      "wiresOut": [
+        "N3",
+        "N4"
+      ],
+      "notes": "One scoped git ls-tree -r HEAD -- docs/settled plus the show reads, through the shared strict runner with an explicit strictness flag. HEAD only, never the worktree."
+    },
+    {
+      "id": "N3",
+      "kind": "code",
+      "name": "parseSettledRecords",
+      "place": "P2",
+      "component": "lib/settled-decisions.mjs",
+      "control": "call",
+      "returnsTo": [
+        "S2"
+      ],
+      "notes": "Normalises scalars, drops every record whose status is not active, keeps dangling supersedes as evidence, resolves same-id disagreements by precedence, caps at 25 and attaches the resolved commit."
+    },
+    {
+      "id": "N4",
+      "kind": "code",
+      "name": "cardWorkspaceGitEvidence",
+      "place": "P2",
+      "component": "server/runtime/card-recorded-commit.ts",
+      "control": "call",
+      "returnsTo": [
+        "N2"
+      ],
+      "notes": "Supplies the workspace path and the commit the card recorded, so a discarded worktree reads its recorded commit instead of answering unreadable."
+    },
+    {
+      "id": "S1",
+      "kind": "store",
+      "name": "sectionExpanded",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "write",
+      "returnsTo": [
+        "U1"
+      ],
+      "notes": "Open/closed state, local to the section. Reopening triggers the uncached re-read."
+    },
+    {
+      "id": "S2",
+      "kind": "store",
+      "name": "settledDecisionsRead",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "write",
+      "returnsTo": [
+        "U1",
+        "U2",
+        "U3",
+        "U5",
+        "U6",
+        "U7",
+        "U8"
+      ],
+      "notes": "The four-member read: unreadable, empty, refused, populated, with the commit it was read at. Lives where it is read, so every display is fed from one place."
+    },
+    {
+      "id": "S3",
+      "kind": "store",
+      "name": "expandedRowSources",
+      "place": "P1",
+      "component": "components/detail/settled-decisions-section.tsx",
+      "control": "write",
+      "returnsTo": [
+        "U5"
+      ],
+      "notes": "Which rows have their source open; one level only."
+    }
+  ]
+}

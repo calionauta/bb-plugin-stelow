@@ -1,3 +1,4 @@
+import { SettledDecisionsSection } from "./settled-decisions-section";
 import { isWorkerPresetStale } from "../../lib/preset-staleness.mjs";
 import { CardConversation } from "../conversation/card-conversation";
 import { startsOpen } from "../disclosure";
@@ -98,6 +99,7 @@ function BuildCardContent({ cardId, inboxEventId, view }: BuildContentProps) {
         onMapToggle={view.setMapOpen}
       />
       <BuildArtifacts view={view} />
+      <SettledDecisionsSection cardId={cardId} />
       {card.status === "completed" ? null : <BuildReviewTools cardId={cardId} view={view} />}
       <CardConversation
         comments={detail?.comments ?? []}
