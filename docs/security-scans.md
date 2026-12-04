@@ -15,8 +15,11 @@ never two:
 bb stelow scan --report <path> [--format auto|sarif|neutral] [--fail-on high] [--require-scanners semgrep,trivy]
 ```
 
-The verdict records against the exact Git root + HEAD (`scan_runs`), the
-same shape as `verification_runs`. `done` refuses without a recorded clean
+The verdict records against the exact checkout + HEAD (`scan_runs`), the
+same shape as `verification_runs`. One direction only: a receipt recorded at
+the project checkout is recognised against a card's linked worktree at the
+same HEAD, while the mirror still refuses — the receipt stores a path and a
+HEAD, not a repository. `done` refuses without a recorded clean
 scan at this HEAD. `verify --tests` warns the scan state early (warn-only,
 never blocks) so it never ambushes at `done`.
 

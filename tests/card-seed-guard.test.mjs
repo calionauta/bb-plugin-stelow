@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cardWorkerSeedRefusal, withRuntimeIgnoreEntry, RUNTIME_IGNORE_ENTRY } from "../lib/card-seed-guard.mjs";
 import { NEVER_SEED } from "../server/runtime/plugin-protocols.ts";
+import { ensureProjectArtifacts } from "../server/runtime/workflow-state.ts";
 import { seedWorkflow } from "../server/runtime/workflow-seeding.ts";
 import { callsNamed, cliHarness } from "./helpers/cli-harness.mjs";
 
@@ -78,4 +79,26 @@ assert.equal(withRuntimeIgnoreEntry("node_modules/"), "node_modules/\n# Stelow r
 assert.equal(withRuntimeIgnoreEntry("node_modules"), "node_modules\n# Stelow runtime state (live per-card runs — commit docs/runs/<card>/ instead)\n.stelow/\n", "missing trailing newline handled");
 assert.equal(withRuntimeIgnoreEntry("# stelow stuff\n"), "# stelow stuff\n# Stelow runtime state (live per-card runs — commit docs/runs/<card>/ instead)\n.stelow/\n", "a mere substring never counts as covered");
 
-console.log("card seed guard test ok: refusal copy, card-worker seed refusal, pre-seeded prompts");
+// A workspace whose state files are gone must name the action that restores
+// them. The sentence used to end at "Reseed the workflow." — no command, no
+// verb — and the action log shows the same sentence returned by `next`,
+// `doctor` and `audit-trail` across four threads. Driven through the real
+// `ensureProjectArtifacts`, so the exit is pinned on what a caller returns.
+const unseededRoot = mkdtempSync(join(tmpdir(), "stelow-unseeded-"));
+try {
+  const noState = await ensureProjectArtifacts(bb, unseededRoot);
+  assert.equal(typeof noState, "string", "a workspace with no state cannot be advanced");
+  assert.match(noState, /^state\.md /, "the refusal names the file that is missing");
+  assert.match(noState, /bb stelow seed --project/, "and the command that re-seeds it");
+  assert.match(noState, /report it and stop/, "and the only exit a card worker has, since it cannot seed");
+
+  writeFileSync(join(unseededRoot, "state.md"), "current_stage: execution\n");
+  const readingBb = { sdk: { files: { read: async () => ({ content: "current_stage: execution\n" }) } } };
+  const noTracking = await ensureProjectArtifacts(readingBb, unseededRoot);
+  assert.match(noTracking, /^stelow\.json /, "the tracking file gets its own refusal");
+  assert.match(noTracking, /bb stelow seed --project/, "which names the same door");
+} finally {
+  rmSync(unseededRoot, { recursive: true, force: true });
+}
+
+console.log("card seed guard test ok: refusal copy, card-worker seed refusal, unseeded-state door, pre-seeded prompts");

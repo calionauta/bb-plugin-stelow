@@ -78,13 +78,28 @@ still matters is that the two surfaces it names still render a question under a
 label that says the person answered it. `factLine` in
 `components/detail/catch-up-section.tsx` emits `you answered: <question text>`,
 and `lib/card-catch-up.mjs` builds that fact from the inbox row's `summary` for
-any resolved `question` kind. The root cause is the third defect and it is also
+any resolved `question` kind.
+
+> **Repaired after this record was written** ("fix: repair the root causes the
+> Done review exposed"): the render half above is gone. `factLine` was removed
+> from the component and the rule now lives in `catchUpFactLine` in
+> `lib/card-catch-up.mjs`; the kind follows the row's `resolved_reason` instead
+> of labelling every closed question `you answered`, and the fact's text is the
+> recorded question rather than the inbox `summary`, which carries the same
+> waiting notice for every question row. The third defect below — no queryable
+> home for the answer payload, no `question_answers` table, `answeredQuestions`
+> absent from `server/card-detail-rpc-contract.ts` — is **not** repaired and
+> stays a to-do. Commands this record prints still run; the function two of them
+> name does not exist any more.
+
+The root cause is the third defect and it is also
 unrepaired: the answer payload has no queryable home — a boolean in
 `expired_questions` plus prose in `comments` — so `answeredQuestions` is absent
 from `server/card-detail-rpc-contract.ts` and no `question_answers` table
 exists. A report that answers "how is this done today" correctly will still read
 as stale the moment someone tries to use it as a to-do list: it was audited
-against master at `56648bdc`, and none of the three has been repaired since. The
+against master at `56648bdc`, and of the three only the render half has been
+repaired since (the note above). The
 findings below are reproducible from master directly; what is missing from git is
 the write-up that frames them, not the ability to check them.
 

@@ -53,6 +53,10 @@ None pending — all operator guides migrated (see above).
   Done card, and before trusting a card's own handoff note.
 - `release-incidents.md` — war stories behind the `AGENTS.md` release rules
   (evidence, never rules).
+- `stelow-upstream-ports.md` — findings whose real fix belongs in
+  `calionauta/stelow` (a transition rule, a stage policy, a skill step), with
+  the file and the rule each one changes; the plugin-side findings of the same
+  repair carry a test here instead.
 - `release-runbook.md` — release procedures (cadence, squash typing,
   recovery, verification, frozen 0.3 line); the discipline stays in
   `AGENTS.md`.

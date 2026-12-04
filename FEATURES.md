@@ -849,7 +849,18 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   change is worse than no briefing, since the reader cannot tell it from the real
   ones. Every failure path (spawn, timeout, empty output, no preset) degrades to
   the facts, and `STELOW_COMMS=0` removes the prose and never the facts. It
-  writes nothing and advances nothing. Artifacts are deliberately NOT a fact
+  writes nothing and advances nothing. A question row becomes an ANSWER only
+  when it was closed as answered: `superseded`, `completed` and `archived` are
+  the card closing, not a person deciding, and the card no longer prints "you
+  answered" over a decision nobody made. The fact's text is the recorded
+  question, never the inbox row's `summary` — that column holds the waiting
+  notice ("The agent is waiting for your answer to continue."), so quoting it
+  produced a line the data never supported. A fact with no recorded text names
+  itself ("asked", "failed") instead of dangling a colon over nothing, which is
+  what a row resolved before it carried a question looked like — in the catch-up
+  line and in the briefing prompt, which is handed the same fact list and used
+  to spell the colon a second time.
+  Artifacts are deliberately NOT a fact
   kind: the manifest carries a path and a stage and no registration time, so
   "this is new since you looked" cannot be derived from it and is not guessed.
   The section is named a summary of what the card recorded, never a channel —
@@ -3472,12 +3483,21 @@ one input, one artifact.*
   **clean** (exit 0), **failed** (exit 1, findings at `--fail-on`,
   default high), or **did-not-run** (exit 2 — report missing,
   unreadable, unknown format, or `--require-scanners` coverage
-  incomplete). The verdict records against the exact Git root + HEAD
+  incomplete). The verdict records against the exact checkout + HEAD
   (`scan_runs`, same shape as `verification_runs`); `done` refuses
   without a recorded clean scan at this HEAD, with a different next
   action per state (run the missing scanners vs fix the findings vs
   re-scan after the audit). `verify --tests` warns the scan state
-  early so it never ambushes at `done`. Operator guide:
+  early so it never ambushes at `done`. "Checkout" means one repository,
+  not one directory: a receipt recorded at the project checkout and checked
+  against a card's linked worktree of it at the same HEAD is the same
+  checkout, so a worktree card's own host-run receipt counts
+  (`sameGitEvidence`, `lib/audit-verification.mjs`). The rule reads the
+  repository only on the fresh side — the receipt stores a path, not a
+  repository — so the mirror image (a worktree receipt checked against the
+  main checkout) still refuses, and a re-run of `verify --tests` in the
+  card's workspace clears it. A receipt from another HEAD always refuses.
+  Operator guide:
   [docs/security-scans.md](./docs/security-scans.md).
 - **Shared machinery.** Board column components, list view, status
   pill, hero, questions, presets, retry/restart/reseed, worker

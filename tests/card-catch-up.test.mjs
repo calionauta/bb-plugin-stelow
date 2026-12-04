@@ -3,9 +3,13 @@ import test from "node:test";
 import {
   CATCH_UP_KINDS,
   catchUpAnchor,
+  catchUpFactLine,
   catchUpFacts,
   catchUpSummary,
 } from "../lib/card-catch-up.mjs";
+
+/** The inbox row's own summary for a waiting question — a notification, never the question. */
+const WAITING = "The agent is waiting for your answer to continue.";
 
 /**
  * Catch up answers one question — "what changed on this card since I last
@@ -59,13 +63,67 @@ test("the list is a delta: everything at or before the anchor is dropped", () =>
   assert.equal(facts[0].open, true, "an unanswered question is still open");
 });
 
-test("a resolved question reads as an answer, not as a question", () => {
+test("a question a person answered reads as an answer, not as a question", () => {
   const [fact] = catchUpFacts({
     since: 0,
-    inboxEvents: [{ kind: "question", occurred_at: 50, summary: "which one?", resolved_at: 80 }],
+    inboxEvents: [
+      {
+        kind: "question",
+        occurred_at: 50,
+        summary: WAITING,
+        question_summary: "which one?",
+        resolved_at: 80,
+        resolved_reason: "answered",
+      },
+    ],
   });
   assert.equal(fact.kind, "answer", "the same row is a different fact once it is answered");
   assert.equal(fact.open, false, "and it is no longer waiting on anyone");
+  assert.equal(fact.text, "which one?", "the fact carries the question that was answered");
+});
+
+// The card's own words are "you answered: …", so a row that closed for any
+// other reason would claim a decision the person never made. `superseded` alone
+// was 35 of the 95 resolved question rows in the live database, and the review
+// of the Done column named this line as still live on master.
+test("a question that closed unanswered is not reported as an answer", () => {
+  for (const resolved_reason of ["superseded", "archived", "completed", null]) {
+    const [fact] = catchUpFacts({
+      since: 0,
+      inboxEvents: [
+        {
+          kind: "question",
+          occurred_at: 50,
+          summary: WAITING,
+          question_summary: "deploy tonight?",
+          resolved_at: 80,
+          resolved_reason,
+        },
+      ],
+    });
+    assert.equal(fact.kind, "question", `closed by ${resolved_reason} is not an answer`);
+    assert.equal(fact.open, false, "closed all the same — it is not waiting on anyone");
+  }
+});
+
+// A waiting question's `summary` is the notification, not the question: all 95
+// question rows in the live database carry "The agent is waiting for your answer
+// to continue." there, so the line read "you answered: The agent is waiting for
+// your answer to continue." A fact the data does not hold is worse than a short
+// one.
+test("the fact text is the question, never the inbox wait notice", () => {
+  const [open] = catchUpFacts({
+    since: 0,
+    inboxEvents: [{ kind: "question", occurred_at: 50, summary: WAITING, resolved_at: null }],
+  });
+  assert.equal(open.text, "", "no recorded question means no text, not the wait notice");
+  const [plain] = catchUpFacts({
+    since: 0,
+    inboxEvents: [
+      { kind: "question", occurred_at: 50, summary: WAITING, question_summary: "  ship it?  ", resolved_at: null },
+    ],
+  });
+  assert.equal(plain.text, "ship it?", "the recorded question, trimmed");
 });
 
 test("stalls, failures and completions keep their own kinds and open state", () => {
@@ -137,4 +195,38 @@ test("the module is deterministic: same rows, same list, and no model in it", as
   assert.doesNotMatch(source, /^import /m, "the module imports nothing — its facts are all arguments");
 });
 
-console.log("card catch-up test ok: read anchor, delta, kind mapping, honest empty, determinism");
+test("a fact with no recorded text names itself and stops", () => {
+  // Why this is a test and not a preference: a question whose `question_summary`
+  // was never written has no text, and `asked: ` with nothing after the colon
+  // tells the reader words were stored and are being withheld. The kinds that
+  // take a suffix are all covered, because each is a separate branch.
+  for (const kind of ["question", "answer", "blocked", "error"]) {
+    const line = catchUpFactLine({ kind, at: 1, text: "" });
+    assert.doesNotMatch(line, /:$/, `${kind} with no text must not end in a colon`);
+    assert.match(line, /^[a-z ]+$/, `${kind} with no text is the bare label: ${line}`);
+  }
+  assert.equal(catchUpFactLine({ kind: "question", at: 1, text: null }), "asked");
+  assert.equal(catchUpFactLine({ kind: "error", at: 1, text: null }), "failed");
+});
+
+test("a fact with recorded text still names it after the colon", () => {
+  assert.equal(catchUpFactLine({ kind: "question", at: 1, text: "Deploy now?" }), "asked: Deploy now?");
+  assert.equal(catchUpFactLine({ kind: "answer", at: 1, text: "Deploy now?" }), "you answered: Deploy now?");
+  assert.equal(catchUpFactLine({ kind: "stage", at: 1, stage: "build" }), "moved to build");
+  assert.equal(catchUpFactLine({ kind: "completed", at: 1 }), "finished and awaiting your read");
+  assert.equal(catchUpFactLine(null), "");
+});
+
+test("the section renders the module's line and keeps no copy of its own", async () => {
+  // Two copies of the fact wording is the bug this guards: the component had its
+  // own `factLine` and lib had the facts, so the "names itself and stops" rule
+  // held in neither place anyone could test.
+  const source = await import("node:fs").then((fs) => fs.readFileSync(
+    new URL("../components/detail/catch-up-section.tsx", import.meta.url),
+    "utf8",
+  ));
+  assert.match(source, /catchUpFactLine\(fact\)/, "the section renders the module's line");
+  assert.doesNotMatch(source, /function factLine/, "and defines no second copy of it");
+});
+
+console.log("card catch-up test ok: read anchor, delta, kind mapping, honest empty, fact lines, determinism");

@@ -17,6 +17,16 @@ census on every run. A number restated here is evidence of what the branch did,
 never a substitute for that output — and a test pins this file against quoting
 the gate or claiming a present-tense count.
 
+The same freeze covers the `bb stelow` command outputs quoted further down: each
+is what the command answered when its phase measured it, at `56648bdc` or
+`625f31b`, and re-running one now can print something else without this record
+being wrong. One already has: the `state.md`/`stelow.json` refusal these
+sections quote as `… Reseed the workflow.` now names
+`bb stelow seed --project … --name … --intent …` and the exit a card worker has
+instead (`server/runtime/workflow-state.ts`, via
+`lib/card-seed-guard.mjs#unseededWorkflowRefusal`), so `bb stelow doctor` and
+`bb stelow advance --dry-run` no longer answer the sentence shown below.
+
 The adversarial review of this phase re-measured every symbol and line range in
 the tables and corrected four of them, listed under *Review corrections*. Three
 later adversarial reviews — of the phase that closed R4's last clause, of its
@@ -1166,8 +1176,9 @@ refused by name.
 The advance refusal is the schema's own exit 1 for a bad state, carrying the
 helper's stderr, which is the `result.stderr || "advance failed"`
 refusal in `server/execution-advance-cli.ts:92` behaving as the split left it. All
-four reproduce the *Functions* phase's record exactly, except the card's scope
-count, which is a live figure.
+four are frozen at the base this record was measured against, the card's scope
+count aside — that one is a live figure, and the refusal line is the one output
+the seed sentence has since changed (see the note at the top of this file).
 
 **A seeded workflow root was created for a full gated advance, and the advance
 is still unreachable from the shell.** `bb stelow seed --project
