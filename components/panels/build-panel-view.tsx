@@ -198,9 +198,14 @@ function BuildBoardKanban({ state, onOpenCard }: {
           `flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain ${boardBottomPadding(state.selectMode)}`,
           // A tablet gets the grid, but not the fixed height: the header above it
           // is stacked until `lg`, so reserving a viewport height here would make
-          // the page scroll and the columns scroll at once. Natural height until
-          // `lg`, then the bounded column scroller the desktop board is.
-          "md:grid md:snap-none lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)] lg:overflow-y-hidden",
+          // the page scroll and the board scroll at once. Natural height until
+          // `lg`, then a bounded board that scrolls — VERTICALLY, and as the only
+          // surface that does. It used to be `overflow-y-hidden` because each
+          // column scrolled its own card list to fit the bound; with the columns at
+          // natural height, hiding the overflow here would clip the last cards of a
+          // long phase. `items-start` keeps a short column its own height instead of
+          // stretching it to a tall neighbour's.
+          "md:grid md:snap-none md:items-start lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)] lg:overflow-y-auto",
         ].join(" ")}
         style={{
           // The mobile tracks are applied as explicit widths on the children instead of a

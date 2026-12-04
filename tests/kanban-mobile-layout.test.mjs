@@ -60,6 +60,11 @@ assert.notEqual(
 // when the class itself was removed.
 const board = codeOf(readFileSync(join(root, "components", "panels", "build-panel-view.tsx"), "utf8"));
 const column = codeOf(readFileSync(join(root, "components", "board", "board-column.tsx"), "utf8"));
+// The fix lands on TWO boards, spelled twice, independently: the Build board above and the
+// generic one the Research and Explore tabs render. A pin that reads one of them leaves the
+// other free to drift back to per-column scrolling, so both are read here and asserted in
+// the loop below. `tests/research-panel-state.test.mjs` reads the same file.
+const trackBoard = codeOf(readFileSync(join(root, "components", "panels", "track-panel-view.tsx"), "utf8"));
 
 assert.match(board, /snap-x snap-mandatory/, "the board is a snap container on a phone, so a swipe lands on a column");
 assert.match(board, /md:grid md:snap-none/, "and it hands the layout back to the grid at md, so desktop keeps the bounded tracks");
@@ -73,6 +78,37 @@ assert.match(
   /kanbanGridColumns\(\s*BUILD_BOARD_VISIBLE_COLUMNS/,
   "the desktop grid template still matches its rendered columns",
 );
+
+// The board is the ONE surface that scrolls, and this is the half of that rule the
+// columns' own classes cannot state. The columns now take their natural height (see
+// `tests/board-column-alignment.test.mjs`), so a bounded board has to scroll vertically
+// or it clips the last cards of its longest column — it used to say `overflow-y-hidden`
+// because each column scrolled its own list to fit. `items-start` is the other half:
+// without it the grid stretches a short column to a tall neighbour's height, which is
+// the compression this layout stopped doing.
+//
+// Every board that renders `BoardColumn` is checked. The Build board and the generic
+// Research/Explore board spell the same rule separately, so pinning one would let the
+// other regress with a green suite — the exact hole this loop closes.
+const BOARDS = [
+  // The Build board splits its chain across two strings (phone flex, then the grid), so the
+  // alignment is pinned in its own breakpoint chain.
+  { name: "Build", source: board, itemsStart: /md:grid md:snap-none md:items-start/ },
+  // The generic board names every class in one string; anchored on `grid` so an
+  // `items-start` on some inner header cannot satisfy this pin.
+  { name: "Research/Explore", source: trackBoard, itemsStart: /className="grid items-start [^"]*overflow-x-auto/ },
+];
+for (const { name, source, itemsStart } of BOARDS) {
+  assert.match(source, /lg:overflow-y-auto/, `the ${name} board scrolls its own overflow instead of clipping it`);
+  assert.doesNotMatch(
+    source,
+    /lg:overflow-y-hidden/,
+    `the ${name} board hides nothing, now that no column scrolls in its place`,
+  );
+  assert.match(source, itemsStart, `a short ${name} column keeps its own height beside a tall one`);
+}
+assert.match(column, /\bmin-h-40\b/, "a column has a floor, so an empty one stays readable");
+assert.doesNotMatch(column, /\bmd:h-full\b/, "and no ceiling: it grows with its cards");
 
 // Each column takes its own width and is its own snap point. Without the width the flex
 // rail shrinks every column to nothing; without `snap-start` a swipe lands mid-gutter,

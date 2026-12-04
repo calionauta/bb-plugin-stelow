@@ -74,7 +74,15 @@ function ColumnHeader(props: {
   );
 }
 
-/** The scrolling card list, named for assistive tech by the column's own label. */
+/**
+ * The card list, named for assistive tech by the column's own label.
+ *
+ * It is plain flow on purpose: no `flex-1`, no `min-h-0`, no `overflow-y-auto`. A list that
+ * sized itself to the board and scrolled inside the column clipped its last card behind a
+ * scrollbar the reader could not see moving, and because every column shared the row a tall
+ * phase compressed its neighbours' cards. The list now takes its natural height and the
+ * board is the one surface that scrolls.
+ */
 function ColumnCards(props: {
   cards: BoardCardItem[];
   label: string;
@@ -83,7 +91,7 @@ function ColumnCards(props: {
   const { cards, label, renderCard } = props;
   return (
     <div
-      className="space-y-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-y-contain md:pr-1"
+      className="space-y-2"
       role="list"
       aria-label={`${label} cards`}
     >
@@ -110,12 +118,18 @@ export function BoardColumn(props: {
     <section
       className={[
         "flex min-h-40 flex-col rounded-lg border bg-muted/30 p-2 transition",
+        // A floor and no ceiling: `min-h-40` keeps an empty column readable, and nothing
+        // caps the height, so a column grows with its cards instead of scrolling inside
+        // itself — the board scrolls. `md:h-full`/`md:min-h-0` used to force every column
+        // to the same bounded height, which is what compressed the shorter ones' cards.
         // Below `md` the board is a snap-scrolling rail, so each column takes its width
         // from here and snaps its own leading edge — that is what makes a swipe land on a
         // column instead of mid-gutter. `md:w-auto` hands the width back to the grid
         // template above, so the desktop tracks stay the single source for desktop.
-        collapsed ? "w-14 shrink-0 snap-start" : "w-[min(85vw,320px)] shrink-0 snap-start md:w-auto",
-        "md:h-full md:min-h-0",
+        // A collapsed column keeps the full-height RAIL `md:h-full` used to give every
+        // column; without `self-stretch` the archiving default shrinks to a 160px stub.
+        // Only this case stretches — an open column still takes its own height.
+        collapsed ? "w-14 shrink-0 snap-start md:self-stretch" : "w-[min(85vw,320px)] shrink-0 snap-start md:w-auto",
         "border-border",
         collapsed ? "items-center" : "",
       ].join(" ")}
