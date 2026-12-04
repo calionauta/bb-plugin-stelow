@@ -975,7 +975,10 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   collision, which the lock wall cannot report because it only speaks once one
   has happened; it renders nothing under a managed worktree — isolation is why
   there is nothing to say — and a lapsed lease is named as lapsed rather than
-  shown as held.
+  shown as held. An empty claim list is stated once ("No other card holds these
+  files.") and only while it is the whole answer: once the cross-thread half
+  below has been checked, that verdict owns the sentence about an empty
+  checkout, and the claim line does not repeat it in different words.
 - **Other agents in the same checkout.** The claim ledger can only see cards: a
   thread outside Stelow never acquires a claim. That is not a rare corner, because
   a card's spawn environment comes from its preset and the built-in fallback
@@ -1698,10 +1701,12 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   hero in both tracks): preset pill + provider/model + inline note
   (applies to the next worker — Resume keeps the current one); completed
   cards instead show the preset recorded for their completed worker, real
-  "Change preset…" outline button (board presets, Board default, the live
-  provider/model catalog, and Custom; providers with no listed models are
-  not offered as choices, and Apply is enabled by the same effective value
-  the dialog shows), stale-preset warning with restart
+  "Change preset…" outline button (Board default first, then the saved board
+  presets, then Custom — the live provider/model catalog opens under Custom,
+  and a picked model keeps it open, rather than sitting below the presets the
+  reader came for; providers with no listed models are not offered as choices,
+  and Apply is enabled by the same effective value the dialog shows),
+  stale-preset warning with restart
   action, then a divider with recovery/danger actions — restart fresh,
   archive, delete archived cards behind confirms — all real outline
   buttons, archive/delete in destructive tone. Worker history collapses
@@ -2234,7 +2239,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   `setDefaultPreset`). Provider, model, reasoning and permission mode come
   from BB's own pickers (live catalog with search, same as the new-card
   composer) shared with the card override dialog; environment kind stays a
-  preset field. Built-ins protected.
+  preset field. Built-ins protected. One editor serves one purpose at a time:
+  it is absent until New preset or a row's Edit opens it, Edit reuses and
+  retitles that same editor rather than stacking a second one, a successful
+  save collapses it back to the list, and its own Close collapses the editor —
+  only the dialog's Close closes the manager.
   The preset also carries its worktree setting, editable from this dialog as
   an on/off field:
   **Isolated worktree** seeds the card composer's environment picker on a
