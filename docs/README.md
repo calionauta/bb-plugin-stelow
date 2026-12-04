@@ -47,6 +47,11 @@ None pending — all operator guides migrated (see above).
 - `staged-execution-continuity.md`, `restore-dogfood.md` — execution notes.
 - `legacy-compat.md` — every backward-compatibility branch in the boot path,
   tracked for the v1 cleanup.
+- `bucket-cleanout-2026-12.md` — the Bucket column's five stamped UI
+  reports, each one reproduced against master before anything was written: one
+  verdict per card (`fixed here` / `already fixed` / `still broken, not fixed`
+  / `not reproducible`), the code that covers it, and the check behind the
+  verdict. Read it before implementing a report from its own text.
 - `done-cleanout-2026-12.md` — the Done column's review record: one row per
   card, its verdict (`merged` / `reported` / `superseded` / `unproven`), the
   command that proves it, and what it delivered. Read it before archiving a
