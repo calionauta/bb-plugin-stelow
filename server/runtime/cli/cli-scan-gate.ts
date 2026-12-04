@@ -75,17 +75,24 @@ export async function scanWarning(deps: CliDeps, card: WorkerCard): Promise<stri
   }
   let gitRoot: string | null = null;
   let headSha: string | null = null;
+  let commonDir: string | null = null;
   try {
     const checkout = await deps.cardCheckout(card);
     const evidence = checkout ? await deps.gitEvidence(checkout.path) : null;
     gitRoot = evidence?.gitRoot ?? null;
     headSha = evidence?.headSha ?? null;
+    // Sampled with the rest of the identity, not left null: this branch widened
+    // `scanReadiness` to recognise a checkout receipt against a linked worktree
+    // by its common dir, and `done` passes the full evidence. A warning built
+    // from a partial sample would keep saying "done will refuse" for the case
+    // done now accepts.
+    commonDir = evidence?.commonDir ?? null;
   } catch {
     /* staleness stays unknown without HEAD; presence still warns */
   }
   const check = scanReadiness(
     row ? { exit_code: row.exit_code ?? 2, git_root: row.git_root ?? "", head_sha: row.head_sha ?? "" } : undefined,
-    { gitRoot, headSha },
+    { gitRoot, headSha, commonDir },
   );
   if (check.ready) return "";
   return `\nWARNING: security scan open (done will refuse):\nSCAN ${(check.code ?? "ScanMissing").toUpperCase()} ${check.error ?? ""}`;

@@ -202,3 +202,66 @@ test("verify warns that a missing scan will block done but still passes the test
     "the missing scan warns with its exit before done refuses",
   );
 });
+
+// A card working in a linked worktree is one repository with its project
+// checkout, and this branch widened `sameGitEvidence` so `done` accepts a
+// receipt recorded at that checkout. The scan warning had to widen with it: it
+// sampled `{ gitRoot, headSha }` only, so it kept reading the same receipt as
+// SCANSTALE and printed "done will refuse" for a `done` that then exits 0 —
+// a shipped line asserting a refusal that will not happen, on exactly the card
+// shape the widening is about.
+const WORKTREE = "/worktrees/thr_x-1/plugin";
+const WORKTREE_EVIDENCE = {
+  isGit: true,
+  gitRoot: WORKTREE,
+  commonDir: "/w/.git",
+  branch: "bb/card",
+  headSha: "a".repeat(40),
+};
+
+/** A build card whose workspace is a linked worktree and whose receipts were
+ * recorded at the project checkout `/w` — one repository, one HEAD. */
+function worktreeScanHarness(scanOverrides = {}) {
+  const base = auditableBuildDone();
+  // The audit receipt has to name the checkout the worker changed: the worktree.
+  const files = Object.fromEntries(
+    Object.entries(base.files).map(([path, body]) => [path, body.split("/w").join(WORKTREE)]),
+  );
+  return cliHarness({
+    ...base,
+    files,
+    checkoutPath: WORKTREE,
+    gitEvidence: WORKTREE_EVIDENCE,
+    testCommand: { command: "npm", args: ["test"], display: "npm test" },
+    hostTests: { exitCode: 0, output: "3 passing" },
+    rows: {
+      verification_runs: { ...base.rows.verification_runs, git_root: "/w" },
+      scan_runs: { ...base.rows.scan_runs, git_root: "/w", ...scanOverrides },
+    },
+  });
+}
+
+test("verify's scan warning clears the checkout receipt done accepts", async () => {
+  const harness = worktreeScanHarness();
+  const verified = await harness.invoke(["verify", "--tests"]);
+  assert.equal(verified.exitCode, 0, verified.stderr);
+  assert.doesNotMatch(
+    `${verified.stdout}${verified.stderr}`,
+    /SCANSTALE|done will refuse/,
+    "the checkout receipt is this worktree's own, so the warning must not claim done will refuse",
+  );
+  const done = await harness.invoke(["done"]);
+  assert.equal(done.exitCode, 0, done.stderr);
+  assert.doesNotMatch(`${done.stdout}${done.stderr}`, /different checkout or HEAD/);
+});
+
+test("verify's scan warning still refuses a worktree receipt at another HEAD", async () => {
+  const moved = worktreeScanHarness({ head_sha: "b".repeat(40) });
+  const stale = await moved.invoke(["verify", "--tests"]);
+  assert.match(
+    `${stale.stdout}${stale.stderr}`,
+    /SCANSTALE/,
+    "a receipt at another HEAD still warns — the warning is narrowed, not silenced",
+  );
+  assert.equal((await moved.invoke(["done"])).exitCode, 1, "and done still refuses it");
+});

@@ -3,6 +3,7 @@ import { useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "../../server";
 import { Button } from "@/components/ui/button";
 import { DisclosureSection } from "../disclosure";
+import { catchUpFactLine } from "../../lib/card-catch-up.mjs";
 
 /**
  * Catch up: what changed on this card since the reader last looked.
@@ -119,7 +120,7 @@ function CatchUpBody({ result }: { result: CatchUpPayload }) {
               className="flex items-baseline gap-2 text-xs text-muted-foreground"
             >
               <span className="shrink-0 tabular-nums">{formatWhen(fact.at)}</span>
-              <span className="min-w-0 text-foreground">{factLine(fact)}</span>
+              <span className="min-w-0 text-foreground">{catchUpFactLine(fact)}</span>
               {fact.open ? (
                 <span className="shrink-0 font-medium text-amber-700 dark:text-amber-300">
                   waiting on you
@@ -131,17 +132,6 @@ function CatchUpBody({ result }: { result: CatchUpPayload }) {
       )}
     </div>
   );
-}
-
-/** One fact, in the words the card already uses for it. */
-function factLine(fact: CatchUpPayload["facts"][number]): string {
-  if (fact.kind === "stage") return `moved to ${fact.stage}`;
-  if (fact.kind === "question") return `asked: ${fact.text ?? ""}`;
-  if (fact.kind === "answer") return `you answered: ${fact.text ?? ""}`;
-  if (fact.kind === "blocked") return `stalled: ${fact.text ?? ""}`;
-  if (fact.kind === "error") return `failed: ${fact.text ?? ""}`;
-  if (fact.kind === "completed") return `finished and awaiting your read`;
-  return fact.text ?? fact.kind;
 }
 
 function formatWhen(at: number): string {
