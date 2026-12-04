@@ -15,6 +15,8 @@ export type PresetFormState = {
   setMessage: (message: string | null) => void;
   startNew: () => void;
   startEdit: (preset: PresetManagerPreset) => void;
+  /** Close the editor and forget what it was editing. */
+  closeForm: () => void;
 };
 
 /**
@@ -49,6 +51,15 @@ export function usePresetFormState(presets: PresetManagerPreset[], open: boolean
       setForm(formFromPreset(preset));
       setFormOpen(true);
       setMessage(null);
+    },
+    // Closing the editor is closing the EDITOR. It used to mean "close the
+    // Manage agent presets dialog", which took the list, the routing sections
+    // and the reader's place in them away because they dismissed one form.
+    // Nothing else keys on `form.id`, so clearing it is what makes a closed
+    // editor gone rather than a closed editor still titled "Edit Default".
+    closeForm: () => {
+      setForm(EMPTY_PRESET_FORM);
+      setFormOpen(false);
     },
   };
 }

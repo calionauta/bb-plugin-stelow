@@ -122,7 +122,14 @@ function CustomPresetOption({
           className="accent-primary mt-1"
         />
         <span className="min-w-0 flex-1" onClick={(event) => event.stopPropagation()}>
-          <PresetExecutionPicker value={value} onChange={onChange} />
+          {/* The picker is Custom's contents, so it appears once Custom is the
+              choice. Unselected, it rendered "Pick or create a preset to
+              configure its provider and model" above the reader's own saved
+              presets — a form with nothing to fill in, standing where the
+              presets they were looking for should have been. */}
+          {selected
+            ? <PresetExecutionPicker value={value} onChange={onChange} />
+            : <span className="text-muted-foreground">Choose a provider and model for this card</span>}
         </span>
       </label>
     </div>
@@ -215,6 +222,39 @@ function PresetOptionList({
   );
 }
 
+/**
+ * The reader's own presets, in the order they should read: the board default
+ * first because it is what applies to every card, then the saved ones.
+ */
+function SavedPresetOptions({ presets, defaultPreset, selected, onSelect }: {
+  presets: PresetSummary[];
+  defaultPreset: PresetSummary | null;
+  selected: string | null;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <>
+      <PresetOptionRow
+        selected={selected}
+        value="default"
+        title={<>Board default{defaultPreset ? ` · ${defaultPreset.name}` : ""}</>}
+        subtitle={defaultPreset ? `${defaultPreset.providerId}/${defaultPreset.modelId}` : undefined}
+        onSelect={onSelect}
+      />
+      {presets.map((preset) => (
+        <PresetOptionRow
+          key={preset.id}
+          selected={selected}
+          value={`preset:${preset.id}`}
+          title={preset.name}
+          subtitle={`${preset.providerId}/${preset.modelId}`}
+          onSelect={onSelect}
+        />
+      ))}
+    </>
+  );
+}
+
 export function PresetAssignOptions({
   open,
   presets,
@@ -227,41 +267,102 @@ export function PresetAssignOptions({
   const defaultPreset = presets.find((preset) => preset.isDefault) ?? null;
   const customPresets = presets.filter((preset) => !preset.isDefault);
   const providerGroups = presetProviderGroups(catalog);
-  const optionCount = customPresets.length + catalog.models.length + 2;
+  // The provider catalog is Custom's contents, not a third section beside the
+  // presets: rendering it always buried the reader's own presets under a
+  // hundred model rows on a dialog that scrolls at 16rem, which is how "I did
+  // not see the presets I registered" was reported. Presets lead; the catalog
+  // appears when Custom is the choice that needs it.
+  //
+  // Open and checked are different roles — see `showsProviderCatalog`. Passing
+  // the catalog's boolean to the Custom row too marked two radios checked and
+  // mounted Custom's picker holding the board default's values, so touching it
+  // replaced the model the reader had just picked.
+  const catalogOpen = showsProviderCatalog(selected);
+  const customChoice = selected === "custom";
+  const optionCount = customPresets.length + 2 + (catalogOpen ? catalog.models.length : 0);
   return (
     <>
       <p className="text-[11px] text-muted-foreground">
         {optionCount} options · {providerGroups.length} providers — scroll for more below.
       </p>
       <PresetOptionList open={open} presets={presets} catalog={catalog}>
-        <CustomPresetOption
-          selected={selected === "custom"}
-          value={customValue}
-          onChange={onCustomChange}
-          onSelect={() => onSelect("custom")}
-        />
-        <PresetOptionRow
+        <AssignOptionRows
+          presets={presets}
+          customPresets={customPresets}
+          defaultPreset={defaultPreset}
+          providerGroups={providerGroups}
+          catalog={catalog}
+          custom={customChoice}
+          catalogOpen={catalogOpen}
           selected={selected}
-          value="default"
-          title={<>Board default{defaultPreset ? ` · ${defaultPreset.name}` : ""}</>}
-          subtitle={defaultPreset ? `${defaultPreset.providerId}/${defaultPreset.modelId}` : undefined}
+          customValue={customValue}
+          onCustomChange={onCustomChange}
           onSelect={onSelect}
         />
-        {customPresets.map((preset) => (
-          <PresetOptionRow
-            key={preset.id}
-            selected={selected}
-            value={`preset:${preset.id}`}
-            title={preset.name}
-            subtitle={`${preset.providerId}/${preset.modelId}`}
-            onSelect={onSelect}
-          />
-        ))}
-        <ProviderPresetOptions groups={providerGroups} selected={selected} onSelect={onSelect} />
-        {presets.length === 0 && catalog.providers.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No presets or providers available.</p>
-        ) : null}
       </PresetOptionList>
+    </>
+  );
+}
+
+/**
+ * Whether the provider catalog is on screen.
+ *
+ * Custom's contents belong to Custom, but "Custom" is not one value: a model row
+ * selects `model:<provider>/<model>`, so gating on the literal word unmounted
+ * the catalog on the click that chose a model from it — the picked row vanished,
+ * Custom fell back to its "choose a provider and model" sentence, and Apply
+ * stayed enabled over a selection no longer visible. A model selection IS the
+ * catalog being open: it is Custom with a value chosen.
+ */
+function showsProviderCatalog(selected: string | null): boolean {
+  return selected === "custom" || (selected?.startsWith("model:") ?? false);
+}
+
+function AssignOptionRows({
+  presets,
+  customPresets,
+  defaultPreset,
+  providerGroups,
+  catalog,
+  custom,
+  catalogOpen,
+  selected,
+  customValue,
+  onCustomChange,
+  onSelect,
+}: {
+  presets: PresetSummary[];
+  customPresets: PresetSummary[];
+  defaultPreset: PresetSummary | null;
+  providerGroups: ProviderModelGroup[];
+  catalog: ProviderCatalog;
+  custom: boolean;
+  catalogOpen: boolean;
+  selected: string | null;
+  customValue: PresetExecutionValue;
+  onCustomChange: (value: PresetExecutionValue) => void;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <>
+      <SavedPresetOptions
+        presets={customPresets}
+        defaultPreset={defaultPreset}
+        selected={selected}
+        onSelect={onSelect}
+      />
+      <CustomPresetOption
+        selected={custom}
+        value={customValue}
+        onChange={onCustomChange}
+        onSelect={() => onSelect("custom")}
+      />
+      {catalogOpen ? (
+        <ProviderPresetOptions groups={providerGroups} selected={selected} onSelect={onSelect} />
+      ) : null}
+      {presets.length === 0 && catalog.providers.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No presets or providers available.</p>
+      ) : null}
     </>
   );
 }

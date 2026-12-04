@@ -7,9 +7,10 @@ import {
   ENVIRONMENT_KINDS,
   isKnownEnvironmentKind,
 } from "./preset-environment-kind.mjs";
-import type {
-  PresetManagerForm,
-  PresetManagerPreset,
+import {
+  EMPTY_PRESET_FORM,
+  type PresetManagerForm,
+  type PresetManagerPreset,
 } from "./preset-manager-types";
 
 type ManagerRpc = ReturnType<typeof useRpc<typeof rpcContract>>;
@@ -23,9 +24,10 @@ export type PresetManagerCrud = PresetFormState & {
   requestDelete: (preset: PresetManagerPreset) => void;
   cancelDelete: () => void;
   confirmDelete: () => void;
-  save: () => Promise<void>;
+  save: (options?: { collapseOnSuccess?: boolean }) => Promise<void>;
   remove: (preset: PresetManagerPreset) => Promise<void>;
   setDefault: (preset: PresetManagerPreset) => Promise<void>;
+  closeForm: () => void;
 };
 
 /**
@@ -63,7 +65,11 @@ export function usePresetManagerCrud({
       setPendingDelete(null);
       if (target) void remove(target);
     },
-    save: () => savePreset(rpc, { state: form, setBusy, setMessage: form.setMessage, onChanged }),
+    save: (options?: { collapseOnSuccess?: boolean }) => savePreset(
+      rpc,
+      { state: form, setBusy, setMessage: form.setMessage, onChanged },
+      options,
+    ),
     remove,
     setDefault: (preset: PresetManagerPreset) => runPresetAction(
       rpc, preset, "setDefaultPreset", setBusy, form.setMessage, onChanged,
@@ -100,6 +106,7 @@ export async function savePreset(
     setMessage: (message: string | null) => void;
     onChanged: () => Promise<void>;
   },
+  { collapseOnSuccess = false }: { collapseOnSuccess?: boolean } = {},
 ): Promise<void> {
   const refusal = saveRefusal(state.form);
   if (refusal) {
@@ -109,31 +116,51 @@ export async function savePreset(
   setBusy(true);
   setMessage(null);
   try {
-    const result = await rpc.call("upsertPreset", {
-      id: state.form.id,
-      name: state.form.name.trim(),
-      providerId: state.form.providerId,
-      modelId: state.form.modelId,
-      reasoningLevel: asPresetReasoningLevel(state.form.reasoningLevel),
-      permissionMode: state.form.permissionMode,
-      // Narrowed by the refusal above, which is what makes the cast safe here
-      // and not a way around it: the enum belongs to the RPC contract, while
-      // the dialog carries a wider string so it can name an unrecognised value
-      // instead of hiding it.
-      environmentKind: state.form.environmentKind as (typeof ENVIRONMENT_KINDS)[number],
-      baseBranch: null,
-      machineId: null,
-      instructions: "",
-    });
+    const result = await rpc.call("upsertPreset", savePayload(state.form));
     // The saved id is what makes the next save an update rather than a copy.
     state.setForm((current) => ({ ...current, id: result.preset.id }));
     setMessage(`Saved ${result.preset.name}.`);
     await onChanged();
+    // A save from the manager's own editor collapses it back to the list: the
+    // reader came to change a value and the change is done, so leaving the form
+    // open took the answer's place with a second copy of the form. The message
+    // stays — it is the receipt — and a refusal above never reaches here, so a
+    // save that failed keeps its form and its reason.
+    //
+    // Collapsing means CLEARING the editing identity, not just `formOpen`: the
+    // form view renders while `form.id` is set, so dropping `formOpen` alone
+    // left a box titled "Edit Default" with a New preset button — the residue
+    // of the second copy, still standing. `closeForm` makes a closed editor
+    // gone for the same reason, and this is the same act.
+    if (collapseOnSuccess) {
+      state.setForm(EMPTY_PRESET_FORM);
+      state.setFormOpen(false);
+    }
   } catch (error) {
     setMessage(error instanceof Error ? error.message : "Save failed.");
   } finally {
     setBusy(false);
   }
+}
+
+/** Everything `upsertPreset` takes, read off the form once. */
+function savePayload(form: PresetManagerForm) {
+  return {
+    id: form.id,
+    name: form.name.trim(),
+    providerId: form.providerId,
+    modelId: form.modelId,
+    reasoningLevel: asPresetReasoningLevel(form.reasoningLevel),
+    permissionMode: form.permissionMode,
+    // Narrowed by the refusal above, which is what makes the cast safe here
+    // and not a way around it: the enum belongs to the RPC contract, while
+    // the dialog carries a wider string so it can name an unrecognised value
+    // instead of hiding it.
+    environmentKind: form.environmentKind as (typeof ENVIRONMENT_KINDS)[number],
+    baseBranch: null,
+    machineId: null,
+    instructions: "",
+  };
 }
 
 /**
