@@ -483,7 +483,23 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   outcomes, entry checkpoints, labels, and stage-to-column projection) is
   derived from one workflow catalog; Research/Explore own their separately
   derived Bucket/Doing/Done lifecycle. Columns collapse (persisted); cards
-  move via drag-drop.
+  move via drag-drop. **A column has a floor and no ceiling** (`min-h-40`,
+  no height class): it grows with its cards, and the board is the one surface
+  that scrolls — each column used to cap itself at the board's height and
+  scroll its own card list, which hid the last cards behind a scrollbar and
+  squeezed a short phase's cards when a neighbour was tall. `items-start` on
+  the grid keeps a short column at its own height instead of stretching it.
+  On a phone the board is a snap rail and the columns behave the same way.
+  That geometry holds on all three boards — Build, Research and Explore; the
+  generic board spells the same rule in its own class string, so both are
+  pinned. **A collapsed column is the exception: it keeps the full-height
+  rail** (`md:self-stretch`) it had when every column was stretched, because
+  Archived is collapsed by default and a 160px stub beside the open columns
+  would read as a broken column rather than a shut one. Only the collapsed
+  case stretches.
+  Pinned by `tests/board-column-alignment.test.mjs` (the column refuses an
+  inner scroller, and a collapsed column still stretches) and
+  `tests/kanban-mobile-layout.test.mjs` (both board grids own the overflow).
 - **A drop that changes nothing changes nothing.** Dragging is the most
   accidental gesture in the UI, and `moveCard` was doing real work to a no-op:
   a card nudged a few pixels and released in its own column was rewritten to
