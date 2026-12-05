@@ -25,6 +25,12 @@ export declare function pausedActivityLabel(card: {
   lastError?: string | null;
 }): { label: string; detail: string } | null;
 
+/** The label a card a PERSON paused shows, or null when its status is not paused. */
+export declare function pausedCardLabel(card: { status: string } | null | undefined): {
+  label: string;
+  detail: string;
+} | null;
+
 /**
  * How long an idle card has been waiting, or null when it is not idle.
  * A compact duration (`2d 4h`), never an absolute date: the tile row it lands

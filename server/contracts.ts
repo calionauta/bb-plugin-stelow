@@ -26,7 +26,7 @@ import { z } from "zod";
  * machine instead, so the duplication cannot drift and the constraint is recorded
  * rather than rediscovered.
  *
- * Split rather than narrowed: narrowing to a card's five would have broken every
+ * Split rather than narrowed: narrowing to a card's own list would have broken every
  * scope, task, workflow and workflow phase, which are trackables and legitimately
  * hold `blocked`, `done`, `skipped`, `escalated` and `failed`.
  */
@@ -34,6 +34,7 @@ export const cardStatusSchema = z.enum([
   "draft",
   "pending",
   "in-progress",
+  "paused",
   "completed",
   "archived",
 ]);

@@ -99,19 +99,54 @@ export async function workerEnvironmentOf(
 }
 
 /**
+ * The environment a card RECORDED working in, when its live thread is gone.
+ *
+ * A pause clears `worker_thread_id` on purpose, so `workerEnvironmentOf` — which
+ * reads the thread — answers null for exactly the card that most needs to keep
+ * its checkout. Resume would then fall back to the preset's ask, and on a
+ * `new-worktree` preset that ask is a NEW managed worktree: the paused tree with
+ * its uncommitted work is stranded, and `recordWorkerWorkspace` rewrites
+ * `workspace_path` so the card cannot reach it either. Up to four sentences
+ * (hero, chip, pause trail, resume trail) then tell the reader it was kept.
+ *
+ * So the recorded path is consulted too. Only a ready environment at that exact
+ * path counts, so a torn-down tree falls through to the caller's choice instead
+ * of pointing a spawn at a directory that is gone.
+ */
+async function recordedEnvironment(
+  deps: Pick<EnvironmentDeps, "bb">,
+  card: WorkerCard,
+): Promise<WorkerEnvironment | null> {
+  const path = typeof card.workspace_path === "string" ? card.workspace_path.trim() : "";
+  if (!path) return null;
+  try {
+    const environments = await deps.bb.sdk.environments.list({ path });
+    const ready = environments.find((entry) => entry.status === "ready" && entry.path === path);
+    return ready ? { id: ready.id, path: ready.path, hostId: ready.hostId } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Keep the thread's existing environment when it still has one.
  *
  * A replacement worker inherits the card's environment rather than the
  * project's default, so restarting a card does not silently move it off the
  * worktree it was working in. A card whose environment is gone falls back to
  * whatever the caller chose.
+ *
+ * The live thread is tried first, then the checkout the card recorded: a paused
+ * card has no thread left to read (see `recordedEnvironment`), and Resume is
+ * exactly the replacement that must land back where the pause happened.
  */
 export async function continuingEnvironment(
   deps: Pick<EnvironmentDeps, "bb">,
   card: WorkerCard,
   fallback: ThreadEnvironment,
 ): Promise<ThreadEnvironment> {
-  const environment = await workerEnvironmentOf(deps, card).catch(() => null);
+  const environment = (await workerEnvironmentOf(deps, card).catch(() => null))
+    ?? (await recordedEnvironment(deps, card));
   return environment?.id ? { type: "reuse", environmentId: environment.id } : fallback;
 }
 

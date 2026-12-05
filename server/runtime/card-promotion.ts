@@ -1,5 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { findAdoptableProject, normalizePromoteName } from "../../lib/promote-card.mjs";
+import { isPausedCard } from "../../lib/worker-action-policy.mjs";
 import { STAGE_TO_BAND } from "../../lib/workflow-vocabulary.mjs";
 import type { PresetRow } from "../presets.js";
 import type { WorkerCard } from "../workers-types.js";
@@ -42,6 +43,12 @@ async function promoteCard(deps: PromotionDeps, cardId: string, name: string) {
     return promotionFailure(await existingProjectRefusal(deps, card));
   }
   if (card.status === "archived") return promotionFailure(deps.errors.cardArchived);
+  // A sixth door out of `paused`, and the same shape as the advance pair: this
+  // respawns unconditionally, so it would open a worker nobody resumed and
+  // leave the row reading `running` with an id that `shouldSyncThread` refuses.
+  // Refused before the workspace work, the project creation and the bind, so a
+  // refusal cannot leave the card half-moved.
+  if (isPausedCard(card)) return promotionFailure(PAUSED_PROMOTE_REFUSAL);
   const workspace = await deps.cardWorkspace(card);
   if (!workspace?.path) return promotionFailure(deps.errors.workspaceUnavailable);
   if (!workspace.hostId) {
@@ -64,6 +71,16 @@ async function promoteCard(deps: PromotionDeps, cardId: string, name: string) {
 function promotionFailure(error: string) {
   return { ok: false, projectId: null, projectName: null, threadId: null, error };
 }
+
+/**
+ * Why a promotion must refuse a paused card, or null.
+ *
+ * Exported so the UI can gate the same door on the same rule instead of
+ * re-spelling it: `promoteCard` respawns unconditionally, so promoting a paused
+ * card is a resume nobody asked for, wearing a different name.
+ */
+export const PAUSED_PROMOTE_REFUSAL =
+  "This card is paused — Resume it to continue from its stage, then turn it into a project.";
 
 async function existingProjectRefusal(deps: PromotionDeps, card: WorkerCard) {
   const projectName = await deps.bb.sdk.projects

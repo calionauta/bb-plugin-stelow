@@ -27,13 +27,16 @@ import { createCardUpdater } from "../server/runtime/card-state.ts";
  * NOT NULL` and four values scattered across whichever code path wrote them.
  *
  * These tests pin the three things that makes it an authority rather than a list:
- * the five values are the right five, every write path refuses anything else,
+ * the set of values is the right set, every write path refuses anything else,
  * and the refusal names what it was. The last one is the difference between a
  * bug caught in one second and one found by reading a stack trace.
  */
 
-test("a card's status is one of five, and every one is writable", () => {
-  assert.deepEqual([...CARD_STATUSES], ["draft", "pending", "in-progress", "completed", "archived"]);
+test("a card's status is one of six, and every one is writable", () => {
+  assert.deepEqual(
+    [...CARD_STATUSES],
+    ["draft", "pending", "in-progress", "paused", "completed", "archived"],
+  );
   for (const status of CARD_STATUSES) {
     assert.ok(isKnownCardStatus(status), `${status} is a card status`);
     assert.equal(cardStatusLabel(status), CARD_STATUS_LABELS[status]);
@@ -122,14 +125,14 @@ test("the lightweight board's stored statuses are all card statuses", () => {
 test("a status from another axis is refused, and the refusal names it", () => {
   // `approved` is a real status in this codebase — it is what an approved scope
   // map carries — and it is exactly the value most likely to be written to a
-  // card by mistake. The refusal has to name the value AND the five options, or
-  // the reader is left guessing which machine it came from.
+  // card by mistake. The refusal has to name the value AND every option, or the
+  // reader is left guessing which machine it came from.
   for (const wrong of ["approved", "running", "needs_input", "verified", "ready", "human-review"]) {
     assert.throws(
       () => assertCardStatus(wrong, "card update for card_1"),
       (error) => {
         assert.match(error.message, new RegExp(JSON.stringify(wrong).replace(/"/g, '\\"')), "names the value");
-        assert.match(error.message, /draft, pending, in-progress, completed, archived/, "names the five that exist");
+        assert.match(error.message, /draft, pending, in-progress, paused, completed, archived/, "names every status that exists");
         assert.match(error.message, /card update for card_1/, "names where it happened");
         return true;
       },

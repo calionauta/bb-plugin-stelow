@@ -11,7 +11,6 @@ import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 // archived first, then open questions, then failure, then lifecycle.
 
 export type HeroKind = "decision" | "error" | "paused" | "held" | "unreadable" | "working" | "calm";
-
 export type HeroCardState = {
   activity: string;
   status: string;
@@ -64,6 +63,18 @@ export function heroFor(card: HeroCardState, detail: HeroDetailState): { kind: H
 function attentionHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } | null {
   const archived = archivedCardDetailPresentation(card, stageLabel);
   if (archived) return archived.hero;
+  // A pause a person chose outranks every derived state: it explains the idle
+  // the other branches would otherwise guess at, and its sentence names the one
+  // action that continues it. Above the question branch on purpose — a paused
+  // card's questions went quiet with its worker, and "answer below and the agent
+  // resumes" is a promise nothing can keep while no worker is listening.
+  if (card.status === "paused") {
+    return {
+      kind: "paused",
+      title: `Paused at ${stageLabel(card.stage)}`,
+      sub: "Nothing is running. The card kept its stage and its checkout; its open questions closed with the paused worker, and Resume re-asks what it needs.",
+    };
+  }
   const live = detail?.pendingQuestions?.length ?? 0;
   const pending = live + (detail?.expiredQuestions?.length ?? 0);
   if (pending === 0) return null;

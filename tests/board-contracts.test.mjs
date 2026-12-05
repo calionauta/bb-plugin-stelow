@@ -233,8 +233,10 @@ assert.match(
 );
 assert.match(
   buildStatusPills,
-  /\{!terminal \? \(started/,
-  "completed and archived cards show no stage pill — every checkpoint already traversed",
+  /\{!terminal \? <StagePill card=\{card\} started=\{started\} statusTone=\{statusTone\} \/> : null\}/,
+  "completed and archived cards show no stage pill — every checkpoint already traversed. The pill "
+  + "itself moved into StagePill so its three cases (paused / not started / at a checkpoint) read "
+  + "as three branches rather than a nested ternary; the terminal gate is what this pins",
 );
 assert.match(
   detailHero,

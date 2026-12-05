@@ -10,6 +10,11 @@ assert.equal(canReclassifyWorkflow({ kind: "build", stage: "planning", status: "
 assert.equal(canReclassifyWorkflow({ kind: "build", stage: "triage", status: "draft" }), false, "triage uses direct editing instead of a restart");
 assert.equal(canReclassifyWorkflow({ kind: "build", stage: "audit", status: "archived" }), false, "archived cards are terminal");
 assert.equal(canReclassifyWorkflow({ kind: "research", stage: "research", status: "in-progress" }), false, "Research has no Build workflow type");
+assert.equal(
+  canReclassifyWorkflow({ kind: "build", stage: "planning", status: "paused" }),
+  false,
+  "a paused card does not reclassify: the reseed rewinds the stage the pause kept, and Resume is its exit",
+);
 
 assert.deepEqual(resolveReseedIntent({ kind: "build", intent: "feature" }, "bugfix"), { intent: "bugfix", reclassified: true }, "reclassification carries the selected Build route into the fresh seed");
 assert.deepEqual(resolveReseedIntent({ kind: "research", intent: "investigate" }), { intent: "investigate", reclassified: false }, "ordinary reseed preserves a lightweight card's own intent");

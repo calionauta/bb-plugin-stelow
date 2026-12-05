@@ -29,6 +29,16 @@ export const lifecycleRpcContract = {
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ archived: z.boolean() }),
   },
+  pauseCard: {
+    experimental_description: "Stop the worker without archiving: keeps stage, checkout; questions re-asked on resume",
+    input: z.object({ cardId: z.string() }).strict(),
+    output: z.object({ paused: z.boolean(), error: z.string().nullable() }),
+  },
+  resumeCard: {
+    experimental_description: "Restart a paused card's worker at the stage it paused in",
+    input: z.object({ cardId: z.string() }).strict(),
+    output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
+  },
   deleteCard: {
     experimental_description: "Hard-delete an archived card, its rows, and its run files",
     input: z.object({ cardId: z.string() }).strict(),

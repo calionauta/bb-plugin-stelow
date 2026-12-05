@@ -22,8 +22,9 @@ export declare function attentionFromQuestions(
 
 /**
  * How many questions still hold the card: the live count plus the recovery rows
- * (`null` when the live read failed, an unknown). A finished card counts zero —
- * its questions closed with it, so a leftover row cannot project a wait.
+ * (`null` when the live read failed, an unknown). A finished OR PAUSED card counts
+ * zero — its questions closed with it (or with the paused worker), so a leftover
+ * row cannot project a wait nothing can end.
  */
 export declare function openQuestionCount(
   card: { status?: string | null } | null | undefined,

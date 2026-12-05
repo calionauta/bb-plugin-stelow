@@ -1,5 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { isClaimTerminal } from "../../lib/card-terminal.mjs";
+import { PAUSED_STATUS } from "../../lib/card-status.mjs";
 import { resolveCardMove } from "../../lib/card-move.mjs";
 import { splitActionState } from "../../lib/split-proposal.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
@@ -77,22 +78,18 @@ async function retryWorker(
   { cardId }: { cardId: string },
 ) {
   const card = deps.getCard(cardId);
-  if (!card?.worker_thread_id)
+  if (!card) return { ok: false, error: "This card has no worker thread." };
+  const refused = retryRefusalFor(deps, card);
+  if (refused) return { ok: false, error: refused };
+  const threadId = card.worker_thread_id;
+  if (!threadId)
     return { ok: false, error: "This card has no worker thread." };
-  if (card.status === "archived")
-    return { ok: false, error: deps.errors.cardArchived };
-  if (card.status === "completed" || card.status === "blocked") {
-    return {
-      ok: false,
-      error: "This card is completed — comment on it to reopen, or restart fresh.",
-    };
-  }
   // The card is held, so its next message is already queued and waiting for the
   // host. Resuming would queue a SECOND copy of a message that is about to be
   // delivered on its own — the button the card used to show in exactly this
   // state. Refuse, and name what releases it: a refusal without an exit is a
   // deadlock with a good error message.
-  const hold = await readHostHold(deps.bb, card.worker_thread_id);
+  const hold = await readHostHold(deps.bb, threadId);
   if (hold) return { ok: false, error: holdSentence(hold) };
   const dispatch = await sendAgentInput(
     deps.bb,
@@ -123,10 +120,48 @@ async function retryWorker(
   return { ok: true, error: null };
 }
 
+/**
+ * Why Retry must refuse this card, or null when the thread can be nudged.
+ *
+ * A paused card is not a stalled one: its worker is gone on purpose, so there is
+ * no thread to nudge and Resume is the only door — Retry would report a missing
+ * thread for a state the reader themselves created, which is why pause is
+ * checked before the thread is.
+ */
+function retryRefusalFor(deps: CardOperationsDeps, card: WorkerCard): string | null {
+  if (card.status === PAUSED_STATUS) {
+    return "This card is paused — Resume it in the card actions menu to continue from its stage.";
+  }
+  if (card.status === "archived") return deps.errors.cardArchived;
+  if (card.status === "completed" || card.status === "blocked") {
+    return "This card is completed — comment on it to reopen, or restart fresh.";
+  }
+  return null;
+}
+
+/**
+ * Why a start or restart must refuse this card, or null.
+ *
+ * A paused card is stopped on purpose, so both spawn doors refuse it and name
+ * Resume. This lives at the handler rather than in the UI because the RPC, the
+ * CLI and the bulk bar all reach `startWorker` — a guard one of them can
+ * bypass is a promise the others break. `workers.fresh` cannot carry it: it
+ * refuses only archived cards, and a pause is reversible.
+ */
+function spawnRefusalFor(deps: CardOperationsDeps, card: WorkerCard | undefined): string | null {
+  if (!card) return deps.errors.cardNotFound;
+  if (card.status === PAUSED_STATUS) {
+    return "This card is paused — Resume it in the card actions menu to continue from its stage.";
+  }
+  return null;
+}
+
 function startWorker(
   deps: CardOperationsDeps,
   { cardId }: { cardId: string },
 ) {
+  const refusal = spawnRefusalFor(deps, deps.getCard(cardId));
+  if (refusal) return Promise.resolve({ ok: false, error: refusal });
   return deps.workers.fresh(cardId, "start");
 }
 
@@ -134,6 +169,8 @@ function restartWorker(
   deps: CardOperationsDeps,
   { cardId }: { cardId: string },
 ) {
+  const refusal = spawnRefusalFor(deps, deps.getCard(cardId));
+  if (refusal) return Promise.resolve({ ok: false, error: refusal });
   return deps.workers.fresh(cardId, "restart");
 }
 
@@ -197,6 +234,14 @@ async function moveCard(
 ) {
   const card = deps.getCard(cardId);
   if (!card) return { ok: false, error: deps.errors.cardNotFound };
+  // A paused card moves only by Resume: a drag to a phase column would write a
+  // live status and spawn a worker, which is exactly the resurrection a gesture
+  // must never perform. Archive is the one exception — putting a stopped card
+  // away is the same act it is on any other started card, and refusing it here
+  // would leave Delete as the only way to clear a paused card.
+  if (card.status === PAUSED_STATUS && status !== "archived") {
+    return { ok: false, error: "This card is paused. Resume it to continue from its stage, or archive it to end it." };
+  }
   // Archived is terminal, and the guard is on the DESTINATION rather than the
   // card: nothing may move a card OUT of archived, but a card already there
   // being dropped back onto the archived column is a no-op, not a violation.

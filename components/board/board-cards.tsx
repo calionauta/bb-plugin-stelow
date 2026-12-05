@@ -5,8 +5,8 @@ import { INTENT_LABEL } from "@/components/detail/card-detail-route";
 import { CardSelectRow } from "./card-select-row";
 import { useReturnFocus } from "./use-return-focus";
 import { ReasonPopover } from "../ui/reason-popover";
-import { errorActivityLabel, idleDurationLabel, liveBorderClass, pausedActivityLabel, statusTone } from "../../lib/detail-presentation.mjs";
-import { cardCanResume, cardNeedsReview } from "../../lib/card-attention.mjs";
+import { errorActivityLabel, idleDurationLabel, liveBorderClass, pausedActivityLabel, pausedCardLabel, statusTone } from "../../lib/detail-presentation.mjs";
+import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
@@ -29,7 +29,7 @@ const BOARD_CARD_CLASS =
   + "rounded-lg border bg-card p-3 text-left shadow-sm transition hover:shadow-md "
   + "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 
-export function CardRetryButton({ cardId, label }: { cardId: string; label: string }) {
+export function CardRetryButton({ cardId, label, action = "retry" }: { cardId: string; label: string; action?: "retry" | "resume" }) {
   const rpc = useRpc<typeof rpcContract>();
   const [retrying, setRetrying] = useState(false);
   async function retry(event: MouseEvent) {
@@ -37,9 +37,14 @@ export function CardRetryButton({ cardId, label }: { cardId: string; label: stri
     if (retrying) return;
     setRetrying(true);
     try {
-      const result = await rpc.call("retryWorker", { cardId });
+      // Two different promises, two different RPCs. `retryWorker` nudges a live
+      // thread; a paused card has none, so the tile would answer "This card has
+      // no worker thread" for the one action it was offering.
+      const result = action === "resume"
+        ? await rpc.call("resumeCard", { cardId })
+        : await rpc.call("retryWorker", { cardId });
       if (!result.ok) toast.error(result.error ?? "Retry failed. Open the card to restart fresh.");
-      else toast.success("Worker retried.");
+      else toast.success(action === "resume" ? "Card resumed." : "Worker retried.");
     } finally {
       setRetrying(false);
     }
@@ -48,7 +53,9 @@ export function CardRetryButton({ cardId, label }: { cardId: string; label: stri
     <button
       onClick={(event) => void retry(event)}
       disabled={retrying}
-      title="Retry the worker in place"
+      title={action === "resume"
+        ? "Resume this paused card at the stage it stopped in"
+        : "Retry the worker in place"}
       className={
         "min-h-11 cursor-pointer rounded-md border border-primary/40 px-3 text-xs font-medium "
         + "text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
@@ -82,6 +89,8 @@ function cardFailureSentence(card: BoardCardItem): string | null {
 function CardAlertChips({ card, stopped, paused }: {
   card: BoardCardItem;
   stopped: { label: string; detail: string } | null;
+  /** One pause, one chip: a person's decision and a stall are mutually
+   *  exclusive, so the caller picks which sentence is true. */
   paused: { label: string; detail: string } | null;
 }) {
   return (
@@ -133,7 +142,9 @@ export function CardMetaRows({ card }: { card: BoardCardItem }) {
   // precedence rule — and the run failure is what a card whose worker is fine
   // but whose run died had no way to show.
   const stopped = errorActivityLabel(card) ?? card.runFailure;
-  const paused = pausedActivityLabel(card);
+  // A stalled worker or a deliberate pause — never both, and the second only
+  // exists because `cardIsStalled` excludes paused cards.
+  const paused = pausedActivityLabel(card) ?? pausedCardLabel(card);
   // ONE chip per state. A paused card used to wear two — `Paused` from
   // `pausedActivityLabel` and `Paused. Resume it.` from an amber attention
   // chip — because both were fed by the same `cardIsStalled` predicate and
@@ -249,9 +260,14 @@ function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, on
 }
 
 function CardResumeFooter({ card }: { card: BoardCardItem }) {
-  const retry = cardCanResume(card) && card.activity !== "error" ? (
-    <CardRetryButton cardId={card.id} label="Resume work" />
-  ) : null;
+  // A paused card's Resume STARTS a worker; a stalled card's Resume nudges one.
+  // One footer, one primary action, and the RPC is chosen by which state the
+  // card is actually in — never by which button happened to be rendered.
+  const retry = cardCanResumePaused(card)
+    ? <CardRetryButton cardId={card.id} label="Resume card" action="resume" />
+    : cardCanResume(card) && card.activity !== "error"
+      ? <CardRetryButton cardId={card.id} label="Resume work" />
+      : null;
   if (!retry) return null;
   return (
     <div className="mt-2 border-t border-border/70 pt-2">

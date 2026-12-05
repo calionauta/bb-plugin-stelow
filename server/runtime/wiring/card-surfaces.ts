@@ -30,6 +30,8 @@ import { buildArtifactReviews, artifactReadDeps } from "./artifact-review-surfac
 import { createCardMutationHandlers } from "../card-mutations.js";
 import { cancelCardScopeBatches, createCardLifecycleHandlers } from "../card-lifecycle.js";
 import { createCardOperationsHandlers } from "../card-operations.js";
+import { createCardPauseHandlers } from "../card-pause.js";
+import { livePushShell } from "../../artifacts-publication-terminals.js";
 import { createCardPromotion } from "../card-promotion.js";
 import { createResearchTrackHandlers } from "../research-track-handlers.js";
 import { createCardCreator } from "./card-creator.js";
@@ -68,7 +70,10 @@ export function createCardSurfaces(deps: CardSurfaceDeps) {
     sharedCheckoutExposure: buildSharedCheckoutExposure(core),
     verifyBlockage: buildVerifyBlockage(core),
     cardMutations: buildCardMutations(core),
-    cardLifecycle: buildCardLifecycle(core, execution),
+    cardLifecycle: {
+      ...buildCardLifecycle(core, execution),
+      ...buildCardPause(core, execution),
+    },
     cardOperations: buildCardOperations(core),
     promoteCard: buildPromotion(core, workspacesRecovery),
     researchTrack: buildResearchTrack(core, cards),
@@ -230,6 +235,32 @@ function buildCardMutations(core: RuntimeCore) {
       cardNotFound: ERRORS.cardNotFound,
       cardArchived: ERRORS.cardArchived,
     },
+  });
+}
+
+/** The pause pair: the only two writers of the `paused` status. */
+function buildCardPause(core: RuntimeCore, execution: ExecutionSurfaces) {
+  const { bb, db, now, getCard } = core;
+  return createCardPauseHandlers({
+    db,
+    bb,
+    now,
+    getCard,
+    workers: core.workers,
+    stopOwnedRuns: execution.executionLifecycle.stopOwned,
+    cancelScopeBatches: cancelCardScopeBatches(db, (batchId, cardId, reason) => {
+      cancelScopeBatchRun(db, { batchId, cardId, reason });
+    }),
+    updateCard: core.updateCard,
+    releaseClaims: core.claims.releaseCardClaimsAndNotify,
+    logCardComment: core.ledger.logCardComment,
+    // The push read, so a pause during a `git push` refuses instead of stopping
+    // the worker over a live checkout write. `cardCheckout` is the same seam the
+    // publication panel uses to find the environment, so the two cannot disagree
+    // about which directory a push belongs to.
+    cardEnvironmentId: async (card) => (await core.seams.cardCheckout(card))?.environmentId ?? null,
+    livePushShell: (environmentId) => livePushShell(bb, environmentId),
+    errors: { cardNotFound: core.ERRORS.cardNotFound },
   });
 }
 

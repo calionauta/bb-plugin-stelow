@@ -331,13 +331,14 @@ function cliHost({ pending = [], fail = false } = {}) {
 
 test("the CLI status line reports no open questions on a finished card", async () => {
   const db = freshDatabase();
-  const statuses = { card_done: "completed", card_archived: "archived", card_live: "in-progress" };
+  // `paused` is NOT terminal while Resume is reachable — terminality alone is
+  // the wrong question; `servesNoQuestions` is the rule all three readers share.
+  const statuses = { card_done: "completed", card_archived: "archived", card_paused: "paused", card_live: "in-progress" };
   for (const [id, status] of Object.entries(statuses)) seedCard(db, id, status);
   try {
     const host = cliHost({
-      // The host still lists the ask on the terminal cards' threads: terminality
-      // is what zeroes the count, not the absence of a question.
-      pending: [askOn("thr_card_done"), askOn("thr_card_archived"), askOn("thr_card_live")],
+      // The host still lists asks on every thread: the rule zeroes the count.
+      pending: Object.keys(statuses).map((id) => askOn(`thr_${id}`)),
     });
     const inbox = createQuestionInbox({ db, bb: host, syncPendingQuestionInbox: () => undefined });
     const counts = await inbox.countOpenQuestions(
@@ -346,7 +347,7 @@ test("the CLI status line reports no open questions on a finished card", async (
     assert.ok(counts, "the read succeeded, so the board keeps its counts");
     const line = (name, status, questions) =>
       renderStatusLine({ name, status, stage: "gate", questions });
-    for (const id of ["card_done", "card_archived"]) {
+    for (const id of ["card_done", "card_archived", "card_paused"]) {
       assert.equal(
         line(id, statuses[id], counts.get(id)),
         `${id}\t${statuses[id]}\tgate`,
