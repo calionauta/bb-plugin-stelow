@@ -123,8 +123,9 @@ test("select mode makes the whole tile a toggle instead of a target collision", 
     + "thread the reader was not looking at",
   );
   assert.ok(
-    cardShell.includes("const label = selectMode"),
-    "and the accessible name changes with the mode, so a screen reader is not told a toggle opens a card",
+    /const label = tileAriaLabel\(card, \{[^}]*selectMode/.test(cardShell),
+    "and the accessible name is asked for once, from the module that changes it with the mode — a screen reader "
+    + "must not be told a toggle opens a card (the sentence itself is asserted in detail-presentation.test.mjs)",
   );
 });
 

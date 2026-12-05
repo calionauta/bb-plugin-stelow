@@ -3,9 +3,18 @@ import { useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { INTENT_LABEL } from "@/components/detail/card-detail-route";
 import { CardSelectRow } from "./card-select-row";
+import { BucketTriageFlags, triageSentenceOf, type BucketTriageView } from "./bucket-triage-flags";
 import { useReturnFocus } from "./use-return-focus";
 import { ReasonPopover } from "../ui/reason-popover";
-import { errorActivityLabel, idleDurationLabel, liveBorderClass, pausedActivityLabel, pausedCardLabel, statusTone } from "../../lib/detail-presentation.mjs";
+import {
+  errorActivityLabel,
+  idleDurationLabel,
+  liveBorderClass,
+  pausedActivityLabel,
+  pausedCardLabel,
+  statusTone,
+  tileAriaLabel,
+} from "../../lib/detail-presentation.mjs";
 import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
@@ -73,19 +82,6 @@ export function CardRetryButton({ cardId, label, action = "retry" }: { cardId: s
  * grows: every chip costs a line of conditional and the render function was on
  * its size budget before the pause fix needed a comment in it.
  */
-/**
- * The failure sentence the card's accessible description must carry, or null.
- *
- * Both card roots are `role="button"`, and that role makes descendants
- * presentational — so a chip's own text and its `title=` are removed from the
- * accessibility tree. Hover reaches a sighted pointer user and nothing else; a
- * screen-reader user would get the chip's existence and never the reason.
- */
-function cardFailureSentence(card: BoardCardItem): string | null {
-  const stopped = errorActivityLabel(card) ?? card.runFailure;
-  return stopped ? `${stopped.label}: ${stopped.detail}` : null;
-}
-
 function CardAlertChips({ card, stopped, paused }: {
   card: BoardCardItem;
   stopped: { label: string; detail: string } | null;
@@ -185,6 +181,15 @@ type BoardCardProps = {
   /** The board is in select mode: the tile toggles instead of opening. */
   selectMode?: boolean;
   onToggleSelection?: (cardId: string) => void;
+  /**
+   * The bucket check's verdict for this card, when a check has run.
+   *
+   * Passed in rather than fetched: the sweep is one RPC for the whole bucket, so
+   * a tile that called it would run it once per card. Absent means "no check has
+   * run for this card", which the tile renders as nothing at all — an unchecked
+   * card must not look like a cleared one.
+   */
+  triage?: BucketTriageView | null;
 };
 
 /**
@@ -209,13 +214,14 @@ type BoardCardProps = {
  * and hill galleries, Research and Explore) reserves no space for a line it does
  * not have.
  */
-function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, onOpen, children }: {
+function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, onOpen, triage, children }: {
   card: BoardCardItem;
   ariaNoun: string;
   selected?: boolean;
   selectMode?: boolean;
   onToggleSelection?: (cardId: string) => void;
   onOpen: () => void;
+  triage?: BucketTriageView | null;
   children: ReactNode;
 }) {
   const navigate = useBbNavigate();
@@ -227,14 +233,13 @@ function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, on
   const openThread = useCallback(() => {
     if (card.workerThreadId) navigate.toThread(card.workerThreadId);
   }, [navigate, card.workerThreadId]);
-  const failureSentence = cardFailureSentence(card);
   const activate = selectMode ? toggleSelection : open;
-  // `role="button"` makes descendants presentational, so the chip's own text and
-  // its `title=` never reach a screen reader. The failure sentence rides the
-  // root's label — the only channel that does.
-  const label = selectMode
-    ? `${selected ? "Deselect" : "Select"} ${card.displayName}.`
-    : `Open ${ariaNoun} ${card.displayName}.${failureSentence ? ` ${failureSentence}` : ""}`;
+  const label = tileAriaLabel(card, {
+    ariaNoun,
+    selected,
+    selectMode,
+    verdict: triageSentenceOf(triage ?? null),
+  });
   return (
     <div
       role="button"
@@ -276,7 +281,7 @@ function CardResumeFooter({ card }: { card: BoardCardItem }) {
   );
 }
 
-export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelection }: BoardCardProps) {
+export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelection, triage }: BoardCardProps) {
   const selecting = selectMode === true && typeof onToggleSelection === "function";
   return (
     <CardShell
@@ -285,6 +290,7 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
       selected={selected}
       selectMode={selecting}
       onToggleSelection={onToggleSelection}
+      triage={triage}
       onOpen={onOpen}
     >
       <div className="flex min-w-0 items-start">
@@ -295,6 +301,7 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
           />
           <BoardCardProgress card={card} />
           <CardMetaRows card={card} />
+          <BucketTriageFlags triage={triage ?? null} />
         </div>
       </div>
       {/* The mode's premise is one control per card, and its promise is one tab

@@ -5,6 +5,7 @@ import { inboxRpcContract } from "./inbox-contract.js";
 import { publicationRpcContract } from "./artifacts-publication.js";
 import { workspaceRecoveryRpcContract } from "./workspaces-recovery.js";
 import { cardRpcContract } from "./card-rpc-contract.js";
+import { bucketTriageRpcContract } from "./bucket-triage-contract.js";
 import { cardDetailRpcContract } from "./card-detail-rpc-contract.js";
 import { settledDecisionsRpcContract } from "./settled-decisions-contract.js";
 import { artifactReviewRpcContract } from "./artifact-review-rpc-contract.js";
@@ -17,6 +18,7 @@ import { activityRpcContract } from "./activity-rpc-contract.js";
 
 export const RPC_FRAGMENTS = [
   cardRpcContract,
+  bucketTriageRpcContract,
   cardDetailRpcContract,
   settledDecisionsRpcContract,
   artifactReviewRpcContract,
