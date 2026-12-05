@@ -544,6 +544,54 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   the board label map, never a pasted string. Moving a card that already has a
   worker into the Bucket is refused with a named exit (parking it would
   orphan the worker) — archive it or move it to a phase instead.
+- **The bucket is ordered by what the reader came to find** (`lib/bucket-order.mjs`,
+  the modal's header). Four orders, in one header `<select>`: last changed (the
+  default, and the order the board has always shown), oldest first, newest first,
+  and worth doing first. The chosen order is remembered in `localStorage` under
+  `STORAGE_KEYS.bucketSort` — the same route as the board's view choice, so a
+  reader who ordered by value once does not choose again on every open; a hill
+  pile, which is one position rather than four orders, gets no control at all.
+  The fourth is a judgement, so it is a judgement the reader can retrace: the key
+  weighs the card's intent (`bugfix` 4, `feature`/`new-product` 3,
+  `refactor`/`investigate` 1; anything else 0), how many other cards name it in
+  their prompt (`+3` each, **capped at three cards**), how many files it names
+  when it names more than one (`+1` each, **capped at three files**), how many
+  cards it names (`+1` each, **capped at two cards**), whether it repeats an older
+  card's title here (`−3`), and its age at the moment of opening (a month `+1`, two
+  months `+2`, a quarter `+3`, **capped at three months**). Every card that scores
+  renders its reasons under the tile, in words: `bug fix · named by 2 cards ·
+  parked 40 days`. A bug fix two cards are waiting on leads; an investigation
+  nobody mentions comes last.
+
+  **The line and the score are the same number.** Each reason carries the points it
+  contributed and the score is their sum, so the words can never imply a
+  contribution the card did not get. Where a cap stopped a count from counting for
+  more, the line says both true things — `named by 4 cards, 3 counted` — because
+  the real count is the fact about the card and the counted amount is what the
+  position was bought with. A reason worth zero points is not printed at all, which
+  is why a card parked five days shows no wait line: under a month, its age moved
+  nothing, and naming it would claim otherwise.
+
+  Under a date order those lines stay quiet, because the dates placed the card and
+  the tile already shows its intent as a pill; a duplicate still warns the reader,
+  in either order. The wait is among the suppressed ones, and **the reason is not
+  that the tile already covers it**. A bucket tile does show a wait —
+  `idleDurationLabel` renders for any card whose `activity` is `idle`, which a
+  never-started card is — but the tile measures it from `updatedAt`, the last write
+  to the row, which a sync poll can move. This key measures the request's whole life
+  from `createdAt`, which nothing rewrites; the two agree only while the row has not
+  been touched since it was captured. Under a date order the line stays quiet
+  because the dates placed the card, so printing the age would read as a
+  justification when it was only an observation. Where the wait *is* the reason —
+  the value order — it is always printed, and printed from `createdAt`, so the
+  number the order used is the number the reader sees.
+
+  No model call, no new table: `orderBucketCards(cards, sort, now)` is a pure
+  function in `lib/`, reproducible for the same cards on the same clock (a fixed id
+  tie-break, so even identical timestamps order the same way), and it is the same
+  function the modal's tiles and the board's Bucket column call. The board column
+  keeps the default order there: a control inside the modal must never reorder the
+  board behind it.
 - **The header explains the board at any width** (`PanelHeader`). Build,
   Explore and Research each carried their own copy of one header, and the copy
   turned from a column into a row at `sm` — 640px — which is the width where
