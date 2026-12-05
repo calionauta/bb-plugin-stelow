@@ -131,3 +131,164 @@ it replaced — while outside the shipped surface the tests and
 `docs/remaining-debt-audit.md` still quote it, as a stub literal and as history.
 Any future reader of this paragraph should re-run that scoped `grep` rather than
 trust it.
+
+# Upstream ports found while fixing the Bucket stage's root causes
+
+The Bucket stage (BCO-6…BCO-12) shipped eight changes through review at a cost
+the project's own metrics report, not a figure guessed here:
+
+```sh
+$ bb loom metrics board-cleanout
+review rounds 5.0 per done ticket (11 done)
+first-pass approval 0% (0 of 12 tickets with a verdict)
+review findings 138 in 56 rounds (65 blocking, 73 should-fix), changes requested in 38
+```
+
+(Both figures move as rounds accumulate; re-run the command rather than trusting
+this copy.) The findings that recurred across those rounds — not the one-off
+ones — are below, with the rule each one changes. Anything whose real home is this plugin is recorded under
+"Not upstream" with the reason, so a reader can see the audit was done rather
+than trust a short list.
+
+## 1. An error channel that records the engine's own warnings
+
+- **Evidence** — the operator's `action_log` (`~/.bb/plugins/stelow/data.db`)
+  holds exactly **one** `ui.error` row:
+
+  ```sh
+  $ sqlite3 ~/.bb/plugins/stelow/data.db \
+      "select cause, occurrences, last_at - at from action_log where kind='ui.error'"
+  ui.error.window.f890f9ab|163|10591
+  ```
+
+  **163 occurrences across 10,591 ms**, and the detail is
+  `{"surface":"window","message":"ResizeObserver loop completed with undelivered
+  notifications.","stack":null}` — the browser's own layout warning, naming no
+  component and no bug. It is **not** the loudest row in the log — `bb stelow log
+  --since 7d` lists the `reconcile.tick` and `card.tick` roll-ups above it, and
+  those two counts grow every minute, so they are not quoted here. What does not
+  move is that it is the only `ui.error` row there is. That is the sharper fact, not the weaker
+  one: a single unactionable entry is 100% of the channel's contents, so nothing
+  in it was ever worth triaging.
+- **Where**: `server/runtime/client-error-report.ts` (the recorder) and
+  `lib/client-error-cause.mjs` (the cause), both portable; the rule belongs
+  upstream in `docs/host-plugin-blueprint.md` §9 (Anti-patterns).
+- **Rule it changes**: a host that funnels every `window.onerror` into its
+  triageable error kind makes the loudest row in that channel unactionable. §9 gains an
+  anti-pattern — *the engine's own benign warnings are not host faults* — with
+  the shape of the fix: match the two `ResizeObserver` warnings **exactly**, and
+  record nothing, because a message that merely mentions an observer is still a
+  real failure and must still report. This plugin now carries
+  `lib/client-error-cause.mjs#isBenignClientError` and the recorder returns
+  before it writes a row.
+- **Why upstream, not here**: every host plugin that attaches a `window.onerror`
+  listener inherits this, and three other plugins in this installation already
+  do.
+
+## 2. A cause that masks its own distinguishing part
+
+- **Evidence** — a transcript, run against the commit before the fix and
+  against it. `/tmp/fp.mjs` is:
+
+  ```js
+  const mod = await import(process.argv[2]);
+  for (const m of ["request failed with status 500", "request failed with status 404"])
+    console.log(" ", JSON.stringify(m), "->", mod.clientErrorCause("rpc", m));
+  ```
+
+  and running it gives:
+
+  ```sh
+  $ git show cb033c76:lib/client-error-cause.mjs > /tmp/old.mjs
+  $ node /tmp/fp.mjs /tmp/old.mjs            # before
+    "request failed with status 500" -> ui.error.rpc.a5c1523c
+    "request failed with status 404" -> ui.error.rpc.a5c1523c
+  $ node /tmp/fp.mjs "$PWD/lib/client-error-cause.mjs"   # after
+    "request failed with status 500" -> ui.error.rpc.cd92f796
+    "request failed with status 404" -> ui.error.rpc.502a640d
+  ```
+
+  Both messages returned the **same** `ui.error.rpc.a5c1523c` before, and two
+  different causes after. The module's own docstring promises the opposite of
+  the before-column: "two different failures do not [share a cause]".
+- **Where**: `lib/client-error-cause.mjs#normalizeClientError`; the rule belongs
+  upstream in `docs/host-plugin-blueprint.md` §8 (Portable modules) beside the
+  fingerprint recipe, and §13 (One vocabulary per axis).
+- **Rule it changes**: a dedupe mask must preserve the token that *identifies*
+  the failure and mask only the tokens that *count* something in it. The digit
+  mask was folded over both, so an HTTP status — the one number that tells two
+  failures apart — grouped with retry counts and timings. The rule to state
+  upstream is the distinction, not this regex: **a 3-digit code beside a status
+  word is identity; every other number is a count.** Masking stays aggressive
+  everywhere else, which is what keeps the cause from splitting per retry.
+- **Why upstream, not here**: the fingerprint recipe is already published as a
+  portable module, so a host that copied it copied the flaw.
+
+## 3. One rule, one clause in the worker brief
+
+- **Evidence** — the build completion clause stated the advisory rule twice in
+  two consecutive sentences (`verify-tasks` "advisory only, it never blocks
+  `done`" and `gap-triage` "(advisory only; the routing below never changes)"),
+  and restated a rule another clause in the same prompt already carried (read
+  the stderr and keep working — `COMMAND_FAILURE_RULE`). Both were paid by all
+  three build paths on every spawn, restart and reseed.
+- **Where**: `server/runtime/plugin-protocols.ts#DONE_PROTOCOL_BUILD`; the rule
+  belongs upstream in `docs/host-plugin-blueprint.md` §6 (Worker configuration).
+- **Rule it changes**: §6 currently says what a worker must be told, not how
+  often. It should say that a rule is stated **once per prompt**, in the clause
+  that owns it, and that a second sentence carrying it is a defect — because the
+  second copy is the one that goes stale when the first is fixed. That is the
+  same drift this plugin already paid for when the ask contract lived in five
+  builders and two of them lost a guard.
+- **Why upstream, not here**: the brief is the methodology's output; a host that
+  writes its own clauses inherits the same duplication pressure.
+
+## Not upstream
+
+Audited and **not** portable, with the reason for each:
+
+- **The five named patterns this plugin keeps producing.** Each was checked
+  against the tree at this commit and each is already fixed and enforced here,
+  so there is no upstream rule to change: a `line-clamp-*` class sharing a list
+  with `block` (`tests/helpers/line-clamp-scan.mjs`, `card-design-tokens`); a
+  refusal naming no exit (`lib/card-acceptance.mjs#acceptanceRefusal`,
+  `lib/rework-rounds.mjs#reworkCapRefusal`, `lib/failed-run-gate.mjs` — all name
+  a door, each with the sentence saying why); a control that silently does
+  nothing (`lib/worker-action-policy.mjs#showPause` now requires
+  `isBuildCard(card)`, the exact finding the Pause ticket returned); a
+  documented-but-unreferenced safeguard (`TRIAGE_CARD_CAP` is read by
+  `runBucketTriage`); and a fact stated twice on one card
+  (`lib/card-attention.mjs` / `lib/card-status.mjs` answer the paused-question
+  case once). Recording these upstream would be re-publishing rules the
+  methodology already states.
+- **The prompt byte budgets.** `lib/prompt-clause-budgets.mjs` and
+  `tests/prompt-budget.test.mjs` are this plugin's own measurement scaffolding
+  for its own clause bag — a ceiling on a byte count is meaningful only against
+  the prompt it measures. The *principle* is portable and is recorded above as
+  finding 3; the numbers are not.
+- **The bucket tile's wait clock.** `lib/detail-presentation.mjs#idleDurationLabel`
+  falls back to `updatedAt` for a card with no `lastIdleAt`, while
+  `lib/bucket-order.mjs` scores the wait from `createdAt` — the order's own
+  docstring records that the two "agree only when the row has not been touched
+  since it was captured", so a poll can shorten the number the tile shows. It is
+  a real discrepancy and it is **left alone here on purpose**: the tile is
+  shared by every board, so changing its clock changes the wait on cards this
+  ticket never measured, and `FEATURES.md` states the current rule as a
+  documented behaviour. Fixing it needs its own card, not a silent edit inside a
+  Bug-fix pass — and a wait that is merely stale is a smaller lie than one this
+  ticket cannot verify.
+- **Collapsing `NEVER_SEED` into `CLI_EQUIVALENTS`.** Both state the seed ban in
+  the same prompt, which reads as the duplicated instruction this ticket went
+  looking for, and merging them would have shortened every path. No saving is
+  claimed here because none was measured against a merged draft — the arithmetic
+  never got as far as a number worth quoting. It was **not** done:
+  `tests/card-seed-guard.test.mjs` exists to keep the
+  ban inside the clause that workers actually reach, and a saving taken by
+  deleting the guarded copy is a rule traded for tokens, which this ticket
+  forbids. The overlap is recorded here so the next attempt starts from the
+  reason it was refused rather than from the arithmetic.
+- **The status-code fix's exact regex.** Finding 2 carries the rule; the pattern
+  `[1-5]\d{2}` beside a status word is this plugin's encoding of it and depends
+  on English status vocabulary. A host localising its messages needs its own
+  cue list, and copying the regex without the rule is how a portable module goes
+  wrong.

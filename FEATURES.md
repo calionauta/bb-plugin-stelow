@@ -1887,9 +1887,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   `acp-opencode` model-catalog timeout, which the card previously discarded. Browser-side failures are recorded too:
   an error boundary around the panel, the card drawer and the message
   directives reports uncaught render errors, and window/promise errors while a
-  Stelow surface is mounted are reported through `reportClientError` — each
+  Stelow surface is mounted are reported through `reportClientError`, each
   with a message fingerprint as its cause, so a repeating render error is one
-  row with `occurrences` and two different failures stay two causes. A host
+  row with `occurrences` and two different failures stay two causes. The
+  exception is the engine's own two `ResizeObserver` layout warnings: they name
+  no component and no bug, so they are dropped rather than recorded. A host
   that stops answering a card's state read writes `host.read-miss` once per
   outage, at the same 6-tick threshold that prints the warning and latches the
   card. Details are capped at 2 KB and never carry prompts or file contents;
