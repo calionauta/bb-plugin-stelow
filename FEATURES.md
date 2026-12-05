@@ -592,6 +592,66 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   function the modal's tiles and the board's Bucket column call. The board column
   keeps the default order there: a control inside the modal must never reorder the
   board behind it.
+- **The bucket tells you which parked cards are duplicates or already done**
+  (`lib/bucket-triage.mjs`, `server/runtime/bucket-triage.ts`; one **Check bucket**
+  button in the gallery header beside the order control). Pressing it compares the
+  parked cards with each other and with master, and prints the verdict on each
+  tile with the evidence it was decided on:
+
+  ```
+  Last checked 12/5/2026, 8:34:24 AM against origin/master — 4 of 12 cards
+  flagged, in 0 repeated requests. Not decided here: whether a request is
+  superseded by a card that is already done (needs a model); whether the change
+  it asks for would break something (needs a model).
+
+  possibly done: "New preset" is already in the product
+      CHANGELOG.md in c1547760
+  possibly done: "Edit Default" is already in the product
+      components/settings/preset-manager-crud.ts in edf8789c
+  possibly done: "Save changes" is already in the product
+      components/settings/preset-manager-form-body.tsx in fedce5b1
+  ```
+
+  One run against the operator's twelve parked cards (`flagged: 4`,
+  `duplicatePairs: 0`, ten flags on four cards; three shown). Only the three
+  `possibly done` lines are quoted, and that is a rule rather than an accident:
+  the check greps the repository it runs in, so a string printed here becomes
+  evidence **for itself** on the next run. `never` and `removed` are unquotable
+  for that reason alone — writing `never committed` about a phrase is how you
+  make that phrase committed. `unmerged` is unquotable for a sharper one: its
+  evidence is the newest commit **on any branch** carrying the string, and this
+  page is on that branch, so the commit it cites moves to whichever edit last
+  changed these lines (`98828156`, then `870299a6` when the next card's line was
+  added, then `46d0a4df` when the numbers were corrected). The three lines above
+  cite commits on master and reproduce from any checkout; reproduce the rest with
+  the command in `docs/bucket-triage.md` instead of quoting it.
+
+  Three deterministic answers, no model call: a **duplicate** (two cards ask for
+  the same thing — token containment of the shorter request, gated at 0.55 with a
+  floor of three shared words, both measured against a real bucket; it matches a
+  re-filed request whose *wording* is close, and a paraphrase in different words
+  scores 0.25 and is deliberately not flagged), and a quoted string that is
+  **present** on the ref (file + introducing commit, resolved for that same file),
+  **removed** (the ref's own history had it), **unmerged** (a branch has it and
+  the ref never did) or **never** committed anywhere. The wording is `possibly
+  done` on purpose: a bug report quotes the message it is about, so a string being
+  present is the report's premise, not proof it is finished. `unmerged` is kept
+  apart from `removed` because a reader told a feature was deleted, citing the
+  commit that added it, learns to distrust the check.
+
+  Every verdict comes from one ref and one search, so the flag's own promise
+  holds: `git show <commit>:<file>` contains the string. What it deliberately does
+  not claim is printed instead of dropped — "superseded", "breaks existing
+  behaviour", a feature named in prose with no string to grep, and a card check at
+  creation time are listed as **Not checked**, because a classification that needs
+  a model must say so rather than guess (see `docs/decision-routing.md`, and the
+  measurements in `docs/bucket-triage.md`). The header line records **when the
+  sweep last ran** and says *"Not checked yet"* before the first one, so an
+  unchecked bucket never reads as a clean one. Nothing here archives, deletes or
+  moves a card: the check
+  classifies and reports, and the reader decides. One sweep answers the whole
+  bucket — ~0.5 ms for the pairwise pass, ~450 ms per quoted string — so it is a
+  button rather than a timer or a per-tile fetch.
 - **The header explains the board at any width** (`PanelHeader`). Build,
   Explore and Research each carried their own copy of one header, and the copy
   turned from a column into a row at `sm` — 640px — which is the width where

@@ -80,6 +80,13 @@ const stubs = () => ({
   "../../lib/panel-storage.mjs": { STORAGE_KEYS: { bucketSort: "stelow-bucket-sort-v1" } },
   "../../lib/bucket-order.mjs": bucketOrder,
   "./board-cards": { BoardCard: ({ card: entry }) => entry.id },
+  // The bucket check is not what these tests are about — they ask where the
+  // order control sits and what the tiles say. Stubbed to a marker so the tree
+  // still shows the check occupies a slot in the header without running it.
+  "./bucket-check-control": {
+    BucketCheckControl: () => ({ type: "bucket-check", props: {}, children: [] }),
+    useBucketTriage: () => ({ run: { state: "never" }, verdicts: {}, runCheck: () => {} }),
+  },
   react: {
     useMemo: (factory) => factory(),
     useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],

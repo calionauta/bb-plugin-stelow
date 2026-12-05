@@ -56,6 +56,11 @@ None pending — all operator guides migrated (see above).
   card, its verdict (`merged` / `reported` / `superseded` / `unproven`), the
   command that proves it, and what it delivered. Read it before archiving a
   Done card, and before trusting a card's own handoff note.
+- `bucket-triage.md` — the Bucket's duplicate / already-implemented check: which
+  signals are even present on real cards (measured), where the duplicate gate
+  sits and why, what `present` may and may not claim about a bug report, and
+  which classifications are refused as `unchecked` rather than guessed. Read it
+  before widening the check or adding a model call to it.
 - `release-incidents.md` — war stories behind the `AGENTS.md` release rules
   (evidence, never rules).
 - `stelow-upstream-ports.md` — findings whose real fix belongs in

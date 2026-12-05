@@ -78,6 +78,9 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
   "../../lib/doing-now.mjs": doingNow,
 
   "../ui/reason-popover": { ReasonPopover: (props) => ({ type: "span", props, children: [] }) },
+  // The bucket check draws its verdict on the tile; this test asks about the
+  // select mark, so the flag is stubbed rather than run.
+  "./bucket-triage-flags": { BucketTriageFlags: () => null, triageSentenceOf: () => null },
 });
 
 const card = {

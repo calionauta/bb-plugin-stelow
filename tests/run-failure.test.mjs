@@ -339,12 +339,14 @@ test("both card roots name the failure reason in their accessible description", 
   // Both roots are role=button, which makes descendants presentational to
   // assistive tech — so the card's own label is the only channel that carries
   // the reason there, on BOTH roots (BoardCard and LightweightTrackCard).
-  // Both roots now render through `CardShell`, so there is ONE label site and
-  // one interpolation — which is stronger than the two the port found, not
-  // weaker: the two roots cannot drift apart because they are the same shell.
+  // Both roots now render through `CardShell`, so there is ONE label site —
+  // which is stronger than the two the port found, not weaker: the two roots
+  // cannot drift apart because they are the same shell.
   assert.equal(cardShellRoots(), 1, "the card shell is the single root every tile renders through");
-  const named = boardCards.match(/failureSentence \? ` \$\{failureSentence\}` : ""/g) ?? [];
-  assert.equal(named.length, 1, "the shell interpolates the failure sentence into that one label");
+  // The sentence is composed in `tileAriaLabel`, asserted in the presentation
+  // test; what this file pins is that the shell is where it is asked for.
+  const asked = boardCards.match(/tileAriaLabel\(card,/g) ?? [];
+  assert.equal(asked.length, 1, "the shell asks for that one label, so the two roots cannot drift apart");
 });
 
 /** How many tile roots declare the shared accessible label. */

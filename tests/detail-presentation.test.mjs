@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { idleDurationLabel, joinStrategyLabels, liveBorderClass, statusTone } from "../lib/detail-presentation.mjs";
+import { idleDurationLabel, joinStrategyLabels, liveBorderClass, statusTone, tileAriaLabel } from "../lib/detail-presentation.mjs";
 
 const labels = new Map([["jtbd", "JTBD"], ["opportunity", "Opportunity Mapping"]]);
 assert.equal(joinStrategyLabels(["jtbd", "opportunity"], labels), "JTBD + Opportunity Mapping", "strategy labels preserve run order");
@@ -58,4 +58,19 @@ assert.equal(idleDurationLabel({ activity: "idle", needsAttention: false, lastId
 assert.equal(idleDurationLabel({ activity: "idle" }, NOW), null,
   "a card with no timestamp at all reports nothing rather than NaN");
 
-console.log("detail presentation test ok: strategy labels, status tones, live borders, and the idle clock");
+// The tile's accessible name is the only channel a `role="button"` tile has: the
+// role makes its chips presentational, so a stall's reason and a bucket verdict
+// both have to ride this string or a screen-reader user never hears either.
+const tile = { displayName: "Fix the thing", activity: "idle" };
+assert.equal(tileAriaLabel({ ...tile, status: "paused", activity: "error", lastError: "boom" }, { ariaNoun: "card" }),
+  "Open card Fix the thing. Stopped with an error: boom",
+  "a stopped card's reason is spoken, not just displayed");
+assert.equal(tileAriaLabel(tile, { ariaNoun: "card", verdict: "possibly done: \"Fix\" is in the product" }),
+  "Open card Fix the thing. possibly done: \"Fix\" is in the product",
+  "the bucket verdict is spoken, not just shown");
+assert.equal(tileAriaLabel(tile, { ariaNoun: "card", selected: true, selectMode: true }),
+  "Deselect Fix the thing.", "select mode announces the toggle, not the card");
+assert.equal(tileAriaLabel(tile, { ariaNoun: "item" }), "Open item Fix the thing.",
+  "a card with nothing wrong says one clean sentence and no trailing space");
+
+console.log("detail presentation test ok: strategy labels, status tones, live borders, the idle clock, and the tile's accessible name");
