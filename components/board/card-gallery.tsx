@@ -1,6 +1,4 @@
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { TEXT_META } from "../../lib/design-tokens";
 import { STORAGE_KEYS } from "../../lib/panel-storage.mjs";
 import {
@@ -12,6 +10,8 @@ import {
   orderBucketCards,
   type BucketSort,
 } from "../../lib/bucket-order.mjs";
+import type { TriageRunState } from "../../lib/bucket-triage-run.mjs";
+import { BucketCheckControl, useBucketTriage, type BucketTriageState } from "./bucket-check-control";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { BoardCard, type BoardCardItem } from "./board-cards";
+import type { BucketTriageView } from "./bucket-triage-flags";
 
 type OpenCard = (card: BoardCardItem) => void;
 
@@ -33,6 +36,16 @@ type CardGalleryDialogProps = {
   onClose: () => void;
   /** The Bucket orders by choice; a hill pile is one position and keeps its order. */
   sortable?: boolean;
+  /**
+   * The bucket check's state, owned by whoever keeps the dialog mounted.
+   *
+   * It cannot live in this component: opening a card closes the dialog, so the
+   * dialog unmounts and its state dies — the reader who presses Check, follows a
+   * flag into a card and comes back got "Not checked yet" and paid for a second
+   * git sweep. `useBucketGallery` already holds `open` and the sort across that
+   * cycle, so the check's result belongs beside them.
+   */
+  triage?: BucketTriageState;
 };
 
 // The reader's chosen order, remembered the way the board remembers a view.
@@ -102,24 +115,29 @@ function BucketSortControl({ sort, onChange }: { sort: BucketSort; onChange: (ne
 }
 
 /**
- * The tiles, in the reader's chosen order, each with the reason behind its place.
+ * The tiles, in the reader's chosen order, each with the reason behind its place
+ * and the bucket check's verdict when one has run.
  *
  * The reason line is the whole point of the value order: a card that leads
  * because a bug fix other cards name is worth nothing to a reader who cannot see
  * that. `bucketReasonLine` decides what the line may repeat, and the order in
  * which a tile is placed is the order in which it renders — one list, so the two
- * cannot disagree.
+ * cannot disagree. The verdict travels separately because it is not a claim
+ * about the position: a duplicate is worth knowing whichever way the bucket is
+ * read, which is why the tile owns that line and this one does not.
  */
 function GalleryTiles({
   cards,
   sortable,
   sort,
   onOpenCard,
+  verdicts,
 }: {
   cards: BoardCardItem[];
   sortable: boolean;
   sort: BucketSort;
   onOpenCard: (card: BoardCardItem) => void;
+  verdicts: Record<string, BucketTriageView>;
 }) {
   // One clock for the order and for the reasons behind it: read separately, a
   // card parked "29 days" could sort as "30 days" and the tile would contradict
@@ -140,6 +158,7 @@ function GalleryTiles({
           <li key={card.id} className="min-w-0">
             <BoardCard
               card={card}
+              triage={verdicts[card.id] ?? null}
               onOpen={() => onOpenCard(card)}
             />
             {reason ? <p className={`mt-1 ${TEXT_META}`}>{reason}</p> : null}
@@ -169,6 +188,45 @@ function GalleryTiles({
 //
 // `min(240px,100%)` keeps a card readable on a phone without overflowing it: the `100%` arm
 // wins below 260px, which is what makes one column work at 375px.
+/**
+ * The gallery's header: what this pile is, and the two controls that read it.
+ *
+ * The order control and the check share this header on purpose — it is the one
+ * surface the sort work already established, and a second toolbar for the check
+ * would be a second place to look for the same pile's controls. The check is
+ * Bucket-only (`sortable`): a hill pile is a position, not a backlog, so
+ * comparing its cards with each other would be advice about a pile that is not
+ * waiting on anything.
+ *
+ * Split out of the dialog body so neither grows past what one function can say.
+ */
+function GalleryHeader({ title, description, sortable, empty, sort, onSort, run, onRun }: {
+  title: string;
+  description: string;
+  sortable: boolean;
+  empty: boolean;
+  sort: BucketSort;
+  onSort: (sort: string) => void;
+  run: TriageRunState;
+  onRun: () => void;
+}) {
+  return (
+    <DialogHeader>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogDescription>{description}</DialogDescription>
+      {sortable && !empty ? (
+        <div className="flex min-w-0 flex-wrap items-start gap-4">
+          <BucketSortControl sort={sort} onChange={onSort} />
+          <BucketCheckControl run={run} onRun={onRun} />
+        </div>
+      ) : null}
+    </DialogHeader>
+  );
+}
+
+/** The check's opening state, for the piles that render the gallery without one. */
+const NO_CHECK: TriageRunState = { state: "never" };
+
 export function CardGalleryDialog({
   open,
   title,
@@ -178,6 +236,7 @@ export function CardGalleryDialog({
   onOpenCard,
   onClose,
   sortable = false,
+  triage,
 }: CardGalleryDialogProps) {
   const [sort, setSort] = useBucketSort();
   return (
@@ -191,18 +250,60 @@ export function CardGalleryDialog({
         fullscreenOnMobile
         className="h-[85dvh] overflow-y-auto sm:w-auto sm:min-w-[min(92vw,32rem)] sm:max-w-[min(92vw,64rem)]"
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-          {sortable && cards.length > 0 ? <BucketSortControl sort={sort} onChange={setSort} /> : null}
-        </DialogHeader>
-        {cards.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{emptyText}</p>
-        ) : (
-          <GalleryTiles cards={cards} sortable={sortable} sort={sort} onOpenCard={onOpenCard} />
-        )}
+        <GalleryHeader
+          title={title}
+          description={description}
+          sortable={sortable}
+          empty={cards.length === 0}
+          sort={sort}
+          onSort={setSort}
+          run={triage?.run ?? NO_CHECK}
+          onRun={triage?.runCheck ?? (() => {})}
+        />
+        <GalleryBody
+          cards={cards}
+          sortable={sortable}
+          sort={sort}
+          onOpenCard={onOpenCard}
+          emptyText={emptyText}
+          verdicts={triage?.verdicts ?? {}}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The tiles, or the empty note.
+ *
+ * The hill piles render this dialog without a bucket check (they are not the
+ * Bucket), which is why `verdicts` defaults to empty here rather than the dialog
+ * insisting on one.
+ */
+function GalleryBody({
+  cards,
+  sortable,
+  sort,
+  onOpenCard,
+  emptyText,
+  verdicts,
+}: {
+  cards: BoardCardItem[];
+  sortable: boolean;
+  sort: BucketSort;
+  onOpenCard: (card: BoardCardItem) => void;
+  emptyText: string;
+  verdicts: Record<string, BucketTriageView>;
+}) {
+  if (cards.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  return (
+    <GalleryTiles
+      cards={cards}
+      sortable={sortable}
+      sort={sort}
+      onOpenCard={onOpenCard}
+      verdicts={verdicts}
+    />
   );
 }
 
@@ -220,6 +321,10 @@ function bucketGalleryCopy(cardCount: number) {
 
 export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
   const [open, setOpen] = useState(false);
+  // Beside `open`, not inside the dialog: following a flag into a card closes the
+  // dialog, and a result that does not survive that cycle is a result the reader
+  // cannot act on.
+  const triage = useBucketTriage();
   const copy = bucketGalleryCopy(cards.length);
 
   function openCard(card: BoardCardItem) {
@@ -237,6 +342,7 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
       onOpenCard={openCard}
       onClose={() => setOpen(false)}
       sortable
+      triage={triage}
     />
   );
 

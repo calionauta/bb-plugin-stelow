@@ -172,6 +172,8 @@ function BuildHeroActions({
         starting: lifecycle.starting,
         retrying: lifecycle.retrying,
         restarting: lifecycle.restarting,
+        pausing: lifecycle.pausing,
+        resuming: lifecycle.resuming,
       }}
       continuation="continuing from the current stage"
       retryTail=" from the current stage"
@@ -184,6 +186,8 @@ function BuildHeroActions({
         </>
       ) : null}
       onStart={lifecycle.doStart}
+      onPause={lifecycle.doPause}
+      onResume={lifecycle.doResume}
       onRetry={lifecycle.doRetry}
       onRestart={() => lifecycle.setRestartWorkerOpen(true)}
     />
@@ -197,13 +201,18 @@ function BuildHeroActions({
 function RecoveryPrompt({ card, view }: { card: BuildCard; view: BuildDetailView }) {
   if (card.workspaceKind !== "exploratory") return null;
   const recovery = view.lifecycle.workspaceRecovery;
+  // Promotion respawns unconditionally, so on a paused card it is a Resume
+  // wearing another name — and a second primary action beside the real one.
+  // The server refuses it too (`PAUSED_PROMOTE_REFUSAL`); this is the same
+  // rule, not the only copy.
+  const paused = card.status === "paused";
   return (
     <p
       className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
       title={card.workspacePath ?? undefined}
     >
       <span>Exploratory work · stored locally</span>
-      {recovery?.kind === "promote"
+      {recovery?.kind === "promote" && !paused
         ? (
           <Button
             size="sm"

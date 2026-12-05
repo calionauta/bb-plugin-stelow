@@ -10,7 +10,6 @@ import {
   cliAsk,
   cliAskRun,
   cardDiff,
-  cardState,
   cardPromotion,
   serverRecovery,
   app,
@@ -153,12 +152,12 @@ assert.match(
 
 // The single updateCard choke point strips resuscitations twice: against the
 // read-time snapshot and, for async callers whose write lands after Archive,
-// against a fresh write-time read.
-assert.match(
-  cardState,
-  /stripArchivedResuscitation\([\s\S]*?deps\.getCard\(cardId\)\?\.status,[\s\S]*?write[\s\S]*?\)/,
-  "mid-flight archives cannot resuscitate at write time",
-);
+// against a fresh write-time read. That shape was pinned here as source text
+// (`stripArchivedResuscitation(...)`), which broke when the two rules were
+// composed into `stripResuscitations(previousStatus, fields, options)`. A rename
+// is not a regression, so the pin is gone: `runtime-card-state.test.mjs`
+// "write-time re-check" drives an archive landing mid-call and is what actually
+// keeps the second read honest.
 // The sync entry skips archived cards before any thread read, and the ask
 // CLI names archived threads instead of misreporting ownership.
 assert.match(

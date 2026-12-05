@@ -22,7 +22,8 @@ import { recordSplitAnswer } from "../../lib/split-proposal.mjs";
 import { answerDeliveryCardPatch, answerDeliveryLine } from "../../lib/answer-delivery.mjs";
 import type { AnswerDeliveryVerdict } from "../../lib/answer-delivery.d.mts";
 import type { WorkerCard } from "../workers-types.js";
-import { isTerminalCardStatus } from "../../lib/card-status.mjs";
+import { PAUSED_STATUS, isTerminalCardStatus } from "../../lib/card-status.mjs";
+import { PAUSED_ANSWER_REFUSAL } from "../../lib/card-pause.mjs";
 import { resumeExpiredAnswer, resumeFromDecisions } from "./answer-resume.js";
 import type { BoundaryPortReader } from "./answer-resume.js";
 
@@ -218,6 +219,10 @@ async function answerQuestions(
   input: { cardId: string; answers: Answer[] },
 ): Promise<Result> {
   const card = deps.getCard(input.cardId);
+  // Paused first, and before the thread check: a pause CLEARS the thread id, so
+  // "no worker thread" would be the honest-sounding wrong door for a card whose
+  // real exit is Resume.
+  if (card?.status === PAUSED_STATUS) return refusal(PAUSED_ANSWER_REFUSAL);
   if (!card?.worker_thread_id) return refusal("This card has no worker thread.");
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
   if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
@@ -238,18 +243,7 @@ async function answerQuestions(
     // "no question was answered"). The answers ARE recorded — the refusal is
     // about waking the run — so the bookkeeping runs and the verdict carries the
     // port's words. Same rule as a refused thread dispatch.
-    const unanswered = live.pendingIds.filter((id) => !live.answeredIds.has(id));
-    const openQuestionIds = [...unanswered, ...deps.openExpiredQuestionIds(input.cardId)];
-    // Name the answered ones BEFORE the sync: disappearance alone would
-    // mislabel them superseded.
-    deps.markInboxQuestionsAnswered(input.cardId, [...live.answeredIds]);
-    deps.syncPendingQuestionInbox(card, openQuestionIds);
-    recordContractAnswers(
-      deps,
-      input.cardId,
-      live.decisions,
-      await premiseObservation(deps, input.cardId),
-    );
+    const openQuestionIds = await settleAnsweredQuestions(deps, card, live);
     // A queued answer is a hold, a refused one woke nobody, and a card still
     // waiting on the person keeps `awaiting-answer`. Only `sent` stays `running`.
     deps.updateCard(input.cardId, {
@@ -261,6 +255,25 @@ async function answerQuestions(
   } catch (error) {
     return refusal(error instanceof Error ? error.message : "Unable to answer the questions.");
   }
+}
+
+/**
+ * Everything an answered batch writes back, in the order it must happen.
+ *
+ * The answered ids are named BEFORE the sync: an id that merely disappeared
+ * from the inbox would be mislabelled superseded rather than answered.
+ */
+async function settleAnsweredQuestions(
+  deps: QuestionAnswersDeps,
+  card: WorkerCard,
+  live: { pendingIds: string[]; answeredIds: Set<string>; decisions: Decision[] },
+): Promise<string[]> {
+  const unanswered = live.pendingIds.filter((id) => !live.answeredIds.has(id));
+  const openQuestionIds = [...unanswered, ...deps.openExpiredQuestionIds(card.id)];
+  deps.markInboxQuestionsAnswered(card.id, [...live.answeredIds]);
+  deps.syncPendingQuestionInbox(card, openQuestionIds);
+  recordContractAnswers(deps, card.id, live.decisions, await premiseObservation(deps, card.id));
+  return openQuestionIds;
 }
 
 function openExpiredRows(deps: QuestionAnswersDeps, cardId: string): OpenRow[] {
@@ -339,6 +352,7 @@ async function answerExpiredQuestions(
 ): Promise<Result> {
   const card = deps.getCard(input.cardId);
   if (!card) return refusal(deps.errors.cardNotFound);
+  if (card.status === PAUSED_STATUS) return refusal(PAUSED_ANSWER_REFUSAL);
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
   if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
   const askedAt = questionWaitStart(deps, input.cardId);

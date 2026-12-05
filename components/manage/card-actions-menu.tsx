@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useDismissMenu } from "@/components/ui/use-dismiss-menu";
@@ -32,6 +33,13 @@ export type ManageCardState = {
   activity: string;
   status: string;
   needsAttention: boolean;
+  /**
+   * The card's live worker, in the UI's own spelling.
+   *
+   * `workerActionPolicy` gates Pause on it, and reading the row's snake_case
+   * field here made that gate answer false for every card the menu ever saw.
+   */
+  workerThreadId: string | null;
 };
 
 // Dismiss-anywhere for popovers: an outside press or Escape closes and returns
@@ -39,53 +47,180 @@ export type ManageCardState = {
 // so the board's run-failure popover shares ONE owner of the listener contract —
 // see that file for the outside-press focus defect it fixed while moving.
 
-// The open menu: reclassify plus the policy-gated destructive entries,
-// separated when both families show.
-function MenuPopover({ cardId, canReclassify, actions, onPick, onRestartFresh, onArchive, onDiscard, onDelete, onRestore, onReclassify }: {
-  cardId: string;
+// One entry's classes, written where the census can read them. The raw-button
+// debt guard measures the TEXT INSIDE each button tag, so a class string held
+// in a shared constant reads to it as a button with no touch height and no
+// cursor — the guard would report debt this file does not have. Only the tone
+// stays a constant; the geometry is repeated in the tag, which is the price of
+// the guard being able to see it.
+const ENTRY_TONE = "hover:bg-state-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
+const ENTRY_DESTRUCTIVE_TONE = "text-destructive hover:bg-destructive/10 focus-visible:outline "
+  + "focus-visible:outline-2 focus-visible:outline-primary";
+
+// Pause and Resume are one family and sit ABOVE the destructive divider: they
+// stop and continue work, they never end or destroy it. Extracted so the
+// popover stays inside its function budget now that it carries two more entries.
+function PauseEntries({ showPause, showResume, onPause, onResume }: {
+  showPause: boolean;
+  showResume: boolean;
+  onPause: () => void;
+  onResume: () => void;
+}) {
+  return (
+    <>
+      {showPause ? (
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
+          onClick={onPause}
+        >Pause card…</button>
+      ) : null}
+      {showResume ? (
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
+          onClick={onResume}
+        >Resume card…</button>
+      ) : null}
+    </>
+  );
+}
+
+// The menu's own recovery entries, above the pause family: they restart the
+// workflow rather than stopping or ending it. Extracted for the same reason as
+// the other two families — one budgeted function per family.
+function RecoveryEntries({ canReclassify, showRestartFresh, onPick, onReclassify, onRestartFresh }: {
   canReclassify: boolean;
-  actions: { showRestartFresh: boolean; showArchive: boolean; showDiscard: boolean; showDelete: boolean; showRestore: boolean };
+  showRestartFresh: boolean;
   onPick: (action: () => void) => void;
+  onReclassify: () => void;
   onRestartFresh: () => void;
+}) {
+  return (
+    <>
+      {canReclassify ? (
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
+          onClick={() => onPick(onReclassify)}
+        >Reclassify workflow…</button>
+      ) : null}
+      {showRestartFresh ? (
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
+          onClick={() => onPick(onRestartFresh)}
+        >Restart fresh…</button>
+      ) : null}
+    </>
+  );
+}
+
+// The entries that END something, below the divider. Extracted with PauseEntries
+// so the popover itself stays inside its function budget.
+function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, onRestore }: {
+  actions: { showArchive: boolean; showDiscard: boolean; showDelete: boolean; showRestore: boolean };
+  onPick: (action: () => void) => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
-  onReclassify: () => void;
 }) {
-  const showDivider = (canReclassify || actions.showRestartFresh)
-    && (actions.showArchive || actions.showDiscard || actions.showDelete || actions.showRestore);
   return (
-    <div id={`card-actions-${cardId}`} role="group" aria-label="Card actions" className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border bg-popover p-1 text-sm shadow-md">
-      {canReclassify ? (
-        <button type="button" onClick={() => onPick(onReclassify)} className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left hover:bg-state-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Reclassify workflow…</button>
-      ) : null}
-      {actions.showRestartFresh ? (
-        <button type="button" onClick={() => onPick(onRestartFresh)} className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left hover:bg-state-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Restart fresh…</button>
-      ) : null}
-      {showDivider ? <div className="my-1 border-t" /> : null}
+    <>
       {actions.showArchive ? (
-        <button type="button" onClick={() => onPick(onArchive)} className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left text-destructive hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Archive card…</button>
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_DESTRUCTIVE_TONE}
+          onClick={() => onPick(onArchive)}
+        >Archive card…</button>
       ) : null}
       {actions.showDiscard ? (
-        <button type="button" onClick={() => onPick(onDiscard)} className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left text-destructive hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Discard work…</button>
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_DESTRUCTIVE_TONE}
+          onClick={() => onPick(onDiscard)}
+        >Discard work…</button>
       ) : null}
       {actions.showRestore ? (
         <button
           type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
           onClick={() => onPick(onRestore)}
-          className={
-            "flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 " +
-            "text-left hover:bg-state-hover focus-visible:outline " +
-            "focus-visible:outline-2 focus-visible:outline-primary"
-          }
-        >
-          Restore from archive…
-        </button>
+        >Restore from archive…</button>
       ) : null}
       {actions.showDelete ? (
-        <button type="button" onClick={() => onPick(onDelete)} className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left text-destructive hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Delete permanently…</button>
+        <button
+          type="button"
+          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_DESTRUCTIVE_TONE}
+          onClick={() => onPick(onDelete)}
+        >Delete permanently…</button>
       ) : null}
+    </>
+  );
+}
+
+/** The menu's entries as one handler group: every entry closes over a
+ *  callback, and only the families change. */
+type MenuHandlers = {
+  onRestartFresh: () => void;
+  onPause: () => void;
+  onResume: () => void;
+  onArchive: () => void;
+  onDiscard: () => void;
+  onDelete: () => void;
+  onRestore: () => void;
+};
+
+// The open menu: reclassify plus the policy-gated destructive entries,
+// separated when both families show.
+function MenuPopover({ cardId, canReclassify, actions, onPick, onReclassify, ...handlers }: MenuHandlers & {
+  cardId: string;
+  canReclassify: boolean;
+  actions: {
+    showRestartFresh: boolean;
+    showPause: boolean;
+    showResume: boolean;
+    showArchive: boolean;
+    showDiscard: boolean;
+    showDelete: boolean;
+    showRestore: boolean;
+  };
+  onPick: (action: () => void) => void;
+  onReclassify: () => void;
+}) {
+  const { showRestartFresh, showPause, showResume, showArchive, showDiscard, showDelete, showRestore } = actions;
+  const showDivider = (canReclassify || showRestartFresh || showPause || showResume)
+    && (showArchive || showDiscard || showDelete || showRestore);
+  return (
+    <div
+      id={`card-actions-${cardId}`}
+      role="group"
+      aria-label="Card actions"
+      className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border bg-popover p-1 text-sm shadow-md"
+    >
+      <RecoveryEntries
+        canReclassify={canReclassify}
+        showRestartFresh={showRestartFresh}
+        onPick={onPick}
+        onReclassify={onReclassify}
+        onRestartFresh={handlers.onRestartFresh}
+      />
+      <PauseEntries
+        showPause={showPause}
+        showResume={showResume}
+        onPause={() => onPick(handlers.onPause)}
+        onResume={() => onPick(handlers.onResume)}
+      />
+      {showDivider ? <div className="my-1 border-t" /> : null}
+      <DestructiveEntries
+        actions={actions}
+        onPick={onPick}
+        onArchive={handlers.onArchive}
+        onDiscard={handlers.onDiscard}
+        onDelete={handlers.onDelete}
+        onRestore={handlers.onRestore}
+      />
     </div>
   );
 }
@@ -138,9 +273,37 @@ function ReclassifyDialog({ open, onOpenChange, intent, onReclassify }: {
   );
 }
 
-export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, onDelete, onRestore, onReclassify }: {
+// The menu trigger, alone: it is the one control on a card that is always
+// rendered, and keeping it out of CardActionsMenu keeps that function to the
+// state machine it actually owns.
+function MenuTrigger({ cardId, open, onToggle, triggerRef }: {
+  cardId: string;
+  open: boolean;
+  onToggle: () => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <Button
+      ref={triggerRef}
+      size="icon"
+      variant="ghost"
+      aria-label="Card actions"
+      aria-expanded={open}
+      aria-controls={`card-actions-${cardId}`}
+      title="Card actions"
+      onClick={onToggle}
+      className="min-h-11 min-w-11"
+    >
+      <Icon name="MoreHorizontal" className="h-4 w-4" aria-hidden />
+    </Button>
+  );
+}
+
+export function CardActionsMenu({ card, onRestartFresh, onPause, onResume, onArchive, onDiscard, onDelete, onRestore, onReclassify }: {
   card: ManageCardState;
   onRestartFresh: () => void;
+  onPause: () => void;
+  onResume: () => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
@@ -156,19 +319,12 @@ export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, on
   return (
     <>
       <div ref={rootRef} className="relative shrink-0">
-        <Button
-          ref={triggerRef}
-          size="icon"
-          variant="ghost"
-          aria-label="Card actions"
-          aria-expanded={open}
-          aria-controls={`card-actions-${card.id}`}
-          title="Card actions"
-          onClick={() => setOpen((value) => !value)}
-          className="min-h-11 min-w-11"
-        >
-          <Icon name="MoreHorizontal" className="h-4 w-4" aria-hidden />
-        </Button>
+        <MenuTrigger
+          cardId={card.id}
+          open={open}
+          onToggle={() => setOpen((value) => !value)}
+          triggerRef={triggerRef}
+        />
         {open ? (
           <MenuPopover
             cardId={card.id}
@@ -176,6 +332,8 @@ export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, on
             actions={actions}
             onPick={(action) => { setOpen(false); action(); }}
             onRestartFresh={onRestartFresh}
+            onPause={onPause}
+            onResume={onResume}
             onArchive={onArchive}
             onDiscard={onDiscard}
             onDelete={onDelete}

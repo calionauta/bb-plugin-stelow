@@ -14,8 +14,10 @@ import type { AdvanceDeps, CliContext, CliResult, PreparedAdvance } from "./exec
 import {
   commitStage,
   noStageKindRefusal,
+  PAUSED_ADVANCE_REFUSAL,
   type AdvanceServices,
 } from "./execution-advance-card.js";
+import { isPausedCard } from "../lib/worker-action-policy.mjs";
 
 type CliAdvanceDeps = Pick<
   AdvanceDeps,
@@ -69,6 +71,10 @@ export async function advanceCli(
   const card = context.threadId ? deps.getCardByWorkerThread(context.threadId) : undefined;
   if (card) {
     if (deps.isArchivedCard(card)) return { exitCode: 1, stderr: deps.errors.cardArchived };
+    // Same refusal beside the same guard as the RPC, so a worker cannot advance
+    // its own paused card from the terminal either. The sentence is imported,
+    // not re-spelled: two copies drift into two promises.
+    if (isPausedCard(card)) return { exitCode: 1, stderr: PAUSED_ADVANCE_REFUSAL };
     const kindRefusal = noStageKindRefusal(card.kind);
     if (kindRefusal) return { exitCode: 1, stderr: kindRefusal };
   }

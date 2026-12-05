@@ -11,9 +11,12 @@ import { loadComponent } from "./helpers/render-component.mjs";
  * The three lists that describe the same two axes, pinned to the two machines.
  *
  * A card's status was read through the SCOPE normalizer in ten places, and it
- * only ever worked by accident: the scope vocabulary was a twelve-value superset
- * that happened to contain all five card statuses, so every value passed through
- * unchanged. Describing the scope vocabulary accurately — which is what the rest
+ * only ever worked by accident: the scope vocabulary was a superset that
+ * happened to contain every card status, so every value passed through
+ * unchanged. (The counts are left out on purpose — both axes have grown since
+ * this was written, and a number in prose here goes stale without any test to
+ * catch it. `CARD_STATUSES` and `TRACKABLE_STATUSES` are the numbers.)
+ * Describing the scope vocabulary accurately — which is what the rest
  * of this work did — turns that accident into a live fault. `normalizeStatus`
  * returns `pending` for `draft` and `archived`, and every guard of the form
  * `normalizeStatus(card.status) === "archived"` silently starts answering false:
@@ -55,7 +58,7 @@ test("the RPC boundary accepts every trackable status a scope can hold", () => {
     assert.doesNotThrow(() => trackableStatusSchema.parse(status), `${status} must be accepted`);
   }
   // The two axes do not overlap completely, and the split is what proves it: a
-  // card's five and a trackable's eight share `pending`, `in-progress` and
+  // card's statuses and a trackable's share `pending`, `in-progress` and
   // `completed`, and a card status that is not a trackable status must be
   // refused here rather than silently accepted by a merged enum.
   assert.equal(cardStatusSchema.safeParse("draft").success, true);

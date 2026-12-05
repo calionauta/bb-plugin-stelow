@@ -592,6 +592,66 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   function the modal's tiles and the board's Bucket column call. The board column
   keeps the default order there: a control inside the modal must never reorder the
   board behind it.
+- **The bucket tells you which parked cards are duplicates or already done**
+  (`lib/bucket-triage.mjs`, `server/runtime/bucket-triage.ts`; one **Check bucket**
+  button in the gallery header beside the order control). Pressing it compares the
+  parked cards with each other and with master, and prints the verdict on each
+  tile with the evidence it was decided on:
+
+  ```
+  Last checked 12/5/2026, 8:34:24 AM against origin/master — 4 of 12 cards
+  flagged, in 0 repeated requests. Not decided here: whether a request is
+  superseded by a card that is already done (needs a model); whether the change
+  it asks for would break something (needs a model).
+
+  possibly done: "New preset" is already in the product
+      CHANGELOG.md in c1547760
+  possibly done: "Edit Default" is already in the product
+      components/settings/preset-manager-crud.ts in edf8789c
+  possibly done: "Save changes" is already in the product
+      components/settings/preset-manager-form-body.tsx in fedce5b1
+  ```
+
+  One run against the operator's twelve parked cards (`flagged: 4`,
+  `duplicatePairs: 0`, ten flags on four cards; three shown). Only the three
+  `possibly done` lines are quoted, and that is a rule rather than an accident:
+  the check greps the repository it runs in, so a string printed here becomes
+  evidence **for itself** on the next run. `never` and `removed` are unquotable
+  for that reason alone — writing `never committed` about a phrase is how you
+  make that phrase committed. `unmerged` is unquotable for a sharper one: its
+  evidence is the newest commit **on any branch** carrying the string, and this
+  page is on that branch, so the commit it cites moves to whichever edit last
+  changed these lines (`98828156`, then `870299a6` when the next card's line was
+  added, then `46d0a4df` when the numbers were corrected). The three lines above
+  cite commits on master and reproduce from any checkout; reproduce the rest with
+  the command in `docs/bucket-triage.md` instead of quoting it.
+
+  Three deterministic answers, no model call: a **duplicate** (two cards ask for
+  the same thing — token containment of the shorter request, gated at 0.55 with a
+  floor of three shared words, both measured against a real bucket; it matches a
+  re-filed request whose *wording* is close, and a paraphrase in different words
+  scores 0.25 and is deliberately not flagged), and a quoted string that is
+  **present** on the ref (file + introducing commit, resolved for that same file),
+  **removed** (the ref's own history had it), **unmerged** (a branch has it and
+  the ref never did) or **never** committed anywhere. The wording is `possibly
+  done` on purpose: a bug report quotes the message it is about, so a string being
+  present is the report's premise, not proof it is finished. `unmerged` is kept
+  apart from `removed` because a reader told a feature was deleted, citing the
+  commit that added it, learns to distrust the check.
+
+  Every verdict comes from one ref and one search, so the flag's own promise
+  holds: `git show <commit>:<file>` contains the string. What it deliberately does
+  not claim is printed instead of dropped — "superseded", "breaks existing
+  behaviour", a feature named in prose with no string to grep, and a card check at
+  creation time are listed as **Not checked**, because a classification that needs
+  a model must say so rather than guess (see `docs/decision-routing.md`, and the
+  measurements in `docs/bucket-triage.md`). The header line records **when the
+  sweep last ran** and says *"Not checked yet"* before the first one, so an
+  unchecked bucket never reads as a clean one. Nothing here archives, deletes or
+  moves a card: the check
+  classifies and reports, and the reader decides. One sweep answers the whole
+  bucket — ~0.5 ms for the pairwise pass, ~450 ms per quoted string — so it is a
+  button rather than a timer or a per-tile fetch.
 - **The header explains the board at any width** (`PanelHeader`). Build,
   Explore and Research each carried their own copy of one header, and the copy
   turned from a column into a row at `sm` — 640px — which is the width where
@@ -2065,6 +2125,63 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
 - **Restart worker** (`restartWorker`). Fresh thread on the current
   preset from the current stage; applies preset changes. Predecessor
   archived with an inline mention for context.
+- **Pause and Resume** (`pauseCard` / `resumeCard`, `lib/card-pause.mjs`).
+  Pause is the one door that stops a card WITHOUT ending it: the worker
+  stops, and the stage and the checkout stay exactly where they were. It is
+  offered on the card's hero beside the running worker and in the card
+  actions menu — on Build cards only, in both places, because the lightweight
+  tracks have no stage to return to. The menu's "Reclassify workflow…" entry
+  stands down on a paused card too, since a reseed rewinds the very stage the
+  pause is keeping. Pause refuses — naming Resume, or
+  Archive for a track that has no stage to return to — when there is
+  nothing to stop. Resume is the paused card's one primary action: it opens
+  a new worker AT the stage the card paused in, never at the phase's entry
+  stage, so resuming does not silently rewind the workflow. `paused` is not
+  a board column and no drag can reach it, and nothing automated moves a
+  card either direction — Start, Restart, bulk Start, Retry, Restart fresh /
+  Reclassify, `bb stelow done`, Turn into project, `advance` (both the RPC
+  and its CLI twin) and every card move all refuse a paused card at the
+  handler, because the RPC, the CLI, the bulk bar, the worker's own command
+  and the UI reach the same state and a guard only one of them enforces is
+  one the others break. Every door on that list was found the same way — a
+  reviewer drove it and watched a paused card walk back out — and the list
+  kept growing, which is why the rule no longer rests on it. `updateCard`
+  strips the status half of any write to a paused card, so the doors below
+  refuse with a usable sentence at the moment they are tried and the choke
+  point is the net under them: the next writer nobody thought of drops its
+  status change instead of resurrecting the card. Two writers may leave the
+  state, and each says so explicitly — Resume (`leavePaused`) and Archive
+  (`archived` always passes through, exactly as it does for any other card).
+  The advance, promotion and `done` doors are the ones worth naming:
+  `commitStage` writes `statusForStage(stage)`, promotion respawns
+  unconditionally, and `done` completes the card — none can produce
+  `paused`, so any one of them would leave the card `in-progress` or
+  `completed` with a worker id nothing syncs, and `done` makes Resume
+  impossible because both refusal paths then see a terminal status. The two
+  UI offers of the promotion door (the hero's "Turn into project…" and the
+  workspace recovery panel) are hidden on a paused card too, because a
+  disabled control is not a protection either way round. A pause also closes
+  the card's open question rows with reason `paused`, and
+  `servesNoQuestions` keeps the `expired_questions` store off the card too:
+  a timed-out question stayed answerable-but-refused on a paused card until
+  that check covered `paused` alongside the terminal statuses, which is the
+  phantom wait AGENTS.md names as a bug. The rows survive — a question is
+  the card's record — and Resume's new worker re-asks what it needs. Three
+  readers of that rule agree: the board's count, the card's question
+  section, and the `bb stelow status` line, so a worker is never told about
+  a wait nothing can end. The trail therefore states what is true of every
+  store instead of counting one: any question the paused worker had open
+  went quiet with it and the card offers no answer form until Resume
+  re-asks. Both answer doors still refuse a paused card by naming Resume for
+  the RPC/CLI caller. Pausing also refuses while the card's checkout has a
+  `Stelow push` terminal mid-`git push`: the worker is not the only thing
+  using that directory, so the refusal names the two exits (wait for it, or
+  Archive) instead of stopping the worker and writing a clean-stop trail
+  over a live push. The trail entry names the stage, what was kept, and the
+  paused thread's id, which stays in Worker history because the pause clears
+  `worker_thread_id` rather than pointing the card at an archived thread.
+  Retry refuses a paused card instead of reporting a missing thread: it is
+  not a stall, and the reader created this state themselves.
 - **Restart fresh** (`reseedCard`). New worker from triage; scopes and
   comments kept. Resolves the reliable-tier preset like any fresh start
   (card pin, reliable override, band, default). A reseed restarts the
@@ -3766,7 +3883,7 @@ stage labels, where rewording WAS the complaint: doing both in one change would
 have made the move unreviewable, because you could not tell whether a text got
 worse or merely moved.
 
-A card's five statuses (`draft`, `pending`, `in-progress`, `completed`,
+A card's statuses (`draft`, `pending`, `in-progress`, `paused`, `completed`,
 `archived`) were established by asking **who writes the value**, not which
 vocabulary the word appears in. That distinction earned its place immediately: a
 first version of this list had four values and asserted in its own comments that
@@ -3799,7 +3916,7 @@ a reachable one.
 
 It is now `cardStatusSchema` and `trackableStatusSchema`, split by axis. The
 boundary refuses `planning` and `approved`, and refuses `draft` where a pendency
-belongs. **Split rather than narrowed**: narrowing to a card's five would have
+belongs. **Split rather than narrowed**: narrowing to a card's set would have
 broken every scope, task, workflow and phase, which legitimately hold `blocked`,
 `done`, `skipped`, `escalated` and `failed`. The axes overlap on exactly three
 values — `pending`, `in-progress`, `completed` — which is what makes the split
@@ -3816,7 +3933,7 @@ caused it. Deriving was tried and reverted;
 
 **A card's status was being read through the pendency normalizer, at ten
 call sites**, and it only ever worked by accident: the scope vocabulary was an
-inaccurate superset containing all five card statuses, so every value passed
+inaccurate superset containing every card status, so every value passed
 through unchanged. Describing that vocabulary accurately turned the accident into
 a live fault — `normalizeStatus("archived")` returns `pending`, so every guard of
 the form `normalizeStatus(card.status) === "archived"` silently starts answering

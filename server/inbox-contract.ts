@@ -16,6 +16,7 @@ const RESOLUTION_REASONS = [
   "resumed",
   "completed",
   "archived",
+  "paused",
 ] as const;
 
 const inboxEventSnapshotSchema = z.object({

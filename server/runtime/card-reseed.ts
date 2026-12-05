@@ -2,7 +2,7 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { presetBandsForCardKindStage } from "../../lib/preset-staleness.mjs";
 import { researchStrategyById } from "../../lib/research-strategies.mjs";
 import { techniqueById } from "../../lib/technique-catalog.mjs";
-import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
+import { isArchivedCard, isPausedCard } from "../../lib/worker-action-policy.mjs";
 import { freshStatusForReseed, resolveReseedIntent } from "../../lib/workflow-intent-policy.mjs";
 import type { PresetRow } from "../presets.js";
 import type { WorkerCard, WorkerSpawnArgs } from "../workers-types.js";
@@ -126,13 +126,31 @@ export function createCardReseed(deps: ReseedDeps) {
     reseedCard(deps, input);
 }
 
+/**
+ * Why this card cannot be reseeded, or null when it can.
+ *
+ * A reseed replaces the worker AND rewinds the stage to triage, so on a paused
+ * card it is worse than the other three spawn doors: it would destroy the very
+ * stage a pause promises to keep, and leave the card reading Paused with a live
+ * worker nobody resumed (which `shouldSyncThread` then refuses, so the worker's
+ * state never arrives either). Same refusal shape as the rest; Resume is the exit.
+ */
+function reseedRefusal(deps: ReseedDeps, card: WorkerCard): string | null {
+  if (isArchivedCard(card)) return deps.errors.cardArchived;
+  if (isPausedCard(card)) {
+    return "This card is paused — Resume it to continue from its stage, then reseed.";
+  }
+  return null;
+}
+
 async function reseedCard(
   deps: ReseedDeps,
   input: { cardId: string; presetId?: string | null; intent?: string },
 ) {
   const card = deps.getCard(input.cardId);
   if (!card) return reseedFailure(deps.errors.cardNotFound);
-  if (isArchivedCard(card)) return reseedFailure(deps.errors.cardArchived);
+  const refusal = reseedRefusal(deps, card);
+  if (refusal) return reseedFailure(refusal);
   const decision = resolveReseedIntent(card, input.intent);
   if (!decision) return reseedFailure("Only Build cards use a workflow type.");
   const workspace = await deps.cardWorkspace(card);

@@ -3,7 +3,7 @@ import { clearClaimWaiters, waitersForFiles } from "../../lib/card-claims.mjs";
 import { isClaimTerminal } from "../../lib/card-terminal.mjs";
 import { assertCardStatus } from "../../lib/card-status.mjs";
 import { HELD_ACTIVITY } from "../../lib/host-hold.mjs";
-import { stripArchivedResuscitation } from "../../lib/worker-action-policy.mjs";
+import { stripResuscitations } from "../../lib/worker-action-policy.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import type { ActionRecorder } from "./action-log-runtime.js";
 import { isLoggedCardField } from "../../lib/card-log-fields.mjs";
@@ -56,7 +56,12 @@ type CardUpdaterDeps = {
   actions?: ActionRecorder;
 };
 
-type UpdateOptions = { suppressCompletionEvent?: boolean; restoreFromArchive?: boolean };
+type UpdateOptions = {
+  suppressCompletionEvent?: boolean;
+  restoreFromArchive?: boolean;
+  /** The one caller allowed to write a paused card out of `paused`: resume. */
+  leavePaused?: boolean;
+};
 
 export function createCardUpdater(deps: CardUpdaterDeps) {
   return function updateCard(
@@ -68,15 +73,16 @@ export function createCardUpdater(deps: CardUpdaterDeps) {
     // in flight; writing then crashes the whole server process.
     if (!isDatabaseOpen(deps.db)) return;
     const previous = deps.getCard(cardId);
-    // Archived is terminal: strip any status change that would resuscitate the
-    // card (a stopping worker settling after Archive is the classic case).
-    // Archiving itself always passes through, as does an explicit restore
-    // through restoreCard (the only path that may carry restoreFromArchive).
+    // Both terminal-state rules apply: Archived is terminal to everything, and
+    // `paused` is a decision only Resume leaves (or Archive ends). The two
+    // actions that mean to leave their state say so explicitly, so the net needs
+    // no list of writers to stay correct when the next one is added.
     const effective = options?.restoreFromArchive
       ? (fields as Record<string, unknown>)
-      : (stripArchivedResuscitation(
+      : (stripResuscitations(
         previous?.status,
         fields as Record<string, unknown>,
+        options,
       ) as Record<string, unknown>);
     const keys = Object.keys(effective);
     if (keys.length === 0) return;
@@ -178,9 +184,10 @@ function finalCardWrite(
   const write: Record<string, unknown> = { updated_at: deps.now() };
   for (const key of changed) write[key] = effective[key];
   if (options?.restoreFromArchive) return write;
-  return stripArchivedResuscitation(
+  return stripResuscitations(
     deps.getCard(cardId)?.status,
     write,
+    options,
   ) as Record<string, unknown>;
 }
 

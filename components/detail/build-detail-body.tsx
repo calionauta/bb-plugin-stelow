@@ -156,6 +156,8 @@ function BuildDetailLayout({
         card={card}
         onBack={onBack}
         onRestartFresh={() => lifecycle.setRepairOpen(true)}
+        onPause={() => void lifecycle.doPause()}
+        onResume={() => void lifecycle.doResume()}
         onArchive={() => lifecycle.setArchiveOpen(true)}
         onDiscard={() => void lifecycle.openDiscard()}
         onDelete={() => lifecycle.setDeleteOpen(true)}
@@ -166,6 +168,26 @@ function BuildDetailLayout({
       />
       <BuildDetailContent cardId={cardId} inboxEventId={inboxEventId} view={view} />
       <PresetDialogs cardId={cardId} view={view} />
+      <GithubDialogs cardId={cardId} detail={detail} view={view} onPosted={load} />
+      <BuildLifecycleDialogs
+        state={lifecycle}
+        cardDisplayName={card?.displayName ?? null}
+        cardStage={card?.stage ?? null}
+        cardLastError={card?.lastError ?? null}
+      />
+    </div>
+  );
+}
+
+/** Both GitHub dialogs: posting to the linked issue, and drafting the Done comment. */
+function GithubDialogs({ cardId, detail, view, onPosted }: {
+  cardId: string;
+  detail: BuildDetailView["detail"];
+  view: BuildDetailView;
+  onPosted: () => Promise<void>;
+}) {
+  return (
+    <>
       <GithubCompletionDialog
         open={view.githubPostOpen}
         onOpenChange={view.setGithubPostOpen}
@@ -173,7 +195,7 @@ function BuildDetailLayout({
         issueLabel={detail?.githubLink
           ? `${detail.githubLink.repo}#${detail.githubLink.number}`
           : null}
-        onPosted={load}
+        onPosted={onPosted}
       />
       <GithubDoneDraftDialog
         open={view.githubDraftOpen}
@@ -182,13 +204,7 @@ function BuildDetailLayout({
         artifacts={detail?.artifacts ?? []}
         issueRef={detail?.githubLink ? { repo: detail.githubLink.repo, number: detail.githubLink.number } : null}
       />
-      <BuildLifecycleDialogs
-        state={lifecycle}
-        cardDisplayName={card?.displayName ?? null}
-        cardStage={card?.stage ?? null}
-        cardLastError={card?.lastError ?? null}
-      />
-    </div>
+    </>
   );
 }
 

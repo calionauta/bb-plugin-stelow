@@ -1,4 +1,5 @@
 import { questionWaitUpdates } from "../../lib/question-store.mjs";
+import { PAUSED_STATUS } from "../../lib/card-status.mjs";
 import { statusForNewCardWork } from "../../lib/card-work-resume.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import type { WorkerCard } from "../workers-types.js";
@@ -17,7 +18,11 @@ export function shouldSyncThread(card: WorkerCard | undefined): card is WorkerCa
     card?.worker_thread_id &&
     !isArchivedCard(card) &&
     card.status !== "completed" &&
-    card.status !== "blocked",
+    card.status !== "blocked" &&
+    // A paused card has no worker to read (pause clears the id), and this is
+    // the second door out of the same trap: a `paused` row nobody syncs can
+    // never take a stale read latch or an idle timestamp off by reading.
+    card.status !== PAUSED_STATUS,
   );
 }
 
