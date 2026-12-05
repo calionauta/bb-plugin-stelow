@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import type { useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "../../server";
 import {
@@ -9,7 +8,7 @@ import { usePresetManagerAssignments } from "./preset-manager-assignments";
 import { PresetManagerApiSections } from "./preset-manager-api-sections";
 import { usePresetManagerCrud } from "./preset-manager-crud";
 import { PresetManagerDeleteConfirm } from "./preset-manager-delete-confirm";
-import { PresetManagerEditor } from "./preset-manager-editor";
+import { PresetManagerEditorSlot } from "./preset-manager-editor-slot";
 import { presetManagerRouting } from "./preset-manager-routing-props";
 import { PresetManagerRoutingSections } from "./preset-manager-routing-sections";
 import type { PresetManagerPreset } from "./preset-manager-types";
@@ -33,12 +32,6 @@ export function PresetManagerDialog({
 }: PresetManagerDialogProps) {
   const crud = usePresetManagerCrud({ rpc, presets, onChanged, open });
   const assignments = usePresetManagerAssignments(rpc, open);
-  const formRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (crud.formOpen) formRef.current?.scrollIntoView({ block: "nearest" });
-  }, [crud.formOpen]);
-
   const routing = presetManagerRouting(rpc, presets, assignments, crud, onChanged);
 
   return (
@@ -47,22 +40,7 @@ export function PresetManagerDialog({
         fullscreenOnMobile
         className="overflow-y-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-xl"
       >
-        <PresetManagerEditor
-          presets={presets}
-          busy={crud.busy}
-          form={crud.form}
-          formOpen={crud.formOpen}
-          message={crud.message}
-          formRef={formRef}
-          onNew={crud.startNew}
-          onEdit={crud.startEdit}
-          onSetDefault={(preset) => void crud.setDefault(preset)}
-          onDelete={(preset) => crud.requestDelete(preset)}
-          onToggleForm={() => crud.setFormOpen((current) => !current)}
-          onChange={crud.setForm}
-          onSave={() => void crud.save()}
-          onClose={() => onOpenChange(false)}
-        />
+        <PresetManagerEditorSlot crud={crud} presets={presets} />
         <PresetManagerDeleteConfirm crud={crud} assignments={assignments} />
         <PresetManagerRoutingSections routing={routing} />
         <PresetManagerApiSections rpc={rpc} />

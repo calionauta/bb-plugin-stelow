@@ -47,8 +47,21 @@ None pending — all operator guides migrated (see above).
 - `staged-execution-continuity.md`, `restore-dogfood.md` — execution notes.
 - `legacy-compat.md` — every backward-compatibility branch in the boot path,
   tracked for the v1 cleanup.
+- `bucket-cleanout-2026-12.md` — the Bucket column's five stamped UI
+  reports, each one reproduced against master before anything was written: one
+  verdict per card (`fixed here` / `already fixed` / `still broken, not fixed`
+  / `not reproducible`), the code that covers it, and the check behind the
+  verdict. Read it before implementing a report from its own text.
+- `done-cleanout-2026-12.md` — the Done column's review record: one row per
+  card, its verdict (`merged` / `reported` / `superseded` / `unproven`), the
+  command that proves it, and what it delivered. Read it before archiving a
+  Done card, and before trusting a card's own handoff note.
 - `release-incidents.md` — war stories behind the `AGENTS.md` release rules
   (evidence, never rules).
+- `stelow-upstream-ports.md` — findings whose real fix belongs in
+  `calionauta/stelow` (a transition rule, a stage policy, a skill step), with
+  the file and the rule each one changes; the plugin-side findings of the same
+  repair carry a test here instead.
 - `release-runbook.md` — release procedures (cadence, squash typing,
   recovery, verification, frozen 0.3 line); the discipline stays in
   `AGENTS.md`.

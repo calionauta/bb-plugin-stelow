@@ -13,6 +13,7 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { sep } from "node:path";
+import { unseededWorkflowRefusal } from "../../lib/card-seed-guard.mjs";
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import { OWNERSHIP_UNVERIFIED } from "../../lib/ownership-refusal.mjs";
 import {
@@ -266,10 +267,10 @@ export async function ensureProjectArtifacts(
       .then((file) => file.content.includes("current_stage:"))
       .catch(() => false))
   ) {
-    return "state.md is missing for the Stelow workflow. Reseed the workflow.";
+    return unseededWorkflowRefusal("state.md");
   }
   if (!existsSync(tracking)) {
-    return "stelow.json is missing for the Stelow workflow. Reseed the workflow.";
+    return unseededWorkflowRefusal("stelow.json");
   }
   return null;
 }

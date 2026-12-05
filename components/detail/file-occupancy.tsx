@@ -42,6 +42,50 @@ type Exposure = z.infer<typeof rpcContract.sharedCheckoutExposure.output>;
 
 const NO_OTHERS = "No other card holds these files.";
 
+// Before the check, the card half is the whole answer. After it, the verdict IS
+// the answer, and printing this line beside it said the same thing twice in two
+// vocabularies ("no other CARD holds these files" / "no other AGENT is working
+// in this checkout") — the report that opened this card asked for one sentence,
+// not two. The sentence is the verdict's, because it lives next to the reasons
+// it maps.
+function SharedFileLines({ lines, report }: { lines: string[]; report: Exposure | null }) {
+  return (
+    <>
+      {lines.length === 0 && !report
+        ? <p className="text-xs text-muted-foreground">{NO_OTHERS}</p>
+        : null}
+      <ul className="space-y-1">
+        {lines.map((line) => (
+          <li key={line} className="text-xs text-muted-foreground">{line}</li>
+        ))}
+      </ul>
+      {report ? <CheckedVerdict report={report} /> : null}
+    </>
+  );
+}
+
+/** The one control the section carries: spend a subprocess on the question, or
+ * nothing once it has been answered. */
+function CheckButton({ report, checking, check }: {
+  report: Exposure | null;
+  checking: boolean;
+  check: () => void;
+}) {
+  if (report) return null;
+  return (
+    <button
+      onClick={check}
+      disabled={checking}
+      className={
+        "cursor-pointer rounded px-2 py-1 text-xs font-medium text-primary hover:underline "
+        + "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default"
+      }
+    >
+      {checking ? "Checking…" : "Check for other agents"}
+    </button>
+  );
+}
+
 export function FileOccupancy({ occupancy, cardId }: {
   occupancy: FileOccupancyView;
   cardId: string;
@@ -49,8 +93,7 @@ export function FileOccupancy({ occupancy, cardId }: {
   const { report, checking, check } = useCrossThreadCheck(cardId);
   if (occupancy.isolated) return null;
 
-  const others = report?.lines ?? [];
-  const lines = [...occupancy.lines, ...others];
+  const lines = [...occupancy.lines, ...(report?.lines ?? [])];
   const hint = occupancy.shared > 0
     ? `${occupancy.shared} ${occupancy.shared === 1 ? "file" : "files"} another card also holds`
     : undefined;
@@ -60,28 +103,9 @@ export function FileOccupancy({ occupancy, cardId }: {
       title="Shared files"
       subtitle="who else is in the files this card holds"
       hint={hint}
-      action={
-        report ? null : (
-          <button
-            onClick={check}
-            disabled={checking}
-            className={
-              "cursor-pointer rounded px-2 py-1 text-xs font-medium text-primary hover:underline "
-              + "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default"
-            }
-          >
-            {checking ? "Checking…" : "Check for other agents"}
-          </button>
-        )
-      }
+      action={<CheckButton report={report} checking={checking} check={check} />}
     >
-      {lines.length === 0 ? <p className="text-xs text-muted-foreground">{NO_OTHERS}</p> : null}
-      <ul className="space-y-1">
-        {lines.map((line) => (
-          <li key={line} className="text-xs text-muted-foreground">{line}</li>
-        ))}
-      </ul>
-      {report ? <CheckedVerdict report={report} /> : null}
+      <SharedFileLines lines={lines} report={report} />
     </DisclosureSection>
   );
 }

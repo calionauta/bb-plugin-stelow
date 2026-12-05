@@ -82,8 +82,15 @@ function readFacts(deps: BriefingDeps, card: WorkerCard) {
     "SELECT stage, entered_at FROM card_stage_events WHERE card_id = ? ORDER BY entered_at ASC, id ASC",
   ).all(card.id) as Array<{ stage: string; entered_at: number }>;
   const inboxEvents = deps.db.prepare(
-    "SELECT kind, summary, occurred_at, resolved_at FROM inbox_events WHERE card_id = ?",
-  ).all(card.id) as Array<{ kind: string; summary: string; occurred_at: number; resolved_at: number | null }>;
+    "SELECT kind, summary, question_summary, occurred_at, resolved_at, resolved_reason FROM inbox_events WHERE card_id = ?",
+  ).all(card.id) as Array<{
+    kind: string;
+    summary: string;
+    question_summary: string | null;
+    occurred_at: number;
+    resolved_at: number | null;
+    resolved_reason: string | null;
+  }>;
   const facts = catchUpFacts({ since: anchor.since, stageEvents, inboxEvents });
   return { anchor, facts };
 }

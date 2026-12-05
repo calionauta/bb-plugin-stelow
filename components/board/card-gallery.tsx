@@ -1,6 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { TEXT_META } from "../../lib/design-tokens";
+import { STORAGE_KEYS } from "../../lib/panel-storage.mjs";
+import {
+  BUCKET_SORT_OPTIONS,
+  bucketReasonLine,
+  bucketSortOption,
+  bucketValueSignals,
+  normalizeBucketSort,
+  orderBucketCards,
+  type BucketSort,
+} from "../../lib/bucket-order.mjs";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +31,124 @@ type CardGalleryDialogProps = {
   emptyText: string;
   onOpenCard: (card: BoardCardItem) => void;
   onClose: () => void;
+  /** The Bucket orders by choice; a hill pile is one position and keeps its order. */
+  sortable?: boolean;
 };
+
+// The reader's chosen order, remembered the way the board remembers a view.
+//
+// The board already persists its view choice in `localStorage` under a versioned
+// key in `lib/panel-storage.mjs`, so the bucket's order takes the same route
+// rather than inventing component state: a reader who ordered the bucket by
+// value once should not have to choose again after reopening the modal.
+function readStoredSort(): BucketSort {
+  if (typeof window === "undefined") return normalizeBucketSort(null);
+  try {
+    return normalizeBucketSort(window.localStorage.getItem(STORAGE_KEYS.bucketSort));
+  } catch {
+    return normalizeBucketSort(null);
+  }
+}
+
+function storeSort(sort: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.bucketSort, sort);
+  } catch {
+    // Persistence is a convenience; a storage failure must not close the bucket.
+  }
+}
+
+function useBucketSort() {
+  const [sort, setSort] = useState<BucketSort>(readStoredSort);
+  return [
+    sort,
+    (next: string) => {
+      const chosen = normalizeBucketSort(next);
+      storeSort(chosen);
+      setSort(chosen);
+    },
+  ] as const;
+}
+
+/**
+ * The order control, in the modal's own header.
+ *
+ * It is a labelled `<select>` rather than a row of buttons because the four
+ * orders are alternatives, not toggles, and the chosen one has to read as a
+ * sentence. The hint under it says what the chosen order means, which is where
+ * the value order earns its trust: a reader can see what "worth doing first"
+ * weighs before trusting the order it produced.
+ */
+function BucketSortControl({ sort, onChange }: { sort: BucketSort; onChange: (next: string) => void }) {
+  const current = bucketSortOption(sort);
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label className="flex min-w-0 items-center gap-2">
+        <span className={TEXT_META}>Sort</span>
+        <select
+          value={current.id}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 min-w-0 cursor-pointer rounded-md border bg-background px-2 text-sm font-normal text-foreground"
+        >
+          {BUCKET_SORT_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>{option.label}</option>
+          ))}
+        </select>
+      </label>
+      <p className={TEXT_META}>{current.hint}</p>
+    </div>
+  );
+}
+
+/**
+ * The tiles, in the reader's chosen order, each with the reason behind its place.
+ *
+ * The reason line is the whole point of the value order: a card that leads
+ * because a bug fix other cards name is worth nothing to a reader who cannot see
+ * that. `bucketReasonLine` decides what the line may repeat, and the order in
+ * which a tile is placed is the order in which it renders — one list, so the two
+ * cannot disagree.
+ */
+function GalleryTiles({
+  cards,
+  sortable,
+  sort,
+  onOpenCard,
+}: {
+  cards: BoardCardItem[];
+  sortable: boolean;
+  sort: BucketSort;
+  onOpenCard: (card: BoardCardItem) => void;
+}) {
+  // One clock for the order and for the reasons behind it: read separately, a
+  // card parked "29 days" could sort as "30 days" and the tile would contradict
+  // the place it was given.
+  const { ordered, signals } = useMemo(() => {
+    if (!sortable) return { ordered: cards, signals: null };
+    const now = Date.now();
+    return { ordered: orderBucketCards(cards, sort, now), signals: bucketValueSignals(cards, now) };
+  }, [cards, sort, sortable]);
+  return (
+    <ul
+      data-gallery-tiles
+      className="grid content-start items-start justify-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),320px))]"
+    >
+      {ordered.map((card) => {
+        const reason = signals ? bucketReasonLine(signals.get(card.id), sort) : null;
+        return (
+          <li key={card.id} className="min-w-0">
+            <BoardCard
+              card={card}
+              onOpen={() => onOpenCard(card)}
+            />
+            {reason ? <p className={`mt-1 ${TEXT_META}`}>{reason}</p> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 // One expanded modal serves Bucket and hill piles with the same board tiles.
 //
@@ -49,7 +177,9 @@ export function CardGalleryDialog({
   emptyText,
   onOpenCard,
   onClose,
+  sortable = false,
 }: CardGalleryDialogProps) {
+  const [sort, setSort] = useBucketSort();
   return (
     <Dialog
       open={open}
@@ -64,23 +194,12 @@ export function CardGalleryDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
+          {sortable && cards.length > 0 ? <BucketSortControl sort={sort} onChange={setSort} /> : null}
         </DialogHeader>
         {cards.length === 0 ? (
           <p className="text-sm text-muted-foreground">{emptyText}</p>
         ) : (
-          <ul
-            data-gallery-tiles
-            className="grid content-start items-start justify-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),320px))]"
-          >
-            {cards.map((card) => (
-              <li key={card.id}>
-                <BoardCard
-                  card={card}
-                  onOpen={() => onOpenCard(card)}
-                />
-              </li>
-            ))}
-          </ul>
+          <GalleryTiles cards={cards} sortable={sortable} sort={sort} onOpenCard={onOpenCard} />
         )}
       </DialogContent>
     </Dialog>
@@ -117,6 +236,7 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
       emptyText={copy.emptyText}
       onOpenCard={openCard}
       onClose={() => setOpen(false)}
+      sortable
     />
   );
 

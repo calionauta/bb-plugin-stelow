@@ -185,7 +185,7 @@ function TrackBoard(props: TrackViewProps) {
   return (
     <div
       data-testid="kanban-board"
-      className="grid justify-start gap-3 overflow-x-auto lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)] lg:overflow-y-hidden"
+      className="grid items-start justify-start gap-3 overflow-x-auto lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)] lg:overflow-y-auto"
       style={{ gridTemplateColumns: kanbanGridColumns(LIGHTWEIGHT_VISIBLE_COLUMNS, state.collapsedColumns) }}
     >
       {LIGHTWEIGHT_VISIBLE_COLUMNS.map((column) => (

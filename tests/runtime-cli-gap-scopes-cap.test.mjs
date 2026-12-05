@@ -174,3 +174,42 @@ test("a conversion counts how many escalations cite measurements", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a workspace with no tracking file refuses with a named door", async () => {
+  // The gate this suite exists for is a refusal without an exit: gap-scopes
+  // printed its own copy of "stelow.json is missing … Reseed the workflow." —
+  // no command, no verb — while the comment eight lines below said reading the
+  // shared sentence is the point. Every worktree of this repo lacks a
+  // stelow.json, so this shape is ordinary rather than exotic.
+  const dir = mkdtempSync(join(tmpdir(), "stelow-gap-unseeded-"));
+  try {
+    const { invoke } = cliHarness({
+      workspacePath: dir,
+      gapState: gapStateFor(["promo codes ignored"]),
+    });
+    const result = await invoke(["gap-scopes"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /^stelow\.json /, "the refusal names the missing file");
+    assert.match(result.stderr, /bb stelow seed --project/, "and the command that clears it");
+    assert.match(result.stderr, /report it and stop/, "and the exit a card worker has instead");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a tracking file that does not parse refuses with the same named door", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "stelow-gap-unparsed-"));
+  try {
+    writeFileSync(join(dir, "stelow.json"), "{ not json", "utf8");
+    const { invoke } = cliHarness({
+      workspacePath: dir,
+      gapState: gapStateFor(["promo codes ignored"]),
+    });
+    const result = await invoke(["gap-scopes"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /bb stelow seed --project/, "a corrupt file gets the same door");
+    assert.match(result.stderr, /report it and stop/, "and the card-worker exit, not a guess");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -483,7 +483,23 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   outcomes, entry checkpoints, labels, and stage-to-column projection) is
   derived from one workflow catalog; Research/Explore own their separately
   derived Bucket/Doing/Done lifecycle. Columns collapse (persisted); cards
-  move via drag-drop.
+  move via drag-drop. **A column has a floor and no ceiling** (`min-h-40`,
+  no height class): it grows with its cards, and the board is the one surface
+  that scrolls — each column used to cap itself at the board's height and
+  scroll its own card list, which hid the last cards behind a scrollbar and
+  squeezed a short phase's cards when a neighbour was tall. `items-start` on
+  the grid keeps a short column at its own height instead of stretching it.
+  On a phone the board is a snap rail and the columns behave the same way.
+  That geometry holds on all three boards — Build, Research and Explore; the
+  generic board spells the same rule in its own class string, so both are
+  pinned. **A collapsed column is the exception: it keeps the full-height
+  rail** (`md:self-stretch`) it had when every column was stretched, because
+  Archived is collapsed by default and a 160px stub beside the open columns
+  would read as a broken column rather than a shut one. Only the collapsed
+  case stretches.
+  Pinned by `tests/board-column-alignment.test.mjs` (the column refuses an
+  inner scroller, and a collapsed column still stretches) and
+  `tests/kanban-mobile-layout.test.mjs` (both board grids own the overflow).
 - **A drop that changes nothing changes nothing.** Dragging is the most
   accidental gesture in the UI, and `moveCard` was doing real work to a no-op:
   a card nudged a few pixels and released in its own column was rewritten to
@@ -528,6 +544,54 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   the board label map, never a pasted string. Moving a card that already has a
   worker into the Bucket is refused with a named exit (parking it would
   orphan the worker) — archive it or move it to a phase instead.
+- **The bucket is ordered by what the reader came to find** (`lib/bucket-order.mjs`,
+  the modal's header). Four orders, in one header `<select>`: last changed (the
+  default, and the order the board has always shown), oldest first, newest first,
+  and worth doing first. The chosen order is remembered in `localStorage` under
+  `STORAGE_KEYS.bucketSort` — the same route as the board's view choice, so a
+  reader who ordered by value once does not choose again on every open; a hill
+  pile, which is one position rather than four orders, gets no control at all.
+  The fourth is a judgement, so it is a judgement the reader can retrace: the key
+  weighs the card's intent (`bugfix` 4, `feature`/`new-product` 3,
+  `refactor`/`investigate` 1; anything else 0), how many other cards name it in
+  their prompt (`+3` each, **capped at three cards**), how many files it names
+  when it names more than one (`+1` each, **capped at three files**), how many
+  cards it names (`+1` each, **capped at two cards**), whether it repeats an older
+  card's title here (`−3`), and its age at the moment of opening (a month `+1`, two
+  months `+2`, a quarter `+3`, **capped at three months**). Every card that scores
+  renders its reasons under the tile, in words: `bug fix · named by 2 cards ·
+  parked 40 days`. A bug fix two cards are waiting on leads; an investigation
+  nobody mentions comes last.
+
+  **The line and the score are the same number.** Each reason carries the points it
+  contributed and the score is their sum, so the words can never imply a
+  contribution the card did not get. Where a cap stopped a count from counting for
+  more, the line says both true things — `named by 4 cards, 3 counted` — because
+  the real count is the fact about the card and the counted amount is what the
+  position was bought with. A reason worth zero points is not printed at all, which
+  is why a card parked five days shows no wait line: under a month, its age moved
+  nothing, and naming it would claim otherwise.
+
+  Under a date order those lines stay quiet, because the dates placed the card and
+  the tile already shows its intent as a pill; a duplicate still warns the reader,
+  in either order. The wait is among the suppressed ones, and **the reason is not
+  that the tile already covers it**. A bucket tile does show a wait —
+  `idleDurationLabel` renders for any card whose `activity` is `idle`, which a
+  never-started card is — but the tile measures it from `updatedAt`, the last write
+  to the row, which a sync poll can move. This key measures the request's whole life
+  from `createdAt`, which nothing rewrites; the two agree only while the row has not
+  been touched since it was captured. Under a date order the line stays quiet
+  because the dates placed the card, so printing the age would read as a
+  justification when it was only an observation. Where the wait *is* the reason —
+  the value order — it is always printed, and printed from `createdAt`, so the
+  number the order used is the number the reader sees.
+
+  No model call, no new table: `orderBucketCards(cards, sort, now)` is a pure
+  function in `lib/`, reproducible for the same cards on the same clock (a fixed id
+  tie-break, so even identical timestamps order the same way), and it is the same
+  function the modal's tiles and the board's Bucket column call. The board column
+  keeps the default order there: a control inside the modal must never reorder the
+  board behind it.
 - **The header explains the board at any width** (`PanelHeader`). Build,
   Explore and Research each carried their own copy of one header, and the copy
   turned from a column into a row at `sm` — 640px — which is the width where
@@ -849,7 +913,18 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   change is worse than no briefing, since the reader cannot tell it from the real
   ones. Every failure path (spawn, timeout, empty output, no preset) degrades to
   the facts, and `STELOW_COMMS=0` removes the prose and never the facts. It
-  writes nothing and advances nothing. Artifacts are deliberately NOT a fact
+  writes nothing and advances nothing. A question row becomes an ANSWER only
+  when it was closed as answered: `superseded`, `completed` and `archived` are
+  the card closing, not a person deciding, and the card no longer prints "you
+  answered" over a decision nobody made. The fact's text is the recorded
+  question, never the inbox row's `summary` — that column holds the waiting
+  notice ("The agent is waiting for your answer to continue."), so quoting it
+  produced a line the data never supported. A fact with no recorded text names
+  itself ("asked", "failed") instead of dangling a colon over nothing, which is
+  what a row resolved before it carried a question looked like — in the catch-up
+  line and in the briefing prompt, which is handed the same fact list and used
+  to spell the colon a second time.
+  Artifacts are deliberately NOT a fact
   kind: the manifest carries a path and a stage and no registration time, so
   "this is new since you looked" cannot be derived from it and is not guessed.
   The section is named a summary of what the card recorded, never a channel —
@@ -964,7 +1039,10 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   collision, which the lock wall cannot report because it only speaks once one
   has happened; it renders nothing under a managed worktree — isolation is why
   there is nothing to say — and a lapsed lease is named as lapsed rather than
-  shown as held.
+  shown as held. An empty claim list is stated once ("No other card holds these
+  files.") and only while it is the whole answer: once the cross-thread half
+  below has been checked, that verdict owns the sentence about an empty
+  checkout, and the claim line does not repeat it in different words.
 - **Other agents in the same checkout.** The claim ledger can only see cards: a
   thread outside Stelow never acquires a claim. That is not a rare corner, because
   a card's spawn environment comes from its preset and the built-in fallback
@@ -1687,10 +1765,12 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   hero in both tracks): preset pill + provider/model + inline note
   (applies to the next worker — Resume keeps the current one); completed
   cards instead show the preset recorded for their completed worker, real
-  "Change preset…" outline button (board presets, Board default, the live
-  provider/model catalog, and Custom; providers with no listed models are
-  not offered as choices, and Apply is enabled by the same effective value
-  the dialog shows), stale-preset warning with restart
+  "Change preset…" outline button (Board default first, then the saved board
+  presets, then Custom — the live provider/model catalog opens under Custom,
+  and a picked model keeps it open, rather than sitting below the presets the
+  reader came for; providers with no listed models are not offered as choices,
+  and Apply is enabled by the same effective value the dialog shows),
+  stale-preset warning with restart
   action, then a divider with recovery/danger actions — restart fresh,
   archive, delete archived cards behind confirms — all real outline
   buttons, archive/delete in destructive tone. Worker history collapses
@@ -2280,7 +2360,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   `setDefaultPreset`). Provider, model, reasoning and permission mode come
   from BB's own pickers (live catalog with search, same as the new-card
   composer) shared with the card override dialog; environment kind stays a
-  preset field. Built-ins protected.
+  preset field. Built-ins protected. One editor serves one purpose at a time:
+  it is absent until New preset or a row's Edit opens it, Edit reuses and
+  retitles that same editor rather than stacking a second one, a successful
+  save collapses it back to the list, and its own Close collapses the editor —
+  only the dialog's Close closes the manager.
   The preset also carries its worktree setting, editable from this dialog as
   an on/off field:
   **Isolated worktree** seeds the card composer's environment picker on a
@@ -3529,12 +3613,21 @@ one input, one artifact.*
   **clean** (exit 0), **failed** (exit 1, findings at `--fail-on`,
   default high), or **did-not-run** (exit 2 — report missing,
   unreadable, unknown format, or `--require-scanners` coverage
-  incomplete). The verdict records against the exact Git root + HEAD
+  incomplete). The verdict records against the exact checkout + HEAD
   (`scan_runs`, same shape as `verification_runs`); `done` refuses
   without a recorded clean scan at this HEAD, with a different next
   action per state (run the missing scanners vs fix the findings vs
   re-scan after the audit). `verify --tests` warns the scan state
-  early so it never ambushes at `done`. Operator guide:
+  early so it never ambushes at `done`. "Checkout" means one repository,
+  not one directory: a receipt recorded at the project checkout and checked
+  against a card's linked worktree of it at the same HEAD is the same
+  checkout, so a worktree card's own host-run receipt counts
+  (`sameGitEvidence`, `lib/audit-verification.mjs`). The rule reads the
+  repository only on the fresh side — the receipt stores a path, not a
+  repository — so the mirror image (a worktree receipt checked against the
+  main checkout) still refuses, and a re-run of `verify --tests` in the
+  card's workspace clears it. A receipt from another HEAD always refuses.
+  Operator guide:
   [docs/security-scans.md](./docs/security-scans.md).
 - **Shared machinery.** Board column components, list view, status
   pill, hero, questions, presets, retry/restart/reseed, worker

@@ -14,4 +14,5 @@ export const STORAGE_KEYS: {
   researchView: string;
   exploreView: string;
   reviewQueue: string;
+  bucketSort: string;
 };
