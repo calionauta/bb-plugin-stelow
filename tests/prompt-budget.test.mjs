@@ -18,7 +18,7 @@ import {
   clausesWithoutCeiling,
 } from "../lib/prompt-clause-budgets.mjs";
 import { BUILDER_CLAUSES, CLAUSE_ORDER } from "../server/runtime/workflow-shared.ts";
-import { DONE_PROTOCOL_CORE } from "../server/runtime/plugin-protocols.ts";
+import { DONE_PROTOCOL_BUILD, DONE_PROTOCOL_CORE } from "../server/runtime/plugin-protocols.ts";
 
 /**
  * The prompt budget, pinned.
@@ -53,9 +53,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
  * and explore 8,603 -> 6,702, because 2,300 characters of build-only
  * completion protocol left them and no clause was lost in exchange. */
 const CHAR_CEILINGS = {
-  spawn: 13_300,
-  restart: 12_980,
-  reseed: 12_440,
+  spawn: 13_107,
+  restart: 12_784,
+  reseed: 12_247,
   research: 9_710,
   explore: 6_720,
 };
@@ -275,6 +275,49 @@ const pasting = builders.filter((file) =>
   readFileSync(join(root, file), "utf8").includes("CRITICAL — User input contract:"),
 );
 assert.deepEqual(pasting, [], `no builder may paste the ask contract; it interpolates the const. Pasting: ${pasting.join(", ")}`);
+
+// A brief that gets cheaper by getting vaguer is a regression, not a saving.
+// The build completion clause was shrunk by folding two advisory instructions
+// into one sentence and by dropping the copy of COMMAND_FAILURE_RULE it
+// restated on every path — and both are exactly the shapes a later "make it
+// shorter" edit would finish by deleting a rule. These pins name the rules that
+// must survive, so the next shrink has to remove a repetition, not a promise.
+{
+  const rules = [
+    "`bb stelow verify-tasks`",
+    "`bb stelow gap-triage`",
+    "report their findings honestly in audit.md",
+    "advisory",
+    "neither blocks `done`",
+    "say so in audit.md",
+    "the routing below never changes",
+    "`bb stelow gap-scopes`",
+    "`bb stelow advance execution`",
+    "Acceptance criteria",
+    "Git evidence",
+    "Execution context",
+    "git rev-parse --show-toplevel",
+  ];
+  for (const rule of rules) {
+    assert.ok(DONE_PROTOCOL_BUILD.includes(rule), `the completion clause still states: ${rule}`);
+  }
+
+  // Stated once, not twice. Two sentences carrying one rule is what the shrink
+  // removed, and a second copy is how the clause grows back without anyone
+  // deciding to grow it.
+  assert.equal(
+    (DONE_PROTOCOL_BUILD.match(/advisory/gi) ?? []).length,
+    1,
+    "the advisory rule renders once in the build completion clause",
+  );
+
+  // The restatement stays out: COMMAND_FAILURE_RULE is in the same prompt, so a
+  // second reading of "read the stderr and carry on" is paid by every path.
+  assert.ok(
+    !/read its stderr/.test(DONE_PROTOCOL_BUILD),
+    "the completion clause does not restate the command-failure rule",
+  );
+}
 
 // Both figures, labelled. The naive one counts shared clauses rendering into the paths
 // that owe them, so it is context; the composed one is the target. Printing only the

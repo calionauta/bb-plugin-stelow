@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isActionCause } from "../lib/action-kinds.mjs";
-import { clientErrorCause, normalizeClientError } from "../lib/client-error-cause.mjs";
+import { clientErrorCause, isBenignClientError, normalizeClientError } from "../lib/client-error-cause.mjs";
 import { READ_STREAK_WARN_AT } from "../lib/host-read-streak.mjs";
 import { reportClientError } from "../server/runtime/client-error-report.ts";
 import { createReadStreaks } from "../server/runtime/read-streak-wiring.ts";
@@ -112,6 +112,40 @@ test("clientErrorCause groups messages that differ only by a host card id", () =
   );
 });
 
+// A named status is the one number that identifies a failure rather than
+// counting something in it. Masking it collapses "status 500" and "status 404"
+// into one cause, which is the opposite of what this cause is for; a number that
+// is not a status is still a count and must still group.
+test("clientErrorCause keeps a named HTTP status as the failure's identity", () => {
+  assert.notEqual(
+    clientErrorCause("rpc", "request failed with status 500"),
+    clientErrorCause("rpc", "request failed with status 404"),
+  );
+  assert.equal(
+    clientErrorCause("rpc", "fetch returned HTTP 503"),
+    clientErrorCause("rpc", "fetch returned HTTP 503"),
+  );
+  assert.equal(
+    clientErrorCause("board", "timed out after 30 seconds"),
+    clientErrorCause("board", "timed out after 60 seconds"),
+    "a number in a message that names no status is a count and still groups",
+  );
+  // The whole-message version of this rule spared every 3-digit number once the
+  // word "status" appeared, so a duration sharing that message split one
+  // failure into a cause per occurrence. Only the code in its identifying
+  // position survives; the duration beside it is still a count.
+  assert.equal(
+    clientErrorCause("rpc", "request failed with status 500 after 250 ms"),
+    clientErrorCause("rpc", "request failed with status 500 after 300 ms"),
+    "a status-named message still groups when only its duration differs",
+  );
+  assert.equal(
+    clientErrorCause("rpc", "RPC status 500: 200 rows"),
+    clientErrorCause("rpc", "RPC status 500: 400 rows"),
+    "a status-named message still groups when only its row count differs",
+  );
+});
+
 test("clientErrorCause separates genuinely different failures", () => {
   assert.notEqual(
     clientErrorCause("board", "network unreachable"),
@@ -148,6 +182,29 @@ test("reportClientError records one ui.error row keyed by the message fingerprin
   assert.equal(row.detail.surface, "Board / Detail");
   assert.equal(row.detail.message, "Failed to read card_1234");
   assert.equal(row.detail.stack, "Error: nope\n    at render");
+});
+
+// The browser's own layout warnings are not plugin faults. Recording them as
+// `ui.error` — the cause the triage guide reads as "browser-side bug" — made one
+// benign warning 100% of that channel's contents: 163 occurrences in 10.6s, the
+// only `ui.error` row there was, so nothing in it was ever worth triaging.
+test("reportClientError drops the browser's own benign layout warnings", () => {
+  const actions = collectingActions();
+  for (const message of [
+    "ResizeObserver loop completed with undelivered notifications.",
+    "ResizeObserver loop limit exceeded",
+    "  ResizeObserver loop limit exceeded.  ",
+  ]) {
+    assert.deepEqual(reportClientError(actions, { surface: "window", message }), { ok: true });
+  }
+  assert.equal(actions.recorded.length, 0, "a benign layout warning writes no ui.error row");
+  assert.equal(isBenignClientError("ResizeObserver loop limit exceeded"), true);
+  assert.equal(
+    isBenignClientError("ResizeObserver loop failed to notify a card"),
+    false,
+    "only the engine's two exact warnings are benign — anything else still reports",
+  );
+  assert.equal(isBenignClientError(null), false);
 });
 
 test("reportClientError leaves cardId and stack null when the input omits them", () => {

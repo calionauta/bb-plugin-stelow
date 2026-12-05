@@ -123,8 +123,8 @@ export const DONE_PROTOCOL_BUILD =
   "Build cards complete only at the `audit` stage. Before Build `done`, run `bb stelow verify --tests` \
 and `bb stelow scan --report` from the final checkout; both record at this Git root and HEAD, \
 and `done` refuses without a clean scan. \
-Run `bb stelow verify-tasks` and report any unmet findings honestly in audit.md — advisory only, it never blocks `done`. Run `bb stelow gap-triage` \
-and, if it dismisses any escalated gap, say so honestly in audit.md (advisory only; the routing below never changes). If the execution critique \
+Run `bb stelow verify-tasks` and `bb stelow gap-triage`, and report their findings honestly in audit.md — both are advisory and neither blocks `done`; \
+if gap-triage dismisses an escalated gap, say so in audit.md, and the routing below never changes. If the execution critique \
 escalates gaps, run `bb stelow gap-scopes` and loop back with `bb stelow advance execution` — a card with open gaps is not done, it is back in \
 execution. Execute the new rework scopes, re-run the critique, and only then return to audit for `done`: `done` refuses while escalated gaps \
 lack scopes or rework scopes stay open. Documented debt past its `expires` date rejoins that loop — re-scope it, re-date it with an owner, or fix \
@@ -132,8 +132,8 @@ it inline. Then write `<state-dir>/audit.md` and register it in state.md under `
 It must contain headings for Acceptance criteria, Verification, Tests (the exact host-run command and result), Git evidence (branch/commit or \
 explicit non-Git reason), and Execution context. Under Execution context, record the absolute path of the checkout you actually wrote to (confirm \
 it with `pwd` / `git rev-parse --show-toplevel`) and state that you did not write outside it; the host refuses `done` when it does not match \
-this card's own workspace, and its error names the exact path to record. `done` refuses otherwise and names the fix — read its stderr and keep \
-working instead of stopping. When you commit this work to the checkout, the run bundle is already fresh: `done` refreshes `docs/runs/<card>/` \
+this card's own workspace, and its error names the exact path to record. `done` refuses otherwise and names the fix. \
+When you commit this work to the checkout, the run bundle is already fresh: `done` refreshes `docs/runs/<card>/` \
 plus `manifest.md` (SHA pins, gap counts) automatically on every completion and prints the paste-ready trailer in its output — a reopened card \
 that completes again refreshes it again. Commit that directory with the work, then paste the trailer block below the commit subject: a commit \
 cannot carry files, so the bundle plus the trailer is the durable audit link. Between completions, `bb stelow export --check` reports changed, \
