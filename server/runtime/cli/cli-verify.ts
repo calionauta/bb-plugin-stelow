@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { expiredDebts } from "../../../lib/gap-debt.mjs";
-import { FROZEN_ACCEPTANCE_FILE, frozenAcceptanceReadiness, parseFrozenAcceptance } from "../../../lib/audit-verification.mjs";
-import { unmappedCriterionConditions } from "../../../lib/trackable-evidence.mjs";
+import { frozenAcceptanceWarningText } from "../../../lib/build-gates.mjs";
+import { parseWorkflowConfig, resolveRedFirstMode } from "../../../lib/workflow-config.mjs";
 import { frozenGatesEnabled } from "../../scope-batch-gates.js";
 import { isDoneStatus, isSkippedStatus } from "../../../lib/trackables.mjs";
+import { readFrozenSnapshot } from "./cli-done-refusals.js";
 import {
   exploreVerifyReport,
   exploreVerifyText,
@@ -265,55 +266,55 @@ function gapWarning(gapLoop: GapLoop): string {
 /** The same frozen acceptance done enforces, surfaced early: a stale freeze
  * or a missing baseline/test mapping/red proof warns here instead of
  * ambushing at done. Warn-only — verify never blocks on it. Read-only and
- * fail-open: no snapshot file means nothing to warn about. */
+ * fail-open: no snapshot file means nothing to warn about.
+ *
+ * The mode comes from the same `resolveRedFirstMode` `done` reads, so "Off"
+ * stays quiet here too instead of warning about a gate the card does not run. */
+/** The card's workflow state dir, or null when it cannot be resolved. Split
+ * out so the warn path stays inside its size budget without being compressed. */
+async function frozenStateDir(deps: CliDeps, card: WorkerCard): Promise<string | null> {
+  try {
+    const workspace = await deps.cardWorkspace(card);
+    return workspace && card.dir_hash
+      ? await deps.workflowStateDir(workspace.path, card.id, card.dir_hash)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** HEAD for the staleness check; null when unknown, because a missing HEAD
+ * must not suppress the other findings. */
+async function frozenHeadSha(deps: CliDeps, card: WorkerCard): Promise<string | null> {
+  try {
+    const checkout = await deps.cardCheckout(card);
+    const evidence = checkout ? await deps.gitEvidence(checkout.path) : null;
+    return evidence?.headSha ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function frozenAcceptanceWarning(
   deps: CliDeps,
   card: WorkerCard,
 ): Promise<string> {
   if (!frozenGatesEnabled()) return "";
-  let stateDir: string | null = null;
-  try {
-    const workspace = await deps.cardWorkspace(card);
-    stateDir = workspace && card.dir_hash
-      ? await deps.workflowStateDir(workspace.path, card.id, card.dir_hash)
-      : null;
-  } catch {
-    return "";
-  }
+  const stateDir = await frozenStateDir(deps, card);
   if (!stateDir) return "";
-  const raw = await deps.bb.sdk.files
-    .read({ path: join(stateDir, FROZEN_ACCEPTANCE_FILE) })
+  const snapshot = await readFrozenSnapshot(deps, stateDir);
+  if (snapshot === null) return "";
+  const stateBlob = await deps.bb.sdk.files
+    .read({ path: join(stateDir, "state.md") })
     .then((file) => file.content)
     .catch(() => null);
-  if (raw === null) return "";
-  const snapshot = parseFrozenAcceptance(raw) ?? { baseline: null, testMap: null, redProof: null, freezeSha: null };
-  let headSha: string | null = null;
-  try {
-    const checkout = await deps.cardCheckout(card);
-    const evidence = checkout ? await deps.gitEvidence(checkout.path) : null;
-    headSha = evidence?.headSha ?? null;
-  } catch {
-    /* staleness stays unknown without HEAD; the other checks still warn */
-  }
-  const check = frozenAcceptanceReadiness({ ...snapshot, headSha });
-  if (check.ready) return "";
-  const rows: string[] = [];
-  if (check.code === "UnmappedCriterion") {
-    const entries: unknown[] = Array.isArray(snapshot.testMap) ? snapshot.testMap : [];
-    const criteria = entries.map((entry: unknown) =>
-      entry && typeof entry === "object"
-        ? ((entry as { criterion?: unknown; name?: unknown }).criterion ??
-          (entry as { name?: unknown }).name ?? entry)
-        : entry,
-    );
-    for (const condition of unmappedCriterionConditions({ criteria, testMap: snapshot.testMap })) {
-      rows.push(`UNMAPPED ${condition.message}`);
-    }
-  } else {
-    rows.push(`FROZEN ${(check.code ?? "FrozenAcceptance").toUpperCase()} ${(check.error ?? "").split("\n")[0]}`);
-  }
-  if (rows.length === 0) return "";
-  return `\nWARNING: frozen acceptance open (done will refuse):\n${rows.join("\n")}`;
+  const headSha = await frozenHeadSha(deps, card);
+  const mode = resolveRedFirstMode(parseWorkflowConfig(stateBlob, { strict: true }));
+  // The sentence and its detail come from the SAME outcome `done` acts on. This
+  // used to be a second, refusal-shaped reading of what a finding means, so
+  // verify told an advisory card "done will refuse" — a promise the submit
+  // broke. Wording lives next to the outcome in lib/build-gates.mjs.
+  return frozenAcceptanceWarningText({ ...snapshot, headSha }, mode);
 }
 
 /** Research and explore verify their own deliverable through the pure

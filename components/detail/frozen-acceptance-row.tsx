@@ -9,8 +9,8 @@ import { TEXT_META } from "../../lib/design-tokens";
  * acceptance for a scope — its test_map entries, each pinned by freeze_sha
  * and proven by red_proof — and never offers an "Accept" action. Human
  * disposition is written by a person; a freeze is written by the verify
- * pipeline. One row per fact, so a reader can never mistake a lock for a
- * receipt.
+ * pipeline. One row per fact, so a reader can never mistake a frozen proof
+ * for a receipt.
  *
  * Renders nothing when there is no frozen technical acceptance to mirror:
  * an absent freeze is an absent fact, never a warning.
@@ -69,8 +69,9 @@ export function FrozenAcceptanceRow({ entries, freezeSha, currentHeadSha }: {
             frozen: entry.frozen ?? (freezeSha ? true : false),
             redProof: entry.redProof ?? null,
           });
-          // red_proof decides red vs green; the lock marks the frozen state
-          // so colour is never the only signal.
+          // The badge is the gate's verdict per entry (`frozenBadgeFor` calls
+          // the gate's own `isCertifyingRedProof`), and the glyph is labelled
+          // for assistive tech so the state is never colour alone.
           return (
             <li
               key={entry.test}

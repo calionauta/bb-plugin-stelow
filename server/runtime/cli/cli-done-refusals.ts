@@ -1,6 +1,7 @@
 import { expiredDebts } from "../../../lib/gap-debt.mjs";
 import { FROZEN_ACCEPTANCE_FILE, parseFrozenAcceptance } from "../../../lib/audit-verification.mjs";
-import { doneBuildGates, frozenAcceptanceGates } from "../../../lib/build-gates.mjs";
+import { doneBuildGates, frozenAcceptanceOutcome } from "../../../lib/build-gates.mjs";
+import { parseWorkflowConfig, resolveRedFirstMode } from "../../../lib/workflow-config.mjs";
 import { countScopeDialects } from "../../../lib/spec-scope-reader.mjs";
 import { isDoneStatus, isSkippedStatus } from "../../../lib/trackables.mjs";
 import { frozenGatesEnabled } from "../../scope-batch-gates.js";
@@ -8,6 +9,22 @@ import { latestSpecTech, loadCardScopes } from "../../scopes.js";
 import type { CliDeps } from "./cli-deps.js";
 import type { WorkerCard } from "../../workers-types.js";
 import { join } from "node:path";
+
+/** Read the card's frozen snapshot once, in the shape every frozen consumer
+ * wants. Null means "no snapshot was ever taken" (old cards fail open);
+ * `{}` is a present-but-junk file, which opts the card in on purpose. */
+export async function readFrozenSnapshot(
+  deps: CliDeps,
+  stateDir: string | null,
+): Promise<Record<string, unknown> | null> {
+  if (!stateDir) return null;
+  const raw = await deps.bb.sdk.files
+    .read({ path: join(stateDir, FROZEN_ACCEPTANCE_FILE) })
+    .then((file) => file.content)
+    .catch(() => null);
+  if (raw === null) return null;
+  return parseFrozenAcceptance(raw) ?? { baseline: null, testMap: null, redProof: null, freezeSha: null };
+}
 
 /**
  * The reasons a build card cannot be done.
@@ -80,26 +97,27 @@ scope(s) still open — finish them, then run done again:\n${
   }`;
 }
 
-/** Frozen technical acceptance: a present snapshot opts the card into the
- * lock (baseline, test_map, red_proof, freeze_sha at this HEAD). Absent
- * means no snapshot was ever taken — old cards fail open. Behind the
- * STELOW_FROZEN_GATES kill-switch with the batch gates. Runs after the
- * rework loop (known rework first) and before the live test-run check (the
- * freeze must name the HEAD the run just verified). */
-export async function frozenAcceptanceRefusal(
+/** Frozen technical acceptance: a present snapshot is checked against the four
+ * facts (baseline, test_map, red_proof, freeze_sha at this HEAD) and the
+ * CARD'S OWN Acceptance-tests mode decides what a finding means — strict
+ * refuses, advisory reports and completes, off does not run the gate. The mode
+ * comes from `resolveRedFirstMode` over the same state.md the helper reads, so
+ * `done` and scope close cannot disagree about it. `STELOW_FROZEN_GATES` stays
+ * the rollout kill-switch on top of the mode. Absent snapshot means no snapshot
+ * was ever taken — old cards fail open. Runs after the rework loop (known
+ * rework first) and before the live test-run check (the freeze must name the
+ * HEAD the run just verified). */
+export async function frozenAcceptanceCheck(
   deps: CliDeps,
   stateDir: string | null,
   headSha: string | null,
-): Promise<string | null> {
-  if (!frozenGatesEnabled()) return null;
-  if (!stateDir) return null;
-  const raw = await deps.bb.sdk.files
-    .read({ path: join(stateDir, FROZEN_ACCEPTANCE_FILE) })
-    .then((file) => file.content)
-    .catch(() => null);
-  if (raw === null) return null;
-  const snapshot = parseFrozenAcceptance(raw) ?? { baseline: null, testMap: null, redProof: null, freezeSha: null };
-  return frozenAcceptanceGates({ ...snapshot, headSha });
+  stateBlob: string | null,
+): Promise<{ refusal: string | null; warning: string | null }> {
+  if (!frozenGatesEnabled()) return { refusal: null, warning: null };
+  const snapshot = await readFrozenSnapshot(deps, stateDir);
+  if (snapshot === null) return { refusal: null, warning: null };
+  const mode = resolveRedFirstMode(parseWorkflowConfig(stateBlob, { strict: true }));
+  return frozenAcceptanceOutcome({ ...snapshot, headSha }, mode);
 }
 
 /** Invisible-scopes companion: audit with zero synced scopes but scope

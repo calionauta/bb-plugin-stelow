@@ -16,6 +16,7 @@ export declare function frozenAcceptanceReadiness(input?: {
   freezeSha?: unknown;
   headSha?: unknown;
 }): { ready: true; code: null; error: null } | { ready: false; code: string; error: string };
+export declare function isCertifyingRedProof(redProof?: unknown): boolean;
 export declare function frozenDetailView(snapshot?: unknown, headSha?: unknown): {
   frozenTestMap: Array<{ test: string; frozen: boolean; redProof: unknown }>;
   freezeSha: string | null;
