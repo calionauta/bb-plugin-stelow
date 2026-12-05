@@ -9,7 +9,7 @@ export type InboxEventInput = {
   holder?: { cardId: string; file: string } | null;
 };
 
-export type InboxResolutionReason = "answered" | "superseded" | "resumed" | "completed" | "archived";
+export type InboxResolutionReason = "answered" | "superseded" | "resumed" | "completed" | "archived" | "paused";
 
 export declare const RESOLUTION_REASONS: InboxResolutionReason[];
 

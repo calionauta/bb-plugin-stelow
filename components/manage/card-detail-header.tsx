@@ -161,43 +161,70 @@ function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
   );
 }
 
-export function CardDetailHeader({ card, onBack, onRestartFresh, onArchive, onDiscard, onDelete, onRestore, onReclassify, statusTone, intentLabel }: {
-  card: ManageCardState | null;
-  onBack?: () => void;
+/** The lifecycle handlers a card header passes down unchanged. */
+type CardHandlers = {
   onRestartFresh: () => void;
+  onPause: () => void;
+  onResume: () => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
   onReclassify: (intent: string) => Promise<boolean>;
+};
+
+export function CardDetailHeader({
+  card,
+  onBack,
+  statusTone,
+  intentLabel,
+  ...handlers
+}: CardHandlers & {
+  card: ManageCardState | null;
+  onBack?: () => void;
   statusTone: (status: string) => string;
   intentLabel: (intent: string) => string | undefined;
 }) {
   const { closeRef } = useEscapeBack(onBack);
   return (
     <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-card/80 px-3 py-1.5">
-      {onBack ? <button onClick={onBack} title="Back to board (Esc)" className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-background px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+      {onBack ? <button
+        onClick={onBack}
+        title="Back to board (Esc)"
+        className={"inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-background px-2 "
+          + "text-xs text-muted-foreground hover:bg-muted hover:text-foreground"}
+      >
         <span aria-hidden>←</span>
         <span>Board</span>
       </button> : null}
       <HeaderBreadcrumb card={card} statusTone={statusTone} intentLabel={intentLabel} />
-      {card ? <>
-        {card.kind === "build" && canEditWorkflowIntent(card) ? (
-        <IntentSelect cardId={card.id} intent={card.intent} intentLabel={intentLabel} />
-        ) : null}
-        <CardActionsMenu
-          card={card}
-          onRestartFresh={onRestartFresh}
-          onArchive={onArchive}
-          onDiscard={onDiscard}
-          onDelete={onDelete}
-          onRestore={onRestore}
-          onReclassify={onReclassify}
-        />
-      </> : null}
-      {onBack ? <button ref={closeRef} onClick={onBack} title="Close (Esc)" aria-label="Close card details" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md bg-background text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      {card ? <HeaderControls card={card} intentLabel={intentLabel} {...handlers} /> : null}
+      {onBack ? <button
+        ref={closeRef}
+        onClick={onBack}
+        title="Close (Esc)"
+        aria-label="Close card details"
+        className={"inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md "
+          + "bg-background text-muted-foreground hover:bg-muted hover:text-foreground "
+          + "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"}
+      >
         <Icon name="X" className="h-4 w-4" aria-hidden />
       </button> : null}
     </header>
+  );
+}
+
+/** The card's own controls: the intent select and the actions menu. */
+function HeaderControls({ card, intentLabel, ...handlers }: CardHandlers & {
+  card: ManageCardState;
+  intentLabel: (intent: string) => string | undefined;
+}) {
+  return (
+    <>
+      {card.kind === "build" && canEditWorkflowIntent(card) ? (
+        <IntentSelect cardId={card.id} intent={card.intent} intentLabel={intentLabel} />
+      ) : null}
+      <CardActionsMenu card={card} {...handlers} />
+    </>
   );
 }

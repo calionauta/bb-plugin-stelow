@@ -10,7 +10,7 @@
  */
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import type { QuestionCount } from "../../lib/question-store.mjs";
-import { isTerminalCardStatus } from "../../lib/card-status.mjs";
+import { servesNoQuestions } from "../../lib/card-status.mjs";
 import { expiredQuestionId } from "../../lib/question-evidence.mjs";
 import { expandInteractionQuestions, QUESTION_RENDERER_ID } from "../../lib/question-batch.mjs";
 import type { WorkerCard } from "../workers-types.js";
@@ -159,6 +159,14 @@ function hasOpenQuestions(
  * its questions closed with it, so both counts are zero. Without that branch,
  * `bb stelow status` printed `open-questions=N` on a Done card from the same
  * leftover rows `openQuestionCount` had already stopped counting on the board.
+ *
+ * A PAUSED card reads the same way, and for the same reason: its questions went
+ * quiet with the worker, the card renders no answer form, and both answer doors
+ * refuse with `PAUSED_ANSWER_REFUSAL` — so a count here told a worker about a
+ * wait nothing could end. This is the third reader of one rule, which is why it
+ * asks `servesNoQuestions` rather than re-deriving terminality: `paused` is
+ * deliberately NOT terminal (Resume must stay reachable), so a status check
+ * written from scratch here answers the wrong question.
  */
 async function countOpenQuestions(
   deps: QuestionInboxDeps,
@@ -170,7 +178,7 @@ async function countOpenQuestions(
 ): Promise<Map<string, QuestionCount> | null> {
   const counts = new Map<string, QuestionCount>();
   for (const card of cards) {
-    if (isTerminalCardStatus(card.status)) {
+    if (servesNoQuestions(card.status)) {
       counts.set(card.id, { expired: 0, live: 0 });
       continue;
     }

@@ -47,13 +47,13 @@ function sourceOf(relative) {
 /**
  * The touch-target and cursor rules are counted, because `AGENTS.md` says they are not tested.
  *
- * `AGENTS.md` records them as debt in its own words: *"`min-h-11` is the one this section is
- * least able to keep: it is stated, not tested, and 83 raw buttons are the standing
- * evidence."* That sentence is honest about the debt and silent about its SIZE — and 83 is
- * the button count, not the number of buttons breaking either rule. Measured: **68** carry no
- * `min-h-9` or larger, and **56** carry no `cursor-pointer` (83 buttons). The raw counts are
- * the honest ones the `AGENTS.md` sentence is about; `components/` + `lib/` is the scope, and
- * comments are NOT stripped, because a button written in a comment is not a control.
+ * `AGENTS.md` records them as debt in its own words, and names the count — but that sentence
+ * is honest about the debt and silent about its SIZE, and its number is the button count, not
+ * the number of buttons breaking either rule. The quotation is deliberately COUNT-FREE here:
+ * it went stale twice (82 -> 83 -> 84) before anyone noticed, and this file's floor kept the
+ * suite green through both. The measurement below is the only number that matters, and the
+ * floor is what keeps it honest. `components/` + `lib/` is the scope, and comments are NOT
+ * stripped, because a button written in a comment is not a control.
  *
  * A full migration is not the ask; the same reasoning as `text-[11px]` applies. What is asked
  * is that the number cannot GROW, so the debt is a ceiling rather than an open tap. Migrating

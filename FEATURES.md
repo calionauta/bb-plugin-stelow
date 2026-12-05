@@ -2065,6 +2065,63 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
 - **Restart worker** (`restartWorker`). Fresh thread on the current
   preset from the current stage; applies preset changes. Predecessor
   archived with an inline mention for context.
+- **Pause and Resume** (`pauseCard` / `resumeCard`, `lib/card-pause.mjs`).
+  Pause is the one door that stops a card WITHOUT ending it: the worker
+  stops, and the stage and the checkout stay exactly where they were. It is
+  offered on the card's hero beside the running worker and in the card
+  actions menu — on Build cards only, in both places, because the lightweight
+  tracks have no stage to return to. The menu's "Reclassify workflow…" entry
+  stands down on a paused card too, since a reseed rewinds the very stage the
+  pause is keeping. Pause refuses — naming Resume, or
+  Archive for a track that has no stage to return to — when there is
+  nothing to stop. Resume is the paused card's one primary action: it opens
+  a new worker AT the stage the card paused in, never at the phase's entry
+  stage, so resuming does not silently rewind the workflow. `paused` is not
+  a board column and no drag can reach it, and nothing automated moves a
+  card either direction — Start, Restart, bulk Start, Retry, Restart fresh /
+  Reclassify, `bb stelow done`, Turn into project, `advance` (both the RPC
+  and its CLI twin) and every card move all refuse a paused card at the
+  handler, because the RPC, the CLI, the bulk bar, the worker's own command
+  and the UI reach the same state and a guard only one of them enforces is
+  one the others break. Every door on that list was found the same way — a
+  reviewer drove it and watched a paused card walk back out — and the list
+  kept growing, which is why the rule no longer rests on it. `updateCard`
+  strips the status half of any write to a paused card, so the doors below
+  refuse with a usable sentence at the moment they are tried and the choke
+  point is the net under them: the next writer nobody thought of drops its
+  status change instead of resurrecting the card. Two writers may leave the
+  state, and each says so explicitly — Resume (`leavePaused`) and Archive
+  (`archived` always passes through, exactly as it does for any other card).
+  The advance, promotion and `done` doors are the ones worth naming:
+  `commitStage` writes `statusForStage(stage)`, promotion respawns
+  unconditionally, and `done` completes the card — none can produce
+  `paused`, so any one of them would leave the card `in-progress` or
+  `completed` with a worker id nothing syncs, and `done` makes Resume
+  impossible because both refusal paths then see a terminal status. The two
+  UI offers of the promotion door (the hero's "Turn into project…" and the
+  workspace recovery panel) are hidden on a paused card too, because a
+  disabled control is not a protection either way round. A pause also closes
+  the card's open question rows with reason `paused`, and
+  `servesNoQuestions` keeps the `expired_questions` store off the card too:
+  a timed-out question stayed answerable-but-refused on a paused card until
+  that check covered `paused` alongside the terminal statuses, which is the
+  phantom wait AGENTS.md names as a bug. The rows survive — a question is
+  the card's record — and Resume's new worker re-asks what it needs. Three
+  readers of that rule agree: the board's count, the card's question
+  section, and the `bb stelow status` line, so a worker is never told about
+  a wait nothing can end. The trail therefore states what is true of every
+  store instead of counting one: any question the paused worker had open
+  went quiet with it and the card offers no answer form until Resume
+  re-asks. Both answer doors still refuse a paused card by naming Resume for
+  the RPC/CLI caller. Pausing also refuses while the card's checkout has a
+  `Stelow push` terminal mid-`git push`: the worker is not the only thing
+  using that directory, so the refusal names the two exits (wait for it, or
+  Archive) instead of stopping the worker and writing a clean-stop trail
+  over a live push. The trail entry names the stage, what was kept, and the
+  paused thread's id, which stays in Worker history because the pause clears
+  `worker_thread_id` rather than pointing the card at an archived thread.
+  Retry refuses a paused card instead of reporting a missing thread: it is
+  not a stall, and the reader created this state themselves.
 - **Restart fresh** (`reseedCard`). New worker from triage; scopes and
   comments kept. Resolves the reliable-tier preset like any fresh start
   (card pin, reliable override, band, default). A reseed restarts the
@@ -3743,7 +3800,7 @@ stage labels, where rewording WAS the complaint: doing both in one change would
 have made the move unreviewable, because you could not tell whether a text got
 worse or merely moved.
 
-A card's five statuses (`draft`, `pending`, `in-progress`, `completed`,
+A card's statuses (`draft`, `pending`, `in-progress`, `paused`, `completed`,
 `archived`) were established by asking **who writes the value**, not which
 vocabulary the word appears in. That distinction earned its place immediately: a
 first version of this list had four values and asserted in its own comments that
@@ -3776,7 +3833,7 @@ a reachable one.
 
 It is now `cardStatusSchema` and `trackableStatusSchema`, split by axis. The
 boundary refuses `planning` and `approved`, and refuses `draft` where a pendency
-belongs. **Split rather than narrowed**: narrowing to a card's five would have
+belongs. **Split rather than narrowed**: narrowing to a card's set would have
 broken every scope, task, workflow and phase, which legitimately hold `blocked`,
 `done`, `skipped`, `escalated` and `failed`. The axes overlap on exactly three
 values — `pending`, `in-progress`, `completed` — which is what makes the split
@@ -3793,7 +3850,7 @@ caused it. Deriving was tried and reverted;
 
 **A card's status was being read through the pendency normalizer, at ten
 call sites**, and it only ever worked by accident: the scope vocabulary was an
-inaccurate superset containing all five card statuses, so every value passed
+inaccurate superset containing every card status, so every value passed
 through unchanged. Describing that vocabulary accurately turned the accident into
 a live fault — `normalizeStatus("archived")` returns `pending`, so every guard of
 the form `normalizeStatus(card.status) === "archived"` silently starts answering

@@ -162,15 +162,13 @@ export function ActivityPill({ activity, detail }: { activity: CardActivity; det
  *
  * It borrows the activity pill's shape and nothing else, on purpose: it is a
  * property of the READ, so it renders beside the activity rather than as one —
- * the card is still showing the activity it was last verified on, and erasing
- * that to make room for this would destroy the only true thing the tile says.
+ * the card is still showing the activity it was last verified on.
  *
  * Deliberately inert, for the reason `stelow-activity-onhold` is: nothing the
  * reader can do changes this, and a state you cannot act on must not wear the
  * colours of one you should. What it must not be is invisible — a card frozen
- * on a stale projection used to look like a normally idle card, which is how
- * three unreadable cards on 2026-09-30 were explained by theory instead of by
- * a measurement. The card's hero carries the sentence; this carries the name.
+ * on a stale projection used to look like a normally idle card. The card's hero
+ * carries the sentence; this carries the name.
  */
 const READ_MISS_TITLE = "The host has not answered this card's state read. "
   + "What this tile shows is its last verified projection, so it is stale. "
@@ -331,6 +329,43 @@ export function ScopeStrip({ done, total }: { done: number; total: number }) {
   return <ScopeProgressTrack done={done} total={total} className="w-16 shrink-0" label="Scopes" />;
 }
 
+/**
+ * The checkpoint a card is at — or the one place it left off at.
+ *
+ * Paused is checked first because a paused card has no worker thread (pause
+ * clears it), so the plain `started` test would label it "Not started — parked
+ * in Bucket", which is the one thing it is not.
+ */
+function StagePill({ card, started, statusTone }: {
+  card: BuildCardState;
+  started: boolean;
+  statusTone: (status: string) => string;
+}) {
+  if (card.status === "paused") {
+    return (
+      <Pill
+        tone={statusTone(card.status)}
+        title="Paused by you — nothing is running. Resume continues from this stage."
+        icon={<Icon name="Pause" className="size-3" aria-hidden />}
+      >
+        {card.stage ? `Paused · ${stageLabel(card.stage)}` : "Paused"}
+      </Pill>
+    );
+  }
+  if (!started) {
+    return <Pill title="Not started — parked in Bucket. Nothing runs until you start it.">Not started</Pill>;
+  }
+  return (
+    <Pill
+      tone={statusTone(card.status)}
+      title="Workflow stage — the specific checkpoint this card is at."
+      icon={<Icon name={STAGE_ICON} className="size-3" aria-hidden />}
+    >
+      {card.stage ? stageLabel(card.stage) : "Not started"}
+    </Pill>
+  );
+}
+
 // The same summary is used by a Build tile and its open-card breadcrumb:
 // workflow checkpoint, workflow type, then (only when needed) human input.
 // Column/status and "working" are deliberately excluded: they are board
@@ -346,12 +381,11 @@ export function BuildStatusPills({ card, statusTone, intentLabel }: {
   // Terminal cards traversed every checkpoint by definition: the stage pill
   // would name a position the card no longer occupies, so completed and
   // archived cards keep identity (intent) without it. Blocked keeps its
-  // stage — that work resumes where it stopped.
+  // stage — that work resumes where it stopped. So does a PAUSED card, and for
+  // the same reason: its stage is exactly where Resume returns.
   const terminal = card.status === "completed" || card.status === "archived";
   return <>
-    {!terminal ? (started
-      ? <Pill tone={statusTone(card.status)} title="Workflow stage — the specific checkpoint this card is at." icon={<Icon name={STAGE_ICON} className="size-3" aria-hidden />}>{card.stage ? stageLabel(card.stage) : "Not started"}</Pill>
-      : <Pill title="Not started — parked in Bucket. Nothing runs until you start it.">Not started</Pill>) : null}
+    {!terminal ? <StagePill card={card} started={started} statusTone={statusTone} /> : null}
     {card.intent !== "unknown" ? <Pill title="Workflow type chosen during triage." icon={<Icon name={INTENT_ICON[card.intent] ?? "CircleDashed"} className="size-3" aria-hidden />}>{intentLabel(card.intent) ?? card.intent}</Pill> : null}
     {/* The three states a reader must be able to tell apart from across the
         board without opening anything: someone is waiting on THEM, the host is

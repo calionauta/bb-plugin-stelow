@@ -19,6 +19,7 @@ import type {
 import type { DispatchInput, DispatchResult } from "./execution-advance-dispatch.js";
 import type { PreflightInput } from "./execution-advance-preflight.js";
 import type { WorkerCard } from "./workers-types.js";
+import { isPausedCard } from "../lib/worker-action-policy.mjs";
 
 type CardAdvanceDeps = Pick<
   AdvanceDeps,
@@ -53,6 +54,21 @@ export const NO_STAGE_KINDS: Record<string, string> = {
 export function noStageKindRefusal(kind: string): string | null {
   return NO_STAGE_KINDS[kind] ?? null;
 }
+
+/**
+ * Why an advance must refuse a paused card, or null.
+ *
+ * `commitStage` writes `statusForStage(stage)`, which never returns `paused` — so
+ * an advance is a door OUT of the state, and the only one left after the four
+ * spawn doors were closed. It is also the worst kind of door: the card would
+ * read `in-progress` + `running` with `worker_thread_id: null`, which nothing
+ * syncs (`shouldSyncThread` needs an id), so the pause a person decided would
+ * leave a stuck row behind and no way back to it. Resume is the exit, so it is
+ * named. Shared by the RPC entry point and the CLI, which is why the sentence
+ * lives here rather than in either caller.
+ */
+export const PAUSED_ADVANCE_REFUSAL =
+  "This card is paused — Resume it to continue from its stage, then advance.";
 
 /** Triage opens as draft; every other stage opens in-progress. Single site. */
 export function statusForStage(stage: string): string {
@@ -90,6 +106,9 @@ export async function advanceCard(
   const card = deps.getCard(cardId);
   if (!card) return refuse(deps.errors.cardNotFound);
   if (deps.isArchivedCard(card)) return refuse(deps.errors.cardArchived);
+  // Beside the archived refusal, and before any workspace work: a paused card
+  // must not reach the helper, the band swap or the stage write.
+  if (isPausedCard(card)) return refuse(PAUSED_ADVANCE_REFUSAL);
   const kindRefusal = noStageKindRefusal(card.kind);
   if (kindRefusal) return refuse(kindRefusal);
   const workspace = await deps.cardWorkspace(card);

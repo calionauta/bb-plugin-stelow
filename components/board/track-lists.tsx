@@ -26,7 +26,7 @@ import {
   LIGHTWEIGHT_VISIBLE_COLUMNS,
 } from "../../lib/tracks.mjs";
 import { useReturnFocus } from "./use-return-focus";
-import { errorActivityLabel, idleDurationLabel, pausedActivityLabel } from "../../lib/detail-presentation.mjs";
+import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, pausedCardLabel } from "../../lib/detail-presentation.mjs";
 
 type ScopeSummary = {
   scopesDone: number;
@@ -102,7 +102,9 @@ function openWorkerThread(
  */
 function ListRowStatus({ card }: { card: ListCard }) {
   const stopped = errorActivityLabel(card);
-  const paused = pausedActivityLabel(card);
+  // A stalled worker or a deliberate pause; `cardIsStalled` excludes paused, so
+  // exactly one of these is ever set.
+  const paused = pausedActivityLabel(card) ?? pausedCardLabel(card);
   const idleFor = idleDurationLabel(card);
   // The exact instant, on hover only. The visible stamp is relative — `3d ago`,
   // or the stall's own duration when there is one — because a locale timestamp

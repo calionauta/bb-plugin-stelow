@@ -9,6 +9,8 @@ export type BuildLifecycleAction =
   | "retry"
   | "restart"
   | "start"
+  | "pause"
+  | "resume"
   | "restore"
   | "split";
 

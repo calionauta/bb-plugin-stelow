@@ -5,7 +5,7 @@ import {
   researchVerifyReport,
   researchVerifyText,
 } from "../../../lib/research-artifacts.mjs";
-import { isArchivedCard } from "../../../lib/worker-action-policy.mjs";
+import { isArchivedCard, isPausedCard } from "../../../lib/worker-action-policy.mjs";
 import {
   ERR_CARD_ARCHIVED,
   noCardInContext,
@@ -27,6 +27,23 @@ import type { ExportRunBundle } from "./cli-bundle-writer.js";
 import type { WorkerCard } from "../../workers-types.js";
 
 const USAGE = "Usage: bb stelow done [--card <card_id>]";
+
+/**
+ * Why `done` must refuse a paused card, or null.
+ *
+ * This is the seventh door, and the worst one: completion is terminal, so it
+ * does not merely ignore the pause, it finishes the card. `pauseRefusal` and
+ * `resumeRefusal` both see a terminal status, so Resume becomes impossible and
+ * `stripArchivedResuscitation` does not cover it (`paused` is not `archived`).
+ * It is reachable on the path this feature creates: `resumeCard` spawns a
+ * worker, and that worker runs exactly this CLI — so a worker that finishes its
+ * work completes a card a person paused between the spawn and this call.
+ *
+ * Exported so the message reads the same wherever `done` refuses, the way
+ * `PAUSED_ADVANCE_REFUSAL` and `PAUSED_PROMOTE_REFUSAL` do.
+ */
+export const PAUSED_DONE_REFUSAL =
+  "This card is paused — Resume it to continue from its stage; `done` would finish a card nobody resumed.";
 
 /** Explicit completion commit. Done-ness was inferred from `audit` + idle, so
  * narrate-and-stop looked identical to stuck. The worker declares done; the
@@ -53,6 +70,10 @@ export function createDoneCommand(
     if (!card) return unknownCard(scanned.cardId);
     if (isArchivedCard(card))
       return { exitCode: 1, stderr: ERR_CARD_ARCHIVED };
+    // Beside the archived refusal, and before the question read: a paused card
+    // must not reach a completion writer at all.
+    if (isPausedCard(card))
+      return { exitCode: 1, stderr: PAUSED_DONE_REFUSAL };
     const pending = await deps
       .pendingQuestions(card.worker_thread_id)
       .catch(() => null);
