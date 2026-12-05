@@ -37,3 +37,11 @@ export declare function frozenAcceptanceGates(frozen?: {
   headSha?: unknown;
   head_sha?: unknown;
 } | null | undefined): string | null;
+export declare function frozenAcceptanceOutcome(
+  frozen: unknown,
+  mode: string | null | undefined,
+): { refusal: string | null; warning: string | null };
+export declare function frozenAcceptanceWarningText(
+  frozen: unknown,
+  mode: string | null | undefined,
+): string;

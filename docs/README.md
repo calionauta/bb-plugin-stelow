@@ -67,6 +67,13 @@ None pending — all operator guides migrated (see above).
   `calionauta/stelow` (a transition rule, a stage policy, a skill step), with
   the file and the rule each one changes; the plugin-side findings of the same
   repair carry a test here instead.
+- `acceptance-and-dod.md` — the one page that answers "is a card's Acceptance
+  Tests its Definition of Done?": the two facts (frozen technical acceptance vs
+  the human Accept receipt), what each Acceptance-tests and review-gate
+  combination does at submit (checked / warned / refused / paused) with the
+  file and function that decides it, why strict refuses while advisory reports,
+  and the three places the code disagreed about the same rule and what was kept.
+  Referenced from `FEATURES.md` (done gates).
 - `release-runbook.md` — release procedures (cadence, squash typing,
   recovery, verification, frozen 0.3 line); the discipline stays in
   `AGENTS.md`.

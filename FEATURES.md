@@ -3689,6 +3689,29 @@ one input, one artifact.*
   card's workspace clears it. A receipt from another HEAD always refuses.
   Operator guide:
   [docs/security-scans.md](./docs/security-scans.md).
+- **Acceptance-tests mode at `done`** (`frozenAcceptanceOutcome`,
+  `lib/build-gates.mjs`; `resolveRedFirstMode`, `lib/workflow-config.mjs`).
+  The "Acceptance tests" setting (`redFirst`) reaches the completion gate it
+  names: **strict** refuses on the first failing frozen fact (baseline →
+  test_map → red_proof → freeze_sha), **advisory** checks all four, prints the
+  finding and records it as a card comment, and still completes, **off** does
+  not run the gate at all. It previously did none of this — the gate ran under
+  `STELOW_FROZEN_GATES` with no card and no mode, so a card created with "Off"
+  was still refused and advisory was indistinguishable from strict. The mode is
+  resolved in one place with the vendored helper's precedence
+  (`STELOW_RED_FIRST` → `red_first:` → quality default), so scope close and
+  submit cannot disagree. An unrecognised mode is treated as **absent**, not
+  as strict: the parser drops it and the quality default applies (production
+  → strict, experimental → advisory) — it can never reach `off`, so a typo
+  cannot switch the gate off by itself. Red proof must be a **failing** run:
+  `exit_code: 0` no longer satisfies the one check that asks for a failure,
+  matching the helper, and the card hero's frozen row imports that same
+  predicate instead of re-spelling `exit_code`, so one snapshot cannot be a
+  refusal at `done` and a green lock on the card. `verify` derives its early warning from the same outcome `done`
+  acts on, so an advisory card is never told its submit will be refused.
+  Operator guide: [docs/acceptance-and-dod.md](./docs/acceptance-and-dod.md).
+  (`tests/frozen-acceptance.test.mjs`, `tests/frozen-acceptance-mode.test.mjs`,
+  `tests/frozen-acceptance-ui.test.mjs`.)
 - **Shared machinery.** Board column components, list view, status
   pill, hero, questions, presets, retry/restart/reseed, worker
   history, inbox, and realtime reuse the Research definitions

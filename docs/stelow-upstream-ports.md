@@ -61,6 +61,59 @@ test beside it in `tests/`.
   helper, where that rule lives. Same shape as #1's siblings: say what to do
   with the named files, not only that they are unregistered.
 
+## 3. Nothing materialises the snapshot the Done gate reads
+
+- **Evidence** — the plugin's frozen-acceptance gate is fully implemented and
+  unit-tested (`lib/audit-verification.mjs`, `lib/build-gates.mjs`, the
+  `test:frozen-acceptance` band) and on a real card it never fires: `grep -rn
+  "frozen-acceptance"` over `skills/`, `data/stelow` and the upstream
+  `calionauta/stelow` checkout returns exactly one line, and it is the
+  `freeze_sha` comment inside a *scope* contract, not a writer for the file.
+- **Where**: the aggregate file is `FROZEN_ACCEPTANCE_FILE =
+  "frozen-acceptance.json"` in `lib/audit-verification.mjs`, read by three
+  callers (`server/runtime/cli/cli-done-refusals.ts`,
+  `server/runtime/cli/cli-verify.ts`, `server/runtime/card-detail-frozen.ts`)
+  and written by none. The methodology writes the same four facts **per
+  scope**: `skills/stelow-workflow-tech-planning/references/tech-output.md`
+  requires one `scopes/{scope-id}.json` per scope carrying
+  `acceptance_criteria`, `test_map`, `freeze_sha`, `red_proof` and `baseline`.
+  The plugin reads scope state from `stelow.json`
+  (`server/scopes.ts#loadCardScopes`), never from those files, so the two
+  representations never meet.
+- **Rule it changes**: scope close and `done` must read one artefact. Either
+  the close guard writes the aggregate snapshot (union of the scope contracts,
+  which is exactly what `test_map` already is), or the plugin's gate learns to
+  compose the per-scope files — and the first is the methodology's job, because
+  only the close guard knows which scopes a card actually froze. Until one of
+  them exists, the card-level gate fails open by design and "strict" is
+  enforced only at scope close. **Do not** fix this by making the plugin read
+  `scopes/*.json` in this repo alone: the file layout is upstream's contract,
+  and a host-local reader would be the second definition the port exists to
+  prevent.
+
+## 4. `red_first` has no canonical statement upstream
+
+- **Evidence** — the plugin writes `red_first:` into `state.md`
+  (`server/runtime/workflow-seeding.ts:156`, `:238`) from the "Acceptance
+  tests" setting, and the vendored helper reads the same key
+  (`data/stelow:2371-2382`; `stelow_read_red_first` in
+  `skills/stelow-workflow-orchestrator/references/cli-tools/read-config.sh:89`).
+  Both sides agree on the key today, but neither side documents it as *the*
+  contract: the helper states a default per quality, and the seed writes a
+  literal, so a third writer (a hand-edited `state.md`, a reseed, a migration)
+  has nothing normative to conform to.
+- **Where**: `scripts/stelow` (vendored as `data/stelow`) `_red_mode()` /
+  `_red_enabled()` around `:2371-2392`, and the `red_first:` key it reads; the
+  matching host-side writer is `server/runtime/workflow-seeding.ts`.
+- **Rule it changes**: the mode is a **single declared value with a stated
+  precedence** — `STELOW_RED_FIRST` override, then the card's `red_first:`,
+  then the quality default (`experimental` → `advisory`, else `strict`) — and it
+  must be stated once, upstream, as the key's contract. The plugin now encodes
+  exactly that precedence in `lib/workflow-config.mjs#resolveRedFirstMode` and
+  a test pins it to the helper's behaviour, so the two cannot drift silently;
+  but the *statement* belongs where the key is defined, because a host is not
+  the only possible reader.
+
 ## Not upstream
 
 `state.md`/`stelow.json` "Reseed the workflow." named no command either; that
