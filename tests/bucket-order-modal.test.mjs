@@ -235,6 +235,25 @@ test("a hill pile has no order control and carries no order's reasons", () => {
   );
 });
 
+test("a reason under a tile says it is the reason for the position, not more metadata", () => {
+  // The tile already shows the card's own facts, including its intent as a chip.
+  // The line underneath exists to explain the PLACE, so it has to say so: the
+  // title carries the question on hover, and the intent is named as a factor
+  // (`intent: …`) rather than printed as a second copy of the chip.
+  const tree = renderGallery({ storedSort: BUCKET_SORT_VALUE });
+  const lines = descendants(tree, (node) => (
+    node.type === "p"
+    && typeof node.props?.title === "string"
+    && node.props.title.startsWith("Why this card sits here:")
+  ));
+  assert.ok(lines.length > 0, "a value-ordered tile names the question its line answers");
+  assert.match(
+    treeText(lines[0]),
+    /intent: /,
+    "and names the card's type as a factor in the position, not as a copy of its chip",
+  );
+});
+
 test("the tiles render in the chosen order, not in the order they arrived", () => {
   const byValue = tileTexts(renderGallery({ storedSort: BUCKET_SORT_VALUE }));
   assert.equal(

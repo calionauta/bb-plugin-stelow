@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { BoardCard, type BoardCardItem } from "./board-cards";
 import type { BucketTriageView } from "./bucket-triage-flags";
+import { ReasonLine } from "./bucket-reason-line";
 
 type OpenCard = (card: BoardCardItem) => void;
 
@@ -161,7 +162,7 @@ function GalleryTiles({
               triage={verdicts[card.id] ?? null}
               onOpen={() => onOpenCard(card)}
             />
-            {reason ? <p className={`mt-1 ${TEXT_META}`}>{reason}</p> : null}
+            {reason ? <ReasonLine reason={reason} /> : null}
           </li>
         );
       })}

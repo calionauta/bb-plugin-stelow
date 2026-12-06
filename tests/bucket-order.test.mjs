@@ -168,7 +168,7 @@ test("every card that scores says why, in words", () => {
   );
   assert.equal(
     bucketReasonLine(signals.get("card_aaaa0001"), BUCKET_SORT_VALUE),
-    "bug fix · named by 1 card · parked 34 days",
+    "intent: bug fix · named by 1 card · parked 34 days",
     "the tile's own line carries all of them once the value order is what placed it",
   );
 });
@@ -195,7 +195,7 @@ test("the score is the sum of the printed reasons, even where a cap bites", () =
   // point at it, and how many of them the position was bought with.
   assert.equal(
     bucketReasonLine(signal, BUCKET_SORT_VALUE),
-    "bug fix · named by 4 cards, 3 counted · names 6 files, 3 counted · parked 200 days, 3 months counted",
+    "intent: bug fix · named by 4 cards, 3 counted · names 6 files, 3 counted · parked 200 days, 3 months counted",
     "a cap that stopped a count from counting for more says so, rather than letting the line imply "
     + "the uncapped total",
   );
@@ -210,7 +210,7 @@ test("a reason that moved the score by nothing is not printed", () => {
   assert.equal(signal.score, 3, "only the intent scored");
   assert.equal(
     bucketReasonLine(signal, BUCKET_SORT_VALUE),
-    "feature",
+    "intent: feature",
     "and the line names only that, not a five-day wait worth zero",
   );
 });
@@ -241,7 +241,7 @@ test("a date order does not repeat what the tile already states", () => {
   const signals = bucketValueSignals([parked, original, repeat], NOW);
   assert.equal(
     bucketReasonLine(signals.get("card_aaaa0001"), BUCKET_SORT_VALUE),
-    "bug fix · duplicate of an older card here · parked 34 days",
+    "intent: bug fix · duplicate of an older card here · parked 34 days",
     "under the value order every reason that scored is shown, so the score can be retraced",
   );
   assert.equal(
