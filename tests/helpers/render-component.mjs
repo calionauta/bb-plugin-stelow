@@ -13,7 +13,7 @@
  * here, and the mutation it refuses is one a human could make in ten seconds.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -22,37 +22,70 @@ import ts from "typescript";
 // resolved from here rather than assumed.
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
+const React = {
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+  Fragment: "fragment",
+};
+
+/** The real file a relative specifier names, or null when there is none. */
+function modulePath(fromFile, specifier) {
+  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return null;
+  const base = join(dirname(fromFile), specifier);
+  for (const suffix of ["", ".tsx", ".ts", ".mjs", ".js"]) {
+    try {
+      if (statSync(base + suffix).isFile()) return base + suffix;
+    } catch {
+      // Not this suffix; try the next.
+    }
+  }
+  return null;
+}
+
 /**
- * Compile one component out of a .tsx file and return it as a plain function.
- *
- * `stubs` maps a module specifier to what `require` should hand back, so a test
- * can substitute a dependency (a Pill, the shared logic module) without dragging
- * in its real import graph. An unstubbed specifier throws rather than silently
- * resolving to nothing: a missing stub is a broken test, not a green one.
+ * Compile one module and its siblings, sharing a per-load cache so a cycle sees
+ * the same exports object CommonJS would give it.
  */
-export function loadComponent(relativePath, exportName, stubs) {
-  const compiled = ts.transpileModule(readFileSync(join(root, relativePath), "utf8"), {
+function loadModule(filePath, stubs, modules) {
+  if (modules.has(filePath)) return modules.get(filePath);
+  const module = { exports: {} };
+  modules.set(filePath, module.exports);
+  const compiled = ts.transpileModule(readFileSync(filePath, "utf8"), {
     compilerOptions: {
       jsx: ts.JsxEmit.React,
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
     },
   }).outputText;
-  const module = { exports: {} };
-  const React = {
-    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
-    Fragment: "fragment",
+  const requireFrom = (specifier) => {
+    if (specifier in stubs) return stubs[specifier];
+    // A sibling the test did not stub is the real file. A component that grows a
+    // small child of its own should not force every caller to stub it — and a
+    // stub that re-spelled the child's markup would assert nothing about it.
+    const sibling = modulePath(filePath, specifier);
+    if (sibling) return loadModule(sibling, stubs, modules);
+    throw new Error(`Unexpected import: ${specifier}`);
   };
   new Function("exports", "require", "module", "React", compiled)(
     module.exports,
-    (specifier) => {
-      if (specifier in stubs) return stubs[specifier];
-      throw new Error(`Unexpected import: ${specifier}`);
-    },
+    requireFrom,
     module,
     React,
   );
-  const component = module.exports[exportName];
+  return module.exports;
+}
+
+/**
+ * Compile one component out of a .tsx file and return it as a plain function.
+ *
+ * `stubs` maps a module specifier to what `require` should hand back, so a test
+ * can substitute a dependency (a Pill, the shared logic module) without dragging
+ * in its real import graph. A relative import that is not stubbed loads the real
+ * sibling file; a bare one that is not stubbed throws, because a missing stub
+ * there is a broken test rather than a green one.
+ */
+export function loadComponent(relativePath, exportName, stubs) {
+  const exports = loadModule(join(root, relativePath), stubs, new Map());
+  const component = exports[exportName];
   if (typeof component !== "function") {
     throw new Error(`${relativePath} exports no component named ${exportName}`);
   }

@@ -559,9 +559,13 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   cards it names (`+1` each, **capped at two cards**), whether it repeats an older
   card's title here (`−3`), and its age at the moment of opening (a month `+1`, two
   months `+2`, a quarter `+3`, **capped at three months**). Every card that scores
-  renders its reasons under the tile, in words: `bug fix · named by 2 cards ·
-  parked 40 days`. A bug fix two cards are waiting on leads; an investigation
-  nobody mentions comes last.
+  renders its reasons under the tile, in words, beside an `ArrowUpDown` icon whose
+  title says what the line answers — `Why this card sits here:` — so it reads as a
+  verdict about the position rather than as more metadata: `intent: bug fix ·
+  named by 2 cards · parked 40 days`. The intent is labelled `intent:` because the
+  tile already shows it as a pill; the line names it as a factor in the position,
+  not as a second copy of the chip. A bug fix two cards are waiting on leads; an
+  investigation nobody mentions comes last.
 
   **The line and the score are the same number.** Each reason carries the points it
   contributed and the score is their sum, so the words can never imply a
