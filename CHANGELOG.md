@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.105.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.3...v0.105.0) (2026-12-05)
+
+
+### Features
+
+* add the per-project recent-releases chip to the Build board ([#538](https://github.com/calionauta/bb-plugin-stelow/issues/538)) ([07d8ed7](https://github.com/calionauta/bb-plugin-stelow/commit/07d8ed76b980c7e9663f1bc5b30ca5f84fb60a30))
+* land the settled-decisions view with a committed corpus ([#539](https://github.com/calionauta/bb-plugin-stelow/issues/539)) ([a3e7c58](https://github.com/calionauta/bb-plugin-stelow/commit/a3e7c581859a01c2282a3f4ac32fd781634dbfa8))
+* order the bucket by what is worth doing first ([#544](https://github.com/calionauta/bb-plugin-stelow/issues/544)) ([a2f9acc](https://github.com/calionauta/bb-plugin-stelow/commit/a2f9accc7436dfe67e93900977a2e4c19e6cb508))
+* pause a card and resume it later without ending it ([#545](https://github.com/calionauta/bb-plugin-stelow/issues/545)) ([c8a02b8](https://github.com/calionauta/bb-plugin-stelow/commit/c8a02b8ea10ca8436449f72e8055e594219e1dc5))
+* tell which parked bucket cards are duplicates or already done ([#546](https://github.com/calionauta/bb-plugin-stelow/issues/546)) ([d29a95e](https://github.com/calionauta/bb-plugin-stelow/commit/d29a95e4bc4ad4e3b89eaa7e0914317e1c07530b))
+
+
+### Bug Fixes
+
+* a Done card stops projecting a wait over a question that closed with it ([#536](https://github.com/calionauta/bb-plugin-stelow/issues/536)) ([ac20ad4](https://github.com/calionauta/bb-plugin-stelow/commit/ac20ad4386adb204d3851e1d62cbcca77c05804c))
+* a finished card stops projecting a question on every surface ([#537](https://github.com/calionauta/bb-plugin-stelow/issues/537)) ([c8f2392](https://github.com/calionauta/bb-plugin-stelow/commit/c8f23922f2a9d098c9cc53ad623a6bba7ca61990))
+* let board columns grow and give the scroll to the board ([#543](https://github.com/calionauta/bb-plugin-stelow/issues/543)) ([17f2594](https://github.com/calionauta/bb-plugin-stelow/commit/17f2594683c9c9306a0e244c000bd784f756883c))
+* make a card's acceptance mode decide what done enforces ([#547](https://github.com/calionauta/bb-plugin-stelow/issues/547)) ([cad4d35](https://github.com/calionauta/bb-plugin-stelow/commit/cad4d355002fab762d88f1444387edc5c9a05294))
+* one checked preset row, and the commit a stale report was too late for ([#541](https://github.com/calionauta/bb-plugin-stelow/issues/541)) ([edf8789](https://github.com/calionauta/bb-plugin-stelow/commit/edf8789c7f41e5d1654bfd9a354cbb21e0c1254c))
+* rename an unused loop binding that fails the lint gate ([#535](https://github.com/calionauta/bb-plugin-stelow/issues/535)) ([9a91f2f](https://github.com/calionauta/bb-plugin-stelow/commit/9a91f2f818fadabefc54507230dcca91df0eff74))
+* repair the root causes the Done review exposed ([#542](https://github.com/calionauta/bb-plugin-stelow/issues/542)) ([eb282d7](https://github.com/calionauta/bb-plugin-stelow/commit/eb282d7d136a8d3a6504adab52f95be887e7aa1d))
+* stop a closed worker thread from reading as a resumable one ([#531](https://github.com/calionauta/bb-plugin-stelow/issues/531)) ([361f3c6](https://github.com/calionauta/bb-plugin-stelow/commit/361f3c680f0330d9a23820d5c7882d7a1202d7a4))
+* stop recording the browser's own warnings, and keep a status code in a cause ([#548](https://github.com/calionauta/bb-plugin-stelow/issues/548)) ([adb6453](https://github.com/calionauta/bb-plugin-stelow/commit/adb64536493d6f47ec33b69260c010939cb7aea2))
+
 ## [0.104.3](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.2...v0.104.3) (2026-12-01)
 
 
