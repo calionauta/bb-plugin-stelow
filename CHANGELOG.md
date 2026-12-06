@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.105.1](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.0...v0.105.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* keep node builtins out of the app bundle ([#549](https://github.com/calionauta/bb-plugin-stelow/issues/549)) ([421148e](https://github.com/calionauta/bb-plugin-stelow/commit/421148e4be2747b23400d3056784ec50f868776c))
+
 ## [0.105.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.104.3...v0.105.0) (2026-12-05)
 
 
