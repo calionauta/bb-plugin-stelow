@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.105.2](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.1...v0.105.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* refuse the bucket check across projects ([#553](https://github.com/calionauta/bb-plugin-stelow/issues/553)) ([8e4346c](https://github.com/calionauta/bb-plugin-stelow/commit/8e4346cad343d163db488576d06dbc28c89eb25d))
+* say why a bucket card sits where it does ([#551](https://github.com/calionauta/bb-plugin-stelow/issues/551)) ([1258e98](https://github.com/calionauta/bb-plugin-stelow/commit/1258e985d078641e6c861059f05daf6c41db8657))
+
 ## [0.105.1](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.0...v0.105.1) (2026-12-06)
 
 
