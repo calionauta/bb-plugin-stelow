@@ -56,6 +56,38 @@ function parkable(card: BucketTriageCard & { status?: string; kind?: string }): 
   return card.status === BUCKET_STATUS && (card.kind ?? "build") === "build";
 }
 
+/**
+ * Why this bucket cannot be checked as one repository, or null when it can.
+ *
+ * The sweep reads one checkout — `rootFor` resolves a single root — and one ref
+ * inside it. A bucket read with no project filter (the board with no project
+ * selected) holds every project's cards, and grepping one checkout for all of
+ * them would report another repository's work as `never committed`, which is the
+ * false negative this check exists to prevent. So it refuses and names the exit
+ * rather than answering about the wrong repository.
+ */
+function scopeProblemOf(cards: BucketTriageCard[]): string | null {
+  const projects = new Set(cards.map((card) => card.projectId ?? null));
+  if (projects.size === 1 && !projects.has(null)) return null;
+  const exit = "open the board on a project and check there";
+  if (projects.size > 1) {
+    return `this bucket holds cards from ${projects.size} projects, and the check reads one checkout per project — ${exit}`;
+  }
+  return `this bucket is not scoped to a project, so there is no checkout to read — ${exit}`;
+}
+
+/** Every card left unchecked for one reason, and the payload that says so. */
+function refused(cards: BucketTriageCard[], why: string, now: number): BucketTriagePayload {
+  const verdicts: Record<string, TriageVerdict> = {};
+  for (const card of cards) verdicts[card.id] = { flags: [], unchecked: [why] };
+  return {
+    verdicts,
+    summary: { ranAt: now, ref: null, cardsChecked: 0, duplicatePairs: 0, flagged: 0 },
+    undecidable: UNDECIDABLE,
+    unavailable: why,
+  };
+}
+
 export function createBucketTriageHandler(deps: BucketTriageDeps) {
   const triage = createBucketTriage({
     execFile: deps.execFile,
@@ -77,16 +109,14 @@ export function createBucketTriageHandler(deps: BucketTriageDeps) {
     // half-finished pairwise pass would report the bucket free of duplicates on
     // the strength of the cards it reached first, which is a false clean.
     if (cards.length > TRIAGE_CARD_CAP) {
-      const verdicts: Record<string, { flags: never[]; unchecked: string[] }> = {};
-      const why = `this bucket holds ${cards.length} cards, over the ${TRIAGE_CARD_CAP}-card limit, so it was not compared`;
-      for (const card of cards) verdicts[card.id] = { flags: [], unchecked: [why] };
-      return {
-        verdicts,
-        summary: { ranAt: deps.now(), ref: null, cardsChecked: 0, duplicatePairs: 0, flagged: 0 },
-        undecidable: UNDECIDABLE,
-        unavailable: why,
-      };
+      return refused(
+        cards,
+        `this bucket holds ${cards.length} cards, over the ${TRIAGE_CARD_CAP}-card limit, so it was not compared`,
+        deps.now(),
+      );
     }
+    const scope = scopeProblemOf(cards);
+    if (scope) return refused(cards, scope, deps.now());
     const { verdicts, summary } = await triage({ cards, projectId: projectId ?? null });
     return {
       verdicts,

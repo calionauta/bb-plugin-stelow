@@ -59,7 +59,14 @@ test("a present flag survives the reader's own git show check", async () => {
     execFile,
     now: () => 1_700_000_000_000,
     listCards: async () => ({
-      cards: [{ id: "card_a", displayName: "the form", prompt: 'the button says "Save changes"', status: "draft", kind: "build" }],
+      cards: [{
+        id: "card_a",
+        displayName: "the form",
+        prompt: 'the button says "Save changes"',
+        status: "draft",
+        kind: "build",
+        projectId: "proj_fixture",
+      }],
     }),
     rootFor: async () => repo,
   });
@@ -99,7 +106,14 @@ test("a string only on an unmerged branch is not reported as removed", async () 
     execFile,
     now: () => 1_700_000_000_000,
     listCards: async () => ({
-      cards: [{ id: "card_c", displayName: "presets", prompt: 'the section header says "Presets (1)"', status: "draft", kind: "build" }],
+      cards: [{
+        id: "card_c",
+        displayName: "presets",
+        prompt: 'the section header says "Presets (1)"',
+        status: "draft",
+        kind: "build",
+        projectId: "proj_fixture",
+      }],
     }),
     rootFor: async () => repo,
   });
@@ -128,7 +142,14 @@ test("a string no commit ever carried is reported unverified, not as a finding",
     execFile,
     now: () => 1_700_000_000_000,
     listCards: async () => ({
-      cards: [{ id: "card_b", displayName: "a wish", prompt: 'add a "Delete everything" button', status: "draft", kind: "build" }],
+      cards: [{
+        id: "card_b",
+        displayName: "a wish",
+        prompt: 'add a "Delete everything" button',
+        status: "draft",
+        kind: "build",
+        projectId: "proj_fixture",
+      }],
     }),
     rootFor: async () => repo,
   });
@@ -164,7 +185,14 @@ test("a string is found in a project whose layout is not this plugin's", async (
     execFile,
     now: () => 1_700_000_000_000,
     listCards: async () => ({
-      cards: [{ id: "card_d", displayName: "go", prompt: 'the label says "Save changes"', status: "draft", kind: "build" }],
+      cards: [{
+        id: "card_d",
+        displayName: "go",
+        prompt: 'the label says "Save changes"',
+        status: "draft",
+        kind: "build",
+        projectId: "proj_fixture",
+      }],
     }),
     rootFor: async () => repo,
   });

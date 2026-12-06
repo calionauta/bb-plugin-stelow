@@ -4,6 +4,8 @@ export type BucketTriageCard = {
   prompt?: string | null;
   displayName?: string | null;
   name?: string | null;
+  /** The project the card was captured under; null when it has none. */
+  projectId?: string | null;
 };
 
 export type RequestPair = {

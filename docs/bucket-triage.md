@@ -65,6 +65,19 @@ laid out differently `git grep` exited 1 with empty output and the check reporte
 `never committed` about a string the reader could see on screen. bb projects are
 arbitrary checkouts, so that was every project not shaped like this plugin.
 
+**One ref is one project's checkout.** `rootFor` resolves a single root, so a
+sweep can only answer for cards captured under one project. A bucket read with no
+project filter — the board with no project selected — holds every project's cards,
+and grepping one checkout for all of them reports another repository's work as
+`never committed`: the same false negative the hard-coded pathspec produced, one
+level up. So the handler refuses a bucket that spans projects, or holds a card
+with no project, and names the exit instead of guessing: *this bucket holds cards
+from N projects, and the check reads one checkout per project — open the board on
+a project and check there*. Nothing is invented for the cards it did not search:
+each carries that reason in `unchecked`, which is what the tile already renders.
+With one project the sentence about a missing ref is then true, because there is
+exactly one checkout it could have read.
+
 ## The measurements
 
 Run against the operator's real store in 2026-12, twelve parked Build cards
