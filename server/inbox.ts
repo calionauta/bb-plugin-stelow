@@ -63,6 +63,7 @@ const RESOLUTION_REASONS = [
   "resumed",
   "completed",
   "archived",
+  "paused",
 ] as const;
 
 export function runInboxMigrations(db: Db): void {

@@ -28,7 +28,7 @@ const SCHEMA = `CREATE TABLE cards (
 CREATE TABLE card_stage_events (id INTEGER PRIMARY KEY, card_id TEXT, stage TEXT, entered_at INTEGER);
 CREATE TABLE inbox_events (
   id TEXT PRIMARY KEY, card_id TEXT, kind TEXT, summary TEXT, occurred_at INTEGER,
-  read_at INTEGER, resolved_at INTEGER
+  read_at INTEGER, resolved_at INTEGER, resolved_reason TEXT, question_summary TEXT
 );`;
 
 function fixture() {
@@ -259,3 +259,27 @@ test("the result carries both halves and names where the prose came from", () =>
 });
 
 console.log("card briefing test ok: fact leash, kill switch, degradation, no writes");
+
+test("a fact with no recorded text names itself in the prompt too", () => {
+  // The same rule the card holds, on the same fact list: the briefing prompt is
+  // handed `catchUpFacts` output verbatim, so a question whose `question_summary`
+  // was never written reaches this renderer with `text: ""`. Dangling a colon
+  // there tells the model words were stored, and the model may then report a
+  // question nobody asked. 92 of 95 question rows in the live database are this
+  // shape, and before the branch that stopped it, the fact fell back to the
+  // inbox summary — so the empty case is reachable because of this change.
+  for (const kind of ["question", "answer", "blocked", "error"]) {
+    const line = renderFacts([{ kind, at: 0, text: "", open: true }]);
+    assert.doesNotMatch(line, /:$/m, `${kind} with no text must not end in a colon: ${line}`);
+  }
+  assert.equal(
+    renderFacts([{ kind: "question", at: 0, text: "", open: true }]),
+    "1970-01-01T00:00:00.000Z question [open]",
+    "with no text the label is the whole line — nothing is appended after it",
+  );
+  assert.match(
+    renderFacts([{ kind: "question", at: 0, text: "Deploy now?", open: true }]),
+    /question \[open\]: Deploy now\?$/,
+    "recorded text still renders after the colon",
+  );
+});

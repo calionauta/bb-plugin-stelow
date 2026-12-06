@@ -18,13 +18,19 @@ import {
 // before the action runs.
 assert.match(
   manageMenu,
-  /export function CardActionsMenu\(\{ card, onRestartFresh, onArchive, onDiscard, onDelete, onRestore, onReclassify/,
+  /export function CardActionsMenu\(\{ card, onRestartFresh, onPause, onResume, onArchive, onDiscard, onDelete, onRestore, onReclassify/,
   "the menu lives in the manage module",
 );
 assert.match(
   manageHeader,
-  /export function CardDetailHeader\(\{ card, onBack, onRestartFresh, onArchive, onDiscard, onDelete, onRestore, onReclassify, statusTone, intentLabel/,
-  "the header lives in the manage module",
+  /export function CardDetailHeader\(\{\s*card,\s*onBack,\s*statusTone,\s*intentLabel,\s*\.\.\.handlers\s*\}/,
+  "the header lives in the manage module and takes the card's lifecycle handlers as one group",
+);
+assert.match(
+  manageHeader,
+  /\{card \? <HeaderControls card=\{card\} intentLabel=\{intentLabel\} \{\.\.\.handlers\} \/> : null\}/,
+  "the header's own controls are one member: the intent select and the actions menu, "
+  + "which is what keeps the header's flex row to the pieces the wrap is written for",
 );
 assert.match(
   buildDetail,
@@ -70,11 +76,13 @@ assert.doesNotMatch(
 // Archived is terminal: the single updateCard choke point strips
 // resuscitations, worker-thread events never reach archived cards, and the
 // Archive button honors a refused archive instead of celebrating it.
-assert.match(
-  server,
-  /stripArchivedResuscitation\(\s*previous\?\.status,\s*fields as/,
-  "every status write passes the archived-terminal rule",
-);
+//
+// The choke-point half has no pin here on purpose. It was pinned as the source
+// text `stripArchivedResuscitation(previous?.status, fields)` until that call
+// was composed into `stripResuscitations` — a rename that fails a text pin while
+// the rule keeps holding, which is the pin passing on a lie in reverse. The rule
+// is asserted behaviourally in `worker-action-policy.test.mjs` (the four strip
+// shapes) and `runtime-card-state.test.mjs` (a card archived mid-call).
 assert.match(
   server,
   /SELECT id FROM cards WHERE worker_thread_id = \? AND status != 'archived'/,

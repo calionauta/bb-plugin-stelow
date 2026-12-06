@@ -62,6 +62,9 @@ function BuildRecoveryContent({ card, lifecycle, view }: BuildRecoveryContentPro
       recovery={lifecycle.workspaceRecovery}
       loading={lifecycle.workspaceRecoveryLoading || lifecycle.creatingRecoveryAudit}
       onRefresh={() => void lifecycle.loadWorkspaceRecovery()}
+      // A paused card cannot promote: the handler respawns, which a pause
+      // deliberately stopped. Offering the button would be a second Resume.
+      promotable={card.status !== "paused"}
       onPromote={() => {
         lifecycle.setPromoteName(card.displayName);
         lifecycle.setPromoteOpen(true);

@@ -90,7 +90,7 @@ disables writes without a redeploy; readers keep working.
 | 10 | ask lifecycle (`cli-ask.ts`, `question-answer-log.ts`) | asked / answered / persisted / expired with dwell, from BOTH doors (the CLI wait and answering on the card) |
 | 11 | inbox (`inbox.ts`, `inbox-recorders.ts`) | opened and resolved, per rule and reason |
 | 11b | 45 s card tick (`reconciler.ts`) | heartbeat plus the names of the phases that threw (`outcome: partial`) |
-| 12 | client errors (`reportClientError`, `client-error-report.ts`) | uncaught render/window/promise failures, with a message fingerprint as the cause |
+| 12 | client errors (`reportClientError`, `client-error-report.ts`) | uncaught render/window/promise failures, with a message fingerprint as the cause; the engine's two `ResizeObserver` layout warnings name no component and are dropped rather than recorded |
 | 14 | card updates (`card-state.ts`, `lib/card-log-fields.mjs`) | only columns classified as state; every other column has a written reason, and a schema test fails when a new column is in neither list |
 | 13 | host read misses (`read-streak-wiring.ts`) | one row when a card's state read crosses the 6-tick outage threshold |
 
@@ -127,7 +127,9 @@ already deletes. Dry runs prune nothing.
    not schema refusals; the warn's missing field path is filed upstream
    ([get-bb/bb#6373](https://github.com/get-bb/bb/issues/6373)).
 2. **A caught error shown as a toast is not a row.** `reportClientError` covers
-   what escapes React and the window; the ~80 explicit `toast` call sites are
+   what escapes React and the window, minus the engine's two `ResizeObserver`
+   layout warnings, which name no component and are dropped rather than
+   recorded; the ~80 explicit `toast` call sites are
    handled errors the reader is already told about, and instrumenting them one
    by one would be a second copy of the message. If a toast ever hides a
    failure worth trending, record it at the catch site with its own cause.

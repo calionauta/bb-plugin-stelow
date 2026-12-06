@@ -27,6 +27,9 @@ import {
  * The guard asks the rendered TREE, not the source text: a regex can be satisfied by a
  * comment or by an edit that changes what the component does. The tree is what a reader
  * gets, and a wrapper block between the header and the cards is a node in the tree.
+ *
+ * Section 6 guards the other half of the column's geometry: it is where the board's
+ * scroll lives now, not the column's own.
  */
 
 const disclosure = {
@@ -142,5 +145,50 @@ walk(controlTree, (node) => {
 assert.ok(controlButton, "and it renders its own hit target");
 assert.ok(classesOf(controlButton).includes("min-h-11"), "the control meets the same touch-target floor");
 assert.ok(!classesOf(controlButton).includes("mb-1"), "and carries no block spacing that would take a line");
+
+// --- 6. The column does not scroll; the board does. -------------------------
+// Reported from the live board: a column holding more cards than the viewport scrolled
+// inside itself, so the last card sat behind a scrollbar nobody could see move, and because
+// every column shared the board's row a tall phase squeezed its neighbours' cards. The
+// column now has a floor (`min-h-40`) and no ceiling, and the board is the one surface that
+// scrolls. Asserted over the rendered tree as a REFUSAL: `flex-1` (basis 0), `min-h-0` and
+// `overflow-y-auto` are exactly what recreate the inner scroller on the list, and
+// `md:h-full`/`md:min-h-0` on the section are what recreate the compression.
+const INNER_SCROLL_CLASSES = ["overflow-y-auto", "overscroll-y-contain", "flex-1", "min-h-0"];
+for (const node of [cardList, rendered]) {
+  const held = classesOf(node);
+  for (const name of INNER_SCROLL_CLASSES) {
+    // Every breakpoint prefix counts: the defect was spelled `md:min-h-0 md:flex-1
+    // md:overflow-y-auto`, so a bare-name check would have passed over it.
+    const offenders = held.filter((token) => token === name || token.endsWith(`:${name}`));
+    assert.deepEqual(
+      offenders,
+      [],
+      `no inner scroll container on the ${node === cardList ? "card list" : "column"} `
+        + `(${offenders.join(" ")} sizes the list to the board and scrolls it there)`,
+    );
+  }
+}
+assert.ok(classesOf(rendered).includes("min-h-40"), "the column keeps a floor, so an empty one stays readable");
+assert.ok(classesOf(rendered).includes("flex-col"), "and it stacks its header and its cards");
+assert.ok(
+  !classesOf(rendered).some((token) => /^(\w+:)?h-/.test(token)),
+  "no height class caps it (`md:h-full` was the cap): a column grows with its cards",
+);
+
+// --- 7. A collapsed column is still a RAIL, not a stub. ---------------------
+// Archived starts collapsed on every board, and it used to be stretched to the board's
+// height by the grid plus `md:h-full`. Removing the cap shrinks it to `min-h-40` unless the
+// collapsed case opts back into the grid's stretch — a visible downgrade of a default
+// state, and one no acceptance criterion would have caught.
+const collapsedColumn = boardColumn({ collapsed: true });
+assert.ok(
+  classesOf(collapsedColumn).includes("md:self-stretch"),
+  "a collapsed column stretches to the board's height, so its rail stays a rail",
+);
+assert.ok(
+  !classesOf(rendered).includes("md:self-stretch"),
+  "and an OPEN column does not: it keeps its own height beside a tall neighbour",
+);
 
 console.log("column header alignment ok: one row height, no control in the flow between header and cards");

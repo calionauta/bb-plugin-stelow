@@ -28,6 +28,13 @@ type WorkspaceRecoveryPanelProps = {
   recovery: WorkspaceRecoveryData | null;
   loading: boolean;
   onRefresh: () => void;
+  /**
+   * Whether promotion is an available action right now. False on a paused
+   * card: `promoteCard` respawns, so offering it there would be a second
+   * Resume — and the server refuses it (`PAUSED_PROMOTE_REFUSAL`). The rule
+   * is passed in rather than derived here so the panel stays about evidence.
+   */
+  promotable?: boolean;
   onPromote: () => void;
   onAttach: (projectId: string) => void;
   onCreateAudit: () => void;
@@ -172,9 +179,11 @@ function AttachedRecovery({
 
 function RecoveryMessage({
   recovery,
+  promotable,
   onPromote,
 }: {
   recovery: WorkspaceRecoveryData;
+  promotable: boolean;
   onPromote: () => void;
 }) {
   return (
@@ -185,11 +194,13 @@ function RecoveryMessage({
           Artifacts remain readable, but there is no verified code checkout to recover. New Build cards now require a project workspace.
         </p>
       ) : null}
-      {recovery.kind === "promote" ? (
-        <Button size="sm" variant="outline" onClick={onPromote}>
-          Turn this source workspace into a project…
-        </Button>
-      ) : null}
+      {recovery.kind === "promote" && promotable
+        ? (
+          <Button size="sm" variant="outline" onClick={onPromote}>
+            Turn this source workspace into a project…
+          </Button>
+        )
+        : null}
     </>
   );
 }
@@ -198,6 +209,7 @@ export function WorkspaceRecoveryPanel({
   recovery,
   loading,
   onRefresh,
+  promotable = true,
   onPromote,
   onAttach,
   onCreateAudit,
@@ -213,7 +225,7 @@ export function WorkspaceRecoveryPanel({
       ) : null}
       {recovery ? (
         <>
-          <RecoveryMessage recovery={recovery} onPromote={onPromote} />
+          <RecoveryMessage recovery={recovery} promotable={promotable} onPromote={onPromote} />
           <RecoveryCandidates recovery={recovery} onAttach={onAttach} />
           <LooseRecoveryEvidence entries={recovery.looseEvidence} />
           <AttachedRecovery

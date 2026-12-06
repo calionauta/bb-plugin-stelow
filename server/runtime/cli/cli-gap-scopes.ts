@@ -31,6 +31,7 @@ import type { GapTotals } from "../../../lib/metrics-format.mjs";
 
 const USAGE = "Usage: bb stelow gap-scopes [--card <card_id>]";
 import { CARD_WORKSPACE_UNAVAILABLE } from "../../../lib/workspace-refusal.mjs";
+import { unseededWorkflowRefusal } from "../../../lib/card-seed-guard.mjs";
 
 /** The critique-gap view gap-scopes converts: the escalated rows, the scopes
  * already linked to them, and the fixed/documented/escalated tally it reports.
@@ -157,11 +158,7 @@ async function gapScopesTracking(
     data = JSON.parse(readFileSync(path, "utf8")) as LooseRecord;
   } catch {
     return {
-      result: {
-        exitCode: 1,
-        stderr:
-          "stelow.json is missing for the Stelow workflow. Reseed the workflow.",
-      },
+      result: { exitCode: 1, stderr: unseededWorkflowRefusal("stelow.json") },
     };
   }
   const entry = workflowEntryForOwner(array(data.workflows), cardId) as

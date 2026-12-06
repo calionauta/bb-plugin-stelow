@@ -56,8 +56,24 @@ None pending — all operator guides migrated (see above).
   card, its verdict (`merged` / `reported` / `superseded` / `unproven`), the
   command that proves it, and what it delivered. Read it before archiving a
   Done card, and before trusting a card's own handoff note.
+- `bucket-triage.md` — the Bucket's duplicate / already-implemented check: which
+  signals are even present on real cards (measured), where the duplicate gate
+  sits and why, what `present` may and may not claim about a bug report, and
+  which classifications are refused as `unchecked` rather than guessed. Read it
+  before widening the check or adding a model call to it.
 - `release-incidents.md` — war stories behind the `AGENTS.md` release rules
   (evidence, never rules).
+- `stelow-upstream-ports.md` — findings whose real fix belongs in
+  `calionauta/stelow` (a transition rule, a stage policy, a skill step), with
+  the file and the rule each one changes; the plugin-side findings of the same
+  repair carry a test here instead.
+- `acceptance-and-dod.md` — the one page that answers "is a card's Acceptance
+  Tests its Definition of Done?": the two facts (frozen technical acceptance vs
+  the human Accept receipt), what each Acceptance-tests and review-gate
+  combination does at submit (checked / warned / refused / paused) with the
+  file and function that decides it, why strict refuses while advisory reports,
+  and the three places the code disagreed about the same rule and what was kept.
+  Referenced from `FEATURES.md` (done gates).
 - `release-runbook.md` — release procedures (cadence, squash typing,
   recovery, verification, frozen 0.3 line); the discipline stays in
   `AGENTS.md`.

@@ -61,6 +61,8 @@ const withFrozen = (frozen) => {
 // so the parse boundary itself is covered.
 const greenInput = () => ({ ...parseFrozenAcceptance(JSON.stringify(greenFrozen())), headSha: HEAD });
 
+
+
 // --- Pure: readiness order is contractual (first refusal wins). ---
 
 test("missing baseline refuses first, even when everything else is also bad", () => {

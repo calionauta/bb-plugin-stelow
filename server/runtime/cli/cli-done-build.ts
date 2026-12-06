@@ -18,7 +18,7 @@ import { stateRootOf } from "../workflow-state.js";
 import { parseCurrentStage } from "../../../lib/current-stage.mjs";
 import {
   documentRefusal,
-  frozenAcceptanceRefusal,
+  frozenAcceptanceCheck,
   reworkLoopRefusal,
   specTechRefusal,
 } from "./cli-done-refusals.js";
@@ -48,8 +48,23 @@ export async function doneBuild(
   card: WorkerCard,
   questionPending: boolean,
 ): Promise<CliResult> {
-  const result = await runDoneBuild(deps, exportRunBundle, card, questionPending);
-  if (result.exitCode === 0) return result;
+  // Advisory-mode findings: the card completes, and the finding still leaves a
+  // record on the card. Without this list, "advisory" would be the same as
+  // "off" with a different sentence in the About panel.
+  const findings: string[] = [];
+  const result = await runDoneBuild(deps, exportRunBundle, card, questionPending, findings);
+  if (result.exitCode === 0) {
+    for (const warning of findings) {
+      try {
+        deps.logCardComment(card.id, "card", card.id, "agent", `Acceptance tests (advisory): ${warning}`);
+      } catch {
+        /* the completion stands; a lost warning must not undo it */
+      }
+    }
+    return findings.length
+      ? { ...result, stdout: [result.stdout, ...findings.map((w) => `Warning (advisory): ${w}`)].filter(Boolean).join("\n") }
+      : result;
+  }
   // A refusal with no record is invisible to everyone but the worker's own
   // turn. card_hh2nwqs4 ran done, was refused, and parked on a card whose
   // history had no trace of why — so the park sentence had nothing to point
@@ -78,6 +93,7 @@ async function runDoneBuild(
   exportRunBundle: ExportRunBundle,
   card: WorkerCard,
   questionPending: boolean,
+  findings?: string[],
 ): Promise<CliResult> {
   const gates = await readBuildGates(deps, card);
   if ("refusal" in gates) return gates.refusal;
@@ -102,19 +118,13 @@ async function runDoneBuild(
   if (shallow) return { exitCode: 1, stderr: shallow };
   const rework = await reworkLoopRefusal(deps, card);
   if (rework) return { exitCode: 1, stderr: rework };
-  const frozen = await frozenAcceptanceRefusal(deps, stateDir, evidence.git?.headSha ?? null);
-  if (frozen) return { exitCode: 1, stderr: frozen };
+  const frozen = await frozenAcceptanceCheck(deps, stateDir, evidence.git?.headSha ?? null, stateBlob);
+  if (frozen.refusal) return { exitCode: 1, stderr: frozen.refusal };
+  if (frozen.warning) findings?.push(frozen.warning);
   const proof = testAndScanEvidence(deps, card, evidence.git);
   if ("refusal" in proof) return proof.refusal;
-  const verificationRun = proof.run;
-  const receipt = auditReceiptReadiness(
-    await receiptContent(deps, stateDir),
-    stateBlob ? parseArtifactManifest(stateBlob) : [],
-    evidence.checkoutPath,
-    evidence.git,
-    verificationRun,
-  );
-  if (!receipt.ready) return { exitCode: 1, stderr: receipt.error };
+  const receipt = await receiptRefusal(deps, stateDir, stateBlob, evidence, proof.run);
+  if (receipt) return { exitCode: 1, stderr: receipt };
   return finishBuild(deps, exportRunBundle, card, {
     projectPath,
     stateDir,
@@ -122,6 +132,26 @@ async function runDoneBuild(
     git: evidence.git,
     checkoutPath: evidence.checkoutPath,
   });
+}
+
+/** The durable audit receipt, checked against the same checkout, HEAD and test
+ * run the rest of the chain verified. Split out of `runDoneBuild` so that
+ * function stays inside its size budget rather than being compressed. */
+async function receiptRefusal(
+  deps: CliDeps,
+  stateDir: string | null,
+  stateBlob: string | null,
+  evidence: CheckoutEvidence,
+  verificationRun: { command: string; git_root: string; head_sha: string; exit_code: number },
+): Promise<string | null> {
+  const receipt = auditReceiptReadiness(
+    await receiptContent(deps, stateDir),
+    stateBlob ? parseArtifactManifest(stateBlob) : [],
+    evidence.checkoutPath,
+    evidence.git,
+    verificationRun,
+  );
+  return receipt.ready ? null : receipt.error;
 }
 
 type BuildFinish = {

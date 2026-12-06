@@ -25,6 +25,8 @@ import { buildProjectReleases } from "../release-surfaces.js";
 import { flowMetrics } from "../flow-metrics.js";
 import { buildFlowCoverage } from "../flow-coverage.js";
 import { reportClientError } from "../client-error-report.js";
+import { bucketTriageFor } from "./bucket-triage-surface.js";
+import { execFile } from "node:child_process";
 import type { FlowCoverage } from "../flow-coverage.js";
 
 /** What the strip renders when the coverage read fails outright: the same
@@ -136,28 +138,15 @@ export function registerStelowRpc(deps: RpcSurfacesDeps): void {
 
 /** The handler table: the surfaces by name, plus the inline decisions. */
 export function createRpcHandlers(deps: RpcSurfacesDeps) {
-  const { bb, core, gates, execution, cards, host } = deps;
+  const { bb, core, gates, cards, host } = deps;
   return {
-    ...core.decision.handlers,
-    ...host.github.handlers,
-    ...core.inbox.handlers,
-    ...cards.workspacesRecovery.handlers,
-    ...host.artifactsPublication.handlers,
-    ...execution.executionLifecycle.handlers,
-    ...execution.executionReconcile.handlers,
-    ...execution.executionAdvance.handlers,
-    ...execution.worktreeCleanup.handlers,
-    approveScopeMap: execution.approval.approveScopeMap as never,
-    ...cards.cardMutations,
-    ...cards.cardLifecycle,
-    ...cards.cardOperations,
-    ...cards.artifactReviews,
-    ...cardReaderHandlers(cards),
+    ...passThroughHandlers(deps),
     cardActivity: (input: { cardId: string; limit?: number }) => cardActivity(core, input),
     reportClientError: (input: ClientErrorReport) => reportClientError(core.actions, input),
     draftDoneComment: ({ cardId }: { cardId: string }) => core.drafting.draftDoneComment(cardId),
     catchUp: (input: { cardId: string }) => core.briefings.catchUp(input.cardId),
     board: cards.cards.handlers.board as never,
+    bucketTriage: bucketTriageFor({ core, bb, cards, execFile }),
     projects: listProjects(bb), projectReleases: (input: { projectId?: string | null }) => buildProjectReleases(bb, input),
     flowMetrics: (input: FlowMetricsInput) =>
       buildFlowMetrics({ bb, core, gates }, input),
@@ -183,6 +172,35 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
     advance: advanceStage(deps),
     ...core.presetServer.handlers,
     ...host.platform,
+  };
+}
+
+/**
+ * The surfaces that are pure pass-throughs: their handler table IS the surface.
+ *
+ * Module scope because the entry table beside them is at its line budget, and
+ * because these lines decide nothing — they are a list of names being forwarded,
+ * and a list of forwarded names reads better as one named group than as the
+ * opening of a table a reader has to scan past to reach the handlers that do
+ * decide something.
+ */
+function passThroughHandlers({ core, host, cards, execution }: RpcSurfacesDeps) {
+  return {
+    ...core.decision.handlers,
+    ...host.github.handlers,
+    ...core.inbox.handlers,
+    ...cards.workspacesRecovery.handlers,
+    ...host.artifactsPublication.handlers,
+    ...execution.executionLifecycle.handlers,
+    ...execution.executionReconcile.handlers,
+    ...execution.executionAdvance.handlers,
+    ...execution.worktreeCleanup.handlers,
+    approveScopeMap: execution.approval.approveScopeMap as never,
+    ...cards.cardMutations,
+    ...cards.cardLifecycle,
+    ...cards.cardOperations,
+    ...cards.artifactReviews,
+    ...cardReaderHandlers(cards),
   };
 }
 

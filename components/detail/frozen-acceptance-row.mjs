@@ -7,37 +7,27 @@
  * test_map entry, which badge it earns. The row component renders it; the
  * hero places that row beside, never inside, the human receipt.
  *
- * Tones: "red" (frozen + red_proof fail), "green" (frozen + red_proof pass,
- * locked), "missing" (anything else — unfrozen, unmapped, or no entry).
- * A missing entry is not red: an absent freeze is an absent fact, never a
- * failed one.
+ * Tones: "red" (frozen + a CERTIFYING red proof — the observed fail before the
+ * fix), "missing" (anything else — unfrozen, unmapped, no entry, or a proof
+ * that does not certify). A missing entry is not red: an absent freeze is an
+ * absent fact, never a failed one — and neither is a passing run, which proves
+ * nothing about the failure red-first asks for.
  */
+
+import { isCertifyingRedProof } from "../../lib/audit-verification.mjs";
 
 export function frozenBadgeFor(entry) {
   if (!entry || typeof entry !== "object") return { tone: "missing", glyph: "○", label: "no frozen acceptance" };
   const test = typeof entry.test === "string" ? entry.test.trim() : "";
   if (!test) return { tone: "missing", glyph: "○", label: "unmapped criterion" };
   if (entry.frozen !== true) return { tone: "missing", glyph: "○", label: `unfrozen: ${test}` };
-  // red_proof estruturado {failed_command, exit_code, output_excerpt}:
-  // exit_code != 0 prova o FAIL (red), exit_code 0 prova o PASS (green+lock).
-  const structured = entry.redProof !== null && typeof entry.redProof === "object" && !Array.isArray(entry.redProof)
-    ? entry.redProof
-    : null;
-  if (structured) {
-    const code = typeof structured.exit_code === "number"
-      ? structured.exit_code
-      : typeof structured.exitCode === "number" ? structured.exitCode : null;
-    if (code !== null && Number.isInteger(code)) {
-      if (code !== 0) return { tone: "red", glyph: "●", label: `red: ${test}` };
-      return { tone: "green", glyph: "🔒", label: `frozen 🔒: ${test}` };
-    }
-  }
-  const proof = typeof entry.redProof === "string" ? entry.redProof.trim().toLowerCase() : "";
-  if (proof === "fail" || proof === "failed") {
+  // ONE reading of a red proof: the gate's own predicate, imported rather than
+  // re-spelled. `exit_code: 0` is a PASSING run and certifies nothing, so it
+  // can never lock here even when handed a raw snapshot the normaliser did not
+  // cover — two readings of one fact is the disagreement this row exists to
+  // stop mirroring.
+  if (isCertifyingRedProof(entry.redProof)) {
     return { tone: "red", glyph: "●", label: `red: ${test}` };
-  }
-  if (proof === "pass" || proof === "passed" || proof === "green") {
-    return { tone: "green", glyph: "🔒", label: `frozen 🔒: ${test}` };
   }
   return { tone: "missing", glyph: "○", label: `no red_proof: ${test}` };
 }

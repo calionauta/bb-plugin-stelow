@@ -27,7 +27,7 @@ import { isClaimTerminal } from "../lib/card-terminal.mjs";
   ensureCardClaimsTables(db);
   const WS = "/repo/checkout";
   const T0 = 2_000_000;
-  for (const status of ["completed", "archived", "blocked"]) {
+  for (const status of ["completed", "archived", "blocked", "paused"]) {
     assert.equal(isClaimTerminal(status), true, `${status} is claim-terminal`);
     acquireWorkspaceClaims(db, { cardId: "holder", workspacePath: WS, files: ["src/a.ts"], nowMs: T0 });
     // Server terminal paths all funnel into releaseAllCardClaims(holder).

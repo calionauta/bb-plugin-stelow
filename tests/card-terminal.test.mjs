@@ -3,8 +3,10 @@ import { CLAIM_TERMINAL_STATUSES, isClaimTerminal, errorNeedsAttention } from ".
 
 // A terminal card must hold no file claims: every past, present, and future
 // terminal state belongs here, or the release paths silently leak.
-assert.deepEqual([...CLAIM_TERMINAL_STATUSES].sort(), ["archived", "blocked", "completed"]);
-for (const status of ["completed", "archived", "blocked"]) {
+// `paused` is here because a pause stops the worker that held the claim, while
+// the card itself stays live and on the board.
+assert.deepEqual([...CLAIM_TERMINAL_STATUSES].sort(), ["archived", "blocked", "completed", "paused"]);
+for (const status of ["completed", "archived", "blocked", "paused"]) {
   assert.equal(isClaimTerminal(status), true, `${status} releases claims`);
 }
 for (const status of ["draft", "pending", "in-progress", "done", "skipped", "escalated", "failed", null, undefined, 42]) {

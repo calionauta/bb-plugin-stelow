@@ -14,8 +14,13 @@
  * Returns `{ ok: true }` unconditionally. A reporting call that failed because
  * reporting failed would be a second error in the UI that helps nobody; the
  * recorder itself already refuses to throw.
+ *
+ * One message writes no row: the browser's own layout warnings
+ * (`isBenignClientError`). They name no component and no bug, and the one on
+ * record was written 163 times in 10.6 seconds — the only `ui.error` row there
+ * is, which is why nothing triaged it and why it kept being written.
  */
-import { clientErrorCause } from "../../lib/client-error-cause.mjs";
+import { clientErrorCause, isBenignClientError } from "../../lib/client-error-cause.mjs";
 import type { ActionRecorder } from "./action-log-runtime.js";
 
 export type ClientErrorReport = {
@@ -29,6 +34,7 @@ export function reportClientError(
   actions: ActionRecorder | undefined,
   input: ClientErrorReport,
 ): { ok: true } {
+  if (isBenignClientError(input.message)) return { ok: true };
   actions?.record({
     kind: "ui.error",
     actor: "client",

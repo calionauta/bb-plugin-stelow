@@ -34,7 +34,7 @@ function reportOutcome(
 }
 
 async function refreshAfterReport(
-  action: "retry" | "restart" | "start",
+  action: "retry" | "restart" | "start" | "pause" | "resume",
   result: LifecycleResult,
   onChanged: () => void | Promise<void>,
 ) {
@@ -105,6 +105,8 @@ function useWorkerResumeActions(cardId: string, onChanged: () => void | Promise<
   const [restarting, setRestarting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const [restartWorkerOpen, setRestartWorkerOpen] = useState(false);
 
   async function doRetry() {
@@ -126,7 +128,19 @@ function useWorkerResumeActions(cardId: string, onChanged: () => void | Promise<
       await refreshAfterReport("start", await rpc.call("startWorker", { cardId }), onChanged);
     } finally { setStarting(false); }
   }
-  return { restarting, retrying, starting, restartWorkerOpen, setRestartWorkerOpen, doRetry, doRestartWorker, doStart };
+  async function doPause() {
+    setPausing(true);
+    try {
+      await refreshAfterReport("pause", await rpc.call("pauseCard", { cardId }), onChanged);
+    } finally { setPausing(false); }
+  }
+  async function doResume() {
+    setResuming(true);
+    try {
+      await refreshAfterReport("resume", await rpc.call("resumeCard", { cardId }), onChanged);
+    } finally { setResuming(false); }
+  }
+  return { restarting, retrying, starting, pausing, resuming, restartWorkerOpen, setRestartWorkerOpen, doRetry, doRestartWorker, doStart, doPause, doResume };
 }
 
 function useRepairAndSplitActions(cardId: string, intentLabels: Record<string, string>, onChanged: () => void | Promise<void>) {

@@ -84,9 +84,9 @@ What each number means:
 | `question.expired` with long `durationMs` | nobody answered | the wait is real; ask about the question's context, not the timeout |
 | `question.persisted` frequent | the interaction ended but the card keeps it | check the timeout setting vs how people actually answer |
 | `inbox.opened` much larger than `inbox.resolved` | attention rows are piling up | inspect the rules minting them; the badge is honest, the rules are not |
-| `ui.error.<surface>.<hash>` | browser-side bug | `detail.stack` names the component; the cause groups repeats |
+| `ui.error.<surface>.<hash>` | browser-side bug | `detail.stack` names the component; the cause groups repeats. The engine's two `ResizeObserver` layout warnings are never recorded: they name no component and no bug |
 | `host.read-miss` | host event loop or transport | host-side; check the card's latch and the host logs |
-| A kind that never appears | missing coverage | the seam is not instrumented, or the feature is unused |
+| A kind that never appears | missing coverage | the seam is not instrumented, or the feature is unused. For `ui.error` only, a second and intended meaning: the sole thing reporting was the engine's `ResizeObserver` layout warning, which is dropped |
 
 ## 4. Asking an LLM to audit it
 
