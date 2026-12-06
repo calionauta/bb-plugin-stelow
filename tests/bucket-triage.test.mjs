@@ -179,6 +179,85 @@ test("a bucket past the cap is not compared at all, and is not reported clean", 
   );
 });
 
+test("a bucket holding two projects is refused, not grepped in one of them", async () => {
+  const { createBucketTriageHandler } = await import("../server/runtime/bucket-triage-handler.ts");
+  // A bucket read with no project filter holds every project's cards. The sweep
+  // reads ONE checkout, so grepping it for all of them would report another
+  // repository's work as `never committed` — the false negative this check exists
+  // to prevent. `rootFor` throws to prove the refusal happens before any git work.
+  const cards = [
+    { id: "card_a1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: "proj_one" },
+    { id: "card_b1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: "proj_two" },
+  ];
+  const handler = createBucketTriageHandler({
+    execFile,
+    now: () => 1_700_000_000_000,
+    listCards: async () => ({ cards }),
+    rootFor: async () => {
+      throw new Error("the sweep must not read a checkout it cannot answer for");
+    },
+  });
+  const payload = await handler({ projectId: null });
+  assert.equal(payload.summary.cardsChecked, 0, "nothing was searched");
+  assert.equal(payload.summary.ref, null, "and no ref is claimed");
+  assert.match(payload.unavailable, /2 projects/, "the header names the real situation");
+  assert.match(payload.unavailable, /open the board on a project/, "and names the exit");
+  assert.deepEqual(Object.keys(payload.verdicts).sort(), ["card_a1", "card_b1"]);
+  assert.deepEqual(payload.verdicts.card_a1.flags, [], "no flag is invented for a search that did not run");
+  assert.ok(
+    payload.verdicts.card_a1.unchecked[0].includes("one checkout per project"),
+    payload.verdicts.card_a1.unchecked[0],
+  );
+});
+
+test("a bucket with no project is refused, because there is no checkout to read", async () => {
+  const { createBucketTriageHandler } = await import("../server/runtime/bucket-triage-handler.ts");
+  const cards = [
+    { id: "card_c1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: null },
+  ];
+  const handler = createBucketTriageHandler({
+    execFile,
+    now: () => 1_700_000_000_000,
+    listCards: async () => ({ cards }),
+    rootFor: async () => {
+      throw new Error("the sweep must not read a checkout it cannot answer for");
+    },
+  });
+  const payload = await handler({ projectId: null });
+  assert.equal(payload.summary.cardsChecked, 0);
+  assert.match(payload.unavailable, /not scoped to a project/);
+  assert.match(payload.unavailable, /open the board on a project/);
+});
+
+test("a single-project bucket still runs, and its no-ref sentence is then true", async () => {
+  const { createBucketTriageHandler } = await import("../server/runtime/bucket-triage-handler.ts");
+  // The guard must not swallow the ordinary case: one project, a checkout that
+  // yields no ref, and the sentence that names exactly that.
+  const cards = [
+    {
+      id: "card_d1",
+      displayName: "pausar agentes",
+      prompt: "o texto \"card is already paused\" some quando pauso duas vezes",
+      status: "draft",
+      kind: "build",
+      projectId: "proj_one",
+    },
+  ];
+  const handler = createBucketTriageHandler({
+    execFile,
+    now: () => 1_700_000_000_000,
+    listCards: async () => ({ cards }),
+    rootFor: async () => null,
+  });
+  const payload = await handler({ projectId: "proj_one" });
+  assert.equal(payload.summary.ref, null);
+  assert.equal(
+    payload.unavailable,
+    "no git ref was available in this project's checkout, so no string was searched",
+  );
+  assert.ok("card_d1" in payload.verdicts, "the card is still reported, with what could not be decided");
+});
+
 test("a quoted string is only evidence when it is distinctive", () => {
   // The gate that stopped `"Edit"` from matching half the repository. A bare
   // verb is quoted for emphasis; a phrase, a label with punctuation, or a long
