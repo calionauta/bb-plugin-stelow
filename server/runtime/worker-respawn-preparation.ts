@@ -188,6 +188,7 @@ function trackPrompt(
       strategyId: work.research.id,
       strategySkill: work.research.skill,
       flavor: work.options?.flavor ?? "restart",
+      finalRound: work.options?.finalRound === true,
       previousThreadId: card.worker_thread_id,
       roundNo: work.respawnRoundNo,
       roundStamp: work.respawnStamp,

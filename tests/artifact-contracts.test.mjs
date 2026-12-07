@@ -85,18 +85,37 @@ assert.match(
 // keywords; results delegate rows; the attention signal drives the flash.
 assert.match(
   strategyPickerModule,
-  /strategies\.filter\(\(entry\) => \[entry\.id, entry\.label, entry\.blurb, \.\.\.entry\.keywords\]/,
-  "search narrows the list, never just filters it",
+  /\[entry\.id, entry\.label, entry\.blurb, \.\.\.entry\.keywords\]/,
+  "search narrows across identity, label, blurb, and keywords",
+);
+// One shared row, in both selection models: the multi-mode props must reach
+// the same component rather than a second inlined row. Asserted as topology
+// (one call site, carrying the mode) so a reformat cannot fail the pin while
+// a second row still does.
+assert.equal(
+  (strategyPickerModule.match(/<StrategyOptionRow/g) ?? []).length,
+  1,
+  "options render through exactly one shared row",
 );
 assert.match(
   strategyPickerModule,
-  /<StrategyOptionRow key=\{entry\.id\} entry=\{entry\} selected=\{value === entry\.id\}/,
-  "options render through one shared row",
+  /multiple=\{multiple\}/,
+  "the shared row carries the multi-select mode",
 );
 assert.match(
   strategyPickerModule,
-  /<StrategyResults visible=\{visible\}/,
-  "the shell composes search, count, and results",
+  /values\.includes\(entry\.id\)/,
+  "multi selection is read from the ordered list, never from a second store",
+);
+assert.equal(
+  (strategyPickerModule.match(/<StrategyResults/g) ?? []).length,
+  1,
+  "the shell composes search, count, and results in one component",
+);
+assert.match(
+  strategyPickerModule,
+  /<StrategyResults[\s\S]{0,400}?values=\{values\}/,
+  "the shared results component receives the ordered multi selection",
 );
 assert.match(
   strategyPickerModule,

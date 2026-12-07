@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "card-r1u468bh-interface-contrast-v1",
+  "route": "interface-refinement",
+  "briefStatus": "generation-ready",
+  "authority": "agent",
+  "disposition": "continue",
+  "shapeVersion": "spec-product_v2",
+  "scopeMapVersion": "card-r1u468bh-scope-map-v1",
+  "decisionQuestion": "How does a person pick up to three research strategies, keep the order visible, and ask Stelow to suggest them — without the dialog growing a second screen?",
+  "primaryDimension": "Cost of the single-pick case versus legibility of the ordered plan",
+  "jobImportance": "Choosing several methods is the point of the feature; a person must be able to see the order and change it without opening anything else, while the common one-strategy card must not pay for the capability.",
+  "fixedConstraints": [
+    {
+      "name": "picker is shared",
+      "value": "StrategyPicker also serves Explore, which stays single-select",
+      "source": "components/creation/strategy-picker.tsx, components/creation/create-track-dialog.tsx:63"
+    },
+    {
+      "name": "cap",
+      "value": "3 strategies per card, enforced in the picker and the RPC",
+      "source": "plans/spec-product_2.md scope-1"
+    },
+    {
+      "name": "dialog shape",
+      "value": "full-viewport modal on phones with an explicit close",
+      "source": "FEATURES.md research creation entry"
+    },
+    {
+      "name": "command surface",
+      "value": "no new dependency; design tokens and min-h-11 touch targets only",
+      "source": "AGENTS.md UI vocabulary"
+    },
+    {
+      "name": "live prompt",
+      "value": "the affordance must read the draft through the composer handle, not a copy of the text",
+      "source": "plans/spec-product_2.md scope-5"
+    }
+  ],
+  "criteria": [
+    "The ordered plan and the cap are readable without opening another surface",
+    "A suggestion is attributable and reversible with one edit",
+    "A one-strategy card gains no new pane and no new step"
+  ],
+  "relatedDimensions": [
+    "keyboard order of the plan strip",
+    "screen-reader announcement of the selection order",
+    "behaviour when the suggestion returns more candidates than the cap"
+  ],
+  "evidence": [
+    {
+      "source": "measured",
+      "reference": "components/creation/strategy-picker.tsx (175 lines)",
+      "claim": "the picker is a single component with a search field over radio-cards and no default; a multi mode is one prop plus the row control"
+    },
+    {
+      "source": "measured",
+      "reference": "components/creation/create-track-dialog.tsx:66-67",
+      "claim": "the dialog currently states 'One strategy per round', so the copy and the control must change together"
+    },
+    {
+      "source": "fixture",
+      "reference": "tests/runtime-research-index.test.mjs",
+      "claim": "the creation RPC shape is pinned by tests, so a dual-accept field is the only additive change"
+    },
+    {
+      "source": "measured",
+      "reference": "FEATURES.md research creation entry",
+      "claim": "the dialog stays a full-viewport modal on phones, which bounds how much a new pane can cost"
+    }
+  ],
+  "options": [
+    {
+      "id": "A-inline-checkbox-list",
+      "primaryValue": "Smallest change: checkbox cards, numerals, one plan strip",
+      "relatedValues": [
+        "cap shown on the disabled fourth card",
+        "attribution line in the list header"
+      ],
+      "compatibility": "valid",
+      "wireframe": "┌ New research ───────────────────────────────┐\n│ ⭐ Let Stelow choose           (3 of 3)     │\n│ ┌─────────────────────────────────────────┐ │\n│ │ Search strategies…                    ⊗ │ │\n│ └─────────────────────────────────────────┘ │\n│ Plan: ① 💰 Pricing   ② 🎯 Jobs to be done   │\n│ ┌─────────────────────────────────────────┐ │\n│ │ ☑ ① 💰 Pricing — exchange bases…        │ │\n│ │ ☑ ② 🎯 Jobs to be done — job map…       │ │\n│ │ ☐ ③ 💼 Business models — cost/revenue…  │ │\n│ │ ☐ ④ 🔭 Market analysis — cap reached    │ │\n│ └─────────────────────────────────────────┘ │\n│ [prompt composer…]               Start ▸    │\n└─────────────────────────────────────────────┘",
+      "scopeCoverage": [
+        {
+          "scopeId": "scope-1-ordered-multi-strategy-creation",
+          "effect": "served",
+          "note": "checkbox cards, numerals, cap"
+        },
+        {
+          "scopeId": "scope-5-let-stelow-choose",
+          "effect": "served",
+          "note": "header button, attribution line"
+        },
+        {
+          "scopeId": "scope-2-research-plan-and-chaining",
+          "effect": "friction",
+          "note": "the plan exists but is only readable from numerals; the card's status line carries the rest"
+        }
+      ]
+    },
+    {
+      "id": "B-plan-builder-pane",
+      "primaryValue": "Order as a first-class object with explicit move controls",
+      "relatedValues": [
+        "suggestion has an obvious destination",
+        "per-row remove"
+      ],
+      "compatibility": "valid",
+      "wireframe": "┌ New research ─────────────────────────────────────┐\n│ Your plan (2 of 3)                                │\n│  1 💰 Pricing                    ↑ ↓ ✕            │\n│  2 🎯 Jobs to be done            ↑ ↓ ✕            │\n│  + Add a strategy        ⭐ Let Stelow choose      │\n│ ┌ catalog ────────┐ ┌ detail ───────────────────┐ │\n│ │ 🔍 search…      │ │ 💰 Pricing                │ │\n│ │ 💼 Business mod.│ │ exchange bases, controls  │ │\n│ │ 🎯 Jobs to be…  │ │ [Add to plan]             │ │\n│ └─────────────────┘ └───────────────────────────┘ │\n│ [prompt composer…]                       Start ▸  │\n└───────────────────────────────────────────────────┘",
+      "scopeCoverage": [
+        {
+          "scopeId": "scope-1-ordered-multi-strategy-creation",
+          "effect": "served",
+          "note": "ordered list with explicit controls"
+        },
+        {
+          "scopeId": "scope-5-let-stelow-choose",
+          "effect": "served",
+          "note": "suggestion fills the pane"
+        },
+        {
+          "scopeId": "scope-2-research-plan-and-chaining",
+          "effect": "friction",
+          "note": "the pane duplicates what the card will show and doubles the surface to keep in sync"
+        }
+      ]
+    },
+    {
+      "id": "C-hybrid-list-with-plan-strip",
+      "primaryValue": "Order, cap and attribution in one line; pick gesture unchanged",
+      "relatedValues": [
+        "single-pick case grows by one line",
+        "strip is derived state, not a second store",
+        "remove per entry"
+      ],
+      "compatibility": "valid",
+      "wireframe": "┌ New research ───────────────────────────────────────┐\n│ ┌─────────────────────────────────────────────────┐ │\n│ │ Search strategies…                            ⊗ │ │\n│ └─────────────────────────────────────────────────┘ │\n│ Plan 2 of 3 · ① 💰 Pricing ✕   ② 🎯 Jobs ✕          │\n│ ⭐ Let Stelow choose                                │\n│ ┌─────────────────────────────────────────────────┐ │\n│ │ ☑ ① 💰 Pricing — exchange bases, consumption…   │ │\n│ │ ☑ ② 🎯 Jobs to be done — job map, outcomes…     │ │\n│ │ ☐ ③ 💼 Business models — cost and revenue…      │ │\n│ │ ☐ ④ 🔭 Market analysis — cap reached: 3         │ │\n│ └─────────────────────────────────────────────────┘ │\n│ [prompt composer…]                       Start ▸    │\n└─────────────────────────────────────────────────────┘\n\n after a suggestion lands:\n Plan 3 of 3 · ① 🎯 Jobs ✕  ② 💰 Pricing ✕  ③ 🔭 Market ✕\n Stelow picked 3 — edit any of them",
+      "scopeCoverage": [
+        {
+          "scopeId": "scope-1-ordered-multi-strategy-creation",
+          "effect": "served",
+          "note": "checkboxes + numbered, removable order strip + cap on the disabled card"
+        },
+        {
+          "scopeId": "scope-2-research-plan-and-chaining",
+          "effect": "served",
+          "note": "the strip names the order the card will run"
+        },
+        {
+          "scopeId": "scope-5-let-stelow-choose",
+          "effect": "served",
+          "note": "suggestion button lives in the strip and lands in it with attribution"
+        }
+      ]
+    }
+  ],
+  "invalidOptions": [
+    {
+      "id": "drag-to-reorder",
+      "reason": "a drag handle inside a modal list is an accidental-gesture surface with no keyboard equivalent that fits the existing picker; remove-and-re-pick covers the rare reorder"
+    }
+  ],
+  "missingInputs": [],
+  "acceptedSacrifice": "Reordering is remove-and-re-pick: no drag-and-drop, no per-row move buttons, no per-strategy detail pane in this cycle.",
+  "nextAction": "Record the pick at the selection stage with bb stelow decide (option C-hybrid-list-with-plan-strip), then carry the strip's states into scope-1's picker and scope-5's suggestion affordance."
+}

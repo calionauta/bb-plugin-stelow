@@ -27,6 +27,7 @@ import type { ResearchCard, ResearchDetail, ViewerFile } from "./research-detail
 import { checkoutNoteFor, WorkerSection } from "../worker-history/worker-history";
 import { Button } from "@/components/ui/button";
 import type { ResearchStrategyOption } from "../creation/creation-settings";
+import { planStatusLine } from "../../lib/research-plan.mjs";
 
 type ResearchContentProps = {
   cardId: string;
@@ -49,6 +50,29 @@ type ResearchContentProps = {
   inboxEventRef: React.RefObject<HTMLElement | null>;
 };
 
+/** The nudge that says why the card is not finished yet. */
+function ReviewHint({ index, card }: { index: ResearchContentProps["index"]; card: ResearchCard }) {
+  const available = index?.opportunities.filter((item) => !item.checked) ?? [];
+  if (!index?.found || available.length === 0) return null;
+  if (card.status === "completed" || card.status === "archived") return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Review the results below, select opportunities to build, then move this card to Done.
+    </p>
+  );
+}
+
+/** What the plan still owes, so a multi-strategy card never looks single-round. */
+function ResearchPlanLine({ plan, labels, status }: {
+  plan: string | null;
+  labels: Map<string, string>;
+  status: string;
+}) {
+  const line = planStatusLine({ plan, labels, status });
+  if (!line) return null;
+  return <p className="text-xs text-muted-foreground">{line}</p>;
+}
+
 type ResearchStatusProps = Pick<ResearchContentProps, "card" | "detail" | "index" | "strategies" | "actions" | "onOpenRestart" | "onOpenPreset" | "setViewerFile" | "onQuestionsChanged">;
 
 function ResearchStatus({ card, detail, index, strategies, actions, onOpenRestart, onOpenPreset, setViewerFile, onQuestionsChanged }: ResearchStatusProps) {
@@ -56,7 +80,6 @@ function ResearchStatus({ card, detail, index, strategies, actions, onOpenRestar
   const heroStyle = HERO_STYLE[hero.kind];
   const labels = useMemo(() => new Map(strategies.map((entry) => [entry.id, entry.label])), [strategies]);
   const strategyLabel = joinStrategyLabels(card.researchStrategies ?? [card.researchStrategy], labels);
-  const available = index?.opportunities.filter((item) => !item.checked) ?? [];
   const presetStale = isWorkerPresetStale(card, detail);
   return (
     <>
@@ -67,7 +90,8 @@ function ResearchStatus({ card, detail, index, strategies, actions, onOpenRestar
             <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-foreground">{hero.title}</h2>
             <p className="text-sm leading-relaxed text-muted-foreground">{hero.sub}</p>
             <PromptEdit cardId={card.id} prompt={card.prompt} workerThreadId={card.workerThreadId} status={card.status} onSaved={onQuestionsChanged} />
-            {index?.found && available.length > 0 && card.status !== "completed" && card.status !== "archived" ? <p className="text-xs text-muted-foreground">Review the results below, select opportunities to build, then move this card to Done.</p> : null}
+            <ResearchPlanLine plan={detail?.card.researchPlan ?? null} labels={labels} status={card.status} />
+            <ReviewHint index={index} card={card} />
             <ResearchIdentity card={card} strategyLabel={strategyLabel} />
             <ResearchHeroActions
               card={card}

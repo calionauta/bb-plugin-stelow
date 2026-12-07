@@ -365,6 +365,7 @@ function buildResearchTrack(
     researchRoundFiles: researchArtifacts.researchRoundFiles,
     strategyRounds: core.strategyRounds,
     strategyList: core.strategyList,
+    suggestStrategies: (prompt) => core.decision.suggestStrategies(prompt),
     workflowStateDir: (rootPath, workflowId, dirHash) =>
       core.workflowStateDir(bb, rootPath, workflowId, dirHash),
     roundRelPath: core.roundRelPath,

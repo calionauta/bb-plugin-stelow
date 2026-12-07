@@ -1,0 +1,6 @@
+select: one candidate (multi-strategy research cards, all four items) — no pool to rank; kept whole
+setup: knobs declared — quality=production, exploration=2 + hybrid, review_mode=Auto (no human gates). Scope: one card, all four items (multi-select, let-Stelow-decide, sequencing decision, output shape).
+setup: native run wfr_6483b0b1 recon written to runs/exec_1o0kpyyo/recon/setup.md
+gate: auto-approved (Review Mode=Auto) — receipt gate-approved.md; spec v2 supersedes v1 after critique needs-revision
+execution: plan v2/spec-tech_1 ready; native scope-batch run to implement. lib/research-plan.mjs + lib/research-suggest.mjs already written (pure, tested-by-design); no tracked file edited by the card owner.
+plan-gate: skipped by host in Auto review mode (no receipt written)

@@ -26,6 +26,7 @@ const CARD_COLUMNS: Array<[string, string]> = [
   ["kind", "TEXT NOT NULL DEFAULT 'build'"],
   ["research_strategy", "TEXT"],
   ["research_strategies", "TEXT"],
+  ["research_plan", "TEXT"],
   ["explore_stage", "TEXT"],
   ["split_from", "TEXT"],
   ["read_miss_since", "INTEGER"],

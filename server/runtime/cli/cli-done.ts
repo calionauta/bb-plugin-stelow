@@ -6,6 +6,7 @@ import {
   researchVerifyText,
 } from "../../../lib/research-artifacts.mjs";
 import { isArchivedCard, isPausedCard } from "../../../lib/worker-action-policy.mjs";
+import { planLine, planPending } from "../../../lib/research-plan.mjs";
 import {
   ERR_CARD_ARCHIVED,
   noCardInContext,
@@ -99,6 +100,20 @@ export function createDoneCommand(
   };
 }
 
+/**
+ * The plan guard, at completion and nowhere else: a card that still owes
+ * rounds is not unfinished research, and its index is perfectly readable — so
+ * the refusal names the rounds instead of the artifact.
+ */
+function researchPlanRefusal(card: WorkerCard): CliResult | null {
+  if (!planPending(card.research_plan)) return null;
+  return {
+    exitCode: 1,
+    stderr: `This card still owes research rounds — ${planLine(card.research_plan)}. `
+      + "The card starts the next one itself; mark it done once the plan drains.",
+  };
+}
+
 /** Research completion: the deterministic verify over the strategy rounds is
  * the gate (lib/research-artifacts) — the same predicates the sync poll
  * enforces, so `done` never certifies an index the inbox would flag. */
@@ -114,6 +129,8 @@ async function doneResearch(
     questionPending,
   });
   if (eligibility) return { exitCode: 1, stderr: eligibility };
+  const planRefusal = researchPlanRefusal(card);
+  if (planRefusal) return planRefusal;
   const readiness = await deps.researchArtifacts
     .researchReadiness(card)
     .catch(() => null);

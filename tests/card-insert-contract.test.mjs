@@ -12,7 +12,10 @@ import { CARD_COLUMNS, insertCard } from "../server/cards-create-persist.ts";
 
 assert.ok(CARD_COLUMNS.length > 0, "card INSERT declares one canonical column list");
 assert.equal(new Set(CARD_COLUMNS).size, CARD_COLUMNS.length, "card INSERT columns are unique");
-assert.equal(CARD_COLUMNS.length, 25, "card INSERT has the expected 25 columns");
+// 26 since `research_plan` (the ordered remaining rounds of a multi-strategy
+// research card). The count is pinned on purpose: a column added without its
+// value, or a value added without its column, is what this line catches.
+assert.equal(CARD_COLUMNS.length, 26, "card INSERT has the expected 26 columns");
 
 const prepared = [];
 const db = {
@@ -46,6 +49,7 @@ const track = {
   research: false,
   explore: false,
   researchStrategy: null,
+  researchPlan: [],
   exploreStage: null,
   intent: "feature",
   reviewGates: [],

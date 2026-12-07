@@ -84,6 +84,7 @@ export const cardRpcContract = {
           kind: z.enum(["build", "research", "explore"]),
           researchStrategy: z.string().nullable(),
           researchStrategies: z.array(z.string()),
+          researchPlan: z.string().nullable(),
           exploreStage: z.string().nullable(),
           status: cardStatusSchema,
           stage: z.string(),

@@ -180,6 +180,10 @@ globalThis.__bbPluginRuntime = {
   pluginSdkApp: {
     useRpc: () => dialogRpc,
     useBbNavigate: () => ({ openThreadPanel: () => {} }),
+    // The research dialog reads the live draft to decide whether "Let Stelow
+    // choose" can run; with no draft it stays disabled, which is the state
+    // this test exercises.
+    useComposerView: () => ({ draft: { text: "", isEmpty: true, attachmentCount: 0 } }),
     experimental_NewThreadComposer: TestComposer,
   },
 };
@@ -239,23 +243,27 @@ const trackProps = (config) => ({
   config,
 });
 
-for (const [name, config, rpcName, payloadKey] of [
-  ["explore", EXPLORE_DIALOG_CONFIG, "createExploreCard", "stageId"],
-  ["research", RESEARCH_DIALOG_CONFIG, "createResearchCard", "strategy"],
+// Explore keeps a single pick (radio) and sends `stageId`; Research sends the
+// ordered multi pick (`strategies`), whose cards are checkboxes.
+for (const [name, config, rpcName, role, assertPayload] of [
+  ["explore", EXPLORE_DIALOG_CONFIG, "createExploreCard", "radio",
+    (payload) => assert.equal(payload.stageId, "map", "explore carries the picked technique under stageId")],
+  ["research", RESEARCH_DIALOG_CONFIG, "createResearchCard", "checkbox",
+    (payload) => assert.deepEqual(payload.strategies, ["map"], "research carries the ordered picks under strategies")],
 ]) {
   dialogCalls.length = 0;
   composerProps = null;
   window.localStorage.removeItem(STORAGE_KEYS.lastProject);
   render(h(CreateTrackDialog, trackProps(config)));
   assert.equal(composerProps.defaultProjectId, "project_1", `${name} passes the same project seed to the composer`);
-  fireEvent.click(screen.getByRole("radio", { name: /Map the terrain/ }));
+  fireEvent.click(screen.getByRole(role, { name: /Map the terrain/ }));
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Start build" })); });
   assert.deepEqual(
     dialogCalls.map((call) => call.method),
     [rpcName],
     `${name} submits through its own RPC`,
   );
-  assert.equal(dialogCalls[0].payload[payloadKey], "map", `${name} carries the picked catalog entry under its own key`);
+  assertPayload(dialogCalls[0].payload);
   assert.equal(window.localStorage.getItem(STORAGE_KEYS.lastProject), "project_1", `${name} persists the project the submit used`);
   cleanup();
 }

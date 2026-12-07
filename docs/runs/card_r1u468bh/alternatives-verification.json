@@ -1,0 +1,58 @@
+{
+  "alternatives": [
+    {
+      "id": "A-inline-checkbox-list",
+      "summary": "Verified: one component changes (checkbox cards + numeral + one strip); Explore's radio group and the dialog's submit path are untouched, so the blast radius stays inside the research dialog.",
+      "states": [
+        "0 picks — strip 'Plan 0 of 3', Start disabled as today",
+        "1 pick — one strip entry, single-strategy path unchanged",
+        "3 picks — fourth card disabled with 'cap reached: 3'",
+        "suggestion running — busy label, list interactive",
+        "suggestion landed — three ticks in rank order + attribution",
+        "suggestion failed — shortlist ticks + reason"
+      ]
+    },
+    {
+      "id": "B-plan-builder-pane",
+      "summary": "Verified: implementable with the same data, but it adds a second list, four move controls per row and permanent height in the common single-pick case; the full-viewport mobile modal cannot absorb it without scrolling the catalog.",
+      "states": [
+        "empty plan — catalog fills the space",
+        "one item — plan pane of one row",
+        "three items — '3 of 3', Add disabled",
+        "suggestion running — pending rows",
+        "suggestion landed — filled plan, 'from Stelow' badge",
+        "suggestion failed — shortlist-filled plan + reason"
+      ]
+    },
+    {
+      "id": "C-hybrid-list-with-plan-strip",
+      "summary": "Verified as the recommendation: A's list keeps the pick gesture and B's strip answers 'in what order' and 'what did Stelow pick' without a second pane; remove-and-re-pick is the accepted sacrifice for reordering.",
+      "states": [
+        "0 picks — 'Plan 0 of 3' + suggestion button",
+        "1 pick — 'Plan 1 of 3 · 1 💰 Pricing ✕'",
+        "3 picks — fourth card disabled with the cap named",
+        "suggestion running — 'Reading your request…'",
+        "suggestion landed — replaced picks in rank order + attribution",
+        "suggestion failed — shortlist picks + which path answered"
+      ]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "alternativeId": "A-inline-checkbox-list",
+      "benefit": "Cheapest diff and the least new surface to keep accessible.",
+      "cost": "Order is only readable from the numerals and reordering is untick/re-tick."
+    },
+    {
+      "alternativeId": "B-plan-builder-pane",
+      "benefit": "Order becomes a first-class editable object.",
+      "cost": "Permanent vertical cost in a full-viewport modal, and four extra touch targets per row; the single-pick path pays for a feature it does not use."
+    },
+    {
+      "alternativeId": "C-hybrid-list-with-plan-strip",
+      "benefit": "One thin line answers order, cap and attribution; the pick gesture stays exactly where it is today.",
+      "cost": "No drag-to-reorder, and the strip must be kept in sync with tick state (one derived value, not a second source of truth)."
+    }
+  ],
+  "verdict": "ready"
+}

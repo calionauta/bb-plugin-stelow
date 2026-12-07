@@ -1,4 +1,5 @@
 import { describeCardEnvironment } from "../lib/tracks.mjs";
+import { writePlan } from "../lib/research-plan.mjs";
 import { resolveKnobInput } from "../lib/workflow-config.mjs";
 import { assertCardStatus } from "../lib/card-status.mjs";
 import { environmentFallbackNotice } from "../lib/card-environment.mjs";
@@ -11,7 +12,7 @@ function recordOf(value: unknown): Record<string, unknown> {
 export const CARD_COLUMNS = [
   "id", "project_id", "name", "display_name", "prompt", "intent", "status", "stage", "activity",
   "worker_thread_id", "worker_preset_id", "dir_hash", "attachments", "workspace_kind", "workspace_path",
-  "workspace_host_id", "kind", "research_strategy", "research_strategies", "explore_stage", "last_error",
+  "workspace_host_id", "kind", "research_strategy", "research_strategies", "research_plan", "explore_stage", "last_error",
   "last_assistant_text", "environment_label", "created_at", "updated_at",
 ];
 
@@ -78,6 +79,7 @@ function cardValues(
     track.researchStrategy
       ? JSON.stringify([{ id: track.researchStrategy.id, at: createdAt, file: prepared.roundFile }])
       : null,
+    track.researchPlan && track.researchPlan.length > 0 ? writePlan(track.researchPlan) : null,
     track.exploreStage?.id ?? null, null, null, environmentLabel, timestamp, timestamp,
   ];
 }

@@ -13,8 +13,15 @@
  */
 import { createElement } from "react";
 
+let rpcHandler = async () => ({});
+
+/** Let one test answer an RPC call; the dialog chain reads `useRpc()` itself. */
+export function setStubRpcHandler(handler) {
+  rpcHandler = handler ?? (async () => ({}));
+}
+
 export function useRpc() {
-  return { call: async () => ({}) };
+  return { call: (name, args) => rpcHandler(name, args) };
 }
 
 export function useBbNavigate() {
@@ -27,7 +34,14 @@ export function useBbContext() {
 }
 
 export function experimental_NewThreadComposer() {
-  return createElement("div", { "data-testid": "host-composer" });
+  // A real editable: the creation dialogs read their own composer's text
+  // (the host's composer has no plugin binding), so a stub without one would
+  // make "disabled" and "always disabled" indistinguishable.
+  return createElement(
+    "div",
+    { "data-testid": "host-composer" },
+    createElement("div", { contentEditable: true, "data-testid": "host-composer-editor" }),
+  );
 }
 
 /** Realtime channels: the host subscribes; a render test has nothing to push. */

@@ -29,6 +29,8 @@ export function createResearchIndexViewHandlers(deps: ResearchTrackDeps) {
       createExploreCard(deps, input),
     stageCatalog: () => stageCatalog(),
     researchIndex: (input: { cardId: string }) => researchIndex(deps, input),
+    suggestResearchStrategies: (input: { prompt: string }) =>
+      suggestResearchStrategies(deps, input),
   };
 }
 
@@ -40,13 +42,19 @@ function createResearchCard(
     prompt,
     attachments,
     strategy,
+    strategies,
     presetId,
     start,
     execution,
   }: ResearchCardInput,
 ) {
-  const picked = researchStrategyById(strategy);
-  if (!picked) throw new Error(unknownStrategy(strategy));
+  // One ordered list whatever the caller sent: the first pick is the card's
+  // primary (every existing reader resolves it) and the rest is the plan.
+  const ordered = Array.isArray(strategies) && strategies.length > 0
+    ? strategies
+    : strategy ? [strategy] : [];
+  const picked = researchStrategyById(ordered[0] ?? "");
+  if (!picked) throw new Error(unknownStrategy(ordered[0] ?? ""));
   return deps.createCard({
     projectId,
     environment,
@@ -57,10 +65,26 @@ function createResearchCard(
     reviewMode: "Auto",
     kind: "research",
     strategy: picked.id,
+    strategies: ordered,
     presetId: presetId ?? null,
     start,
     execution: execution ?? null,
   });
+}
+
+async function suggestResearchStrategies(
+  deps: ResearchTrackDeps,
+  { prompt }: { prompt: string },
+) {
+  const suggested = await deps.suggestStrategies(prompt);
+  return {
+    picks: suggested.picks.flatMap((id) => {
+      const entry = researchStrategyById(id);
+      return entry ? [{ id: entry.id, label: entry.label, emoji: entry.emoji }] : [];
+    }),
+    source: suggested.source,
+    reason: suggested.reason,
+  };
 }
 
 function createExploreCard(

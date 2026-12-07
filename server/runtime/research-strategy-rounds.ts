@@ -1,4 +1,5 @@
 import { roundFileName, roundTimestamp } from "../../lib/research-rounds.mjs";
+import { planLine, planPending } from "../../lib/research-plan.mjs";
 import { researchStrategyById } from "../../lib/research-strategies.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import {
@@ -15,9 +16,25 @@ type StrategyRound = {
   file: string;
 };
 
-export function createResearchStrategyRoundHandler(deps: ResearchTrackDeps) {
-  return (input: { cardId: string; strategy: string }) =>
-    runResearchStrategy(deps, input);
+/** Only what a round actually needs, so the sweep can start one too. */
+export type ResearchRoundDeps = Pick<
+  ResearchTrackDeps,
+  | "db" | "bb" | "now" | "getCard" | "cardWorkspace" | "strategyRounds" | "strategyList"
+  | "workflowStateDir" | "roundRelPath" | "ensureParent" | "logCardComment"
+  | "reliablePreset" | "presetName" | "respawn" | "errors"
+>;
+
+export type ResearchRoundInput = {
+  cardId: string;
+  strategy: string;
+  /** The last planned round writes the cross-strategy `## Summary` too. */
+  finalRound?: boolean;
+  /** Set by the sweep: the plan is the schedule, so it may not be refused by itself. */
+  viaPlan?: boolean;
+};
+
+export function createResearchStrategyRoundHandler(deps: ResearchRoundDeps) {
+  return (input: ResearchRoundInput) => runResearchStrategy(deps, input);
 }
 
 function strategyRefusal(error: string) {
@@ -29,8 +46,8 @@ function strategyRefusal(error: string) {
 // — existing items are never rewritten. The previous worker retires only after
 // the new one is live (same safe order as every respawn).
 async function runResearchStrategy(
-  deps: ResearchTrackDeps,
-  { cardId, strategy }: { cardId: string; strategy: string },
+  deps: ResearchRoundDeps,
+  { cardId, strategy, finalRound = false, viaPlan = false }: ResearchRoundInput,
 ) {
   const card = deps.getCard(cardId);
   if (!card) return strategyRefusal(deps.errors.cardNotFound);
@@ -40,12 +57,21 @@ async function runResearchStrategy(
     );
   if (card.status === "archived")
     return strategyRefusal(deps.errors.cardArchived);
+  // One writer to the plan: while it still owes rounds, a manual round would
+  // run a strategy twice or reorder the chain, so it is refused with the
+  // remaining steps named instead of silently racing the sweep.
+  if (!viaPlan && planPending(card.research_plan)) {
+    return strategyRefusal(
+      `This card is still running its plan — ${planLine(card.research_plan)}. Pick a strategy once the plan finishes.`,
+    );
+  }
   const picked = researchStrategyById(strategy);
   if (!picked) return strategyRefusal(unknownStrategy(strategy));
   const round = await strategyRound(deps, card, cardId, picked.id);
   const result = await deps.respawn(cardId, round.presetId, "strategy-add", {
     strategyId: picked.id,
     flavor: "append",
+    finalRound,
     roundNo: round.no,
     roundStamp: round.stamp,
     roundFile: round.file,
@@ -67,7 +93,7 @@ async function runResearchStrategy(
 }
 
 async function strategyRound(
-  deps: ResearchTrackDeps,
+  deps: ResearchRoundDeps,
   card: WorkerCard,
   cardId: string,
   strategyId: string,
@@ -98,7 +124,7 @@ async function strategyRound(
 }
 
 function recordStrategyRound(
-  deps: ResearchTrackDeps,
+  deps: ResearchRoundDeps,
   card: WorkerCard,
   cardId: string,
   round: StrategyRound,
@@ -116,7 +142,7 @@ function recordStrategyRound(
 }
 
 function strategyTrail(
-  deps: ResearchTrackDeps,
+  deps: ResearchRoundDeps,
   label: string,
   presetId: string,
 ): string {

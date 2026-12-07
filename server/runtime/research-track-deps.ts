@@ -46,6 +46,12 @@ export type ResearchTrackDeps = {
     live: boolean,
   ) => Promise<{ rounds: ResearchIndexRounds }>;
   strategyRounds: (card: WorkerCard) => RoundHistory;
+  /** Which research playbooks fit a request — the "Let Stelow choose" seam. */
+  suggestStrategies: (prompt: string) => Promise<{
+    picks: string[];
+    source: "api" | "rules";
+    reason: string;
+  }>;
   strategyList: (card: WorkerCard) => string[];
   workflowStateDir: (
     rootPath: string,
@@ -74,6 +80,7 @@ export type ResearchTrackDeps = {
     options: {
       strategyId?: string;
       flavor?: "restart" | "append";
+      finalRound?: boolean;
       roundNo?: number;
       roundStamp?: string;
       roundFile?: string;

@@ -21,6 +21,7 @@ import { createExecutionAdvance } from "../../execution-advance.js";
 import { createScopeMapReader } from "../../scope-map-reader.js";
 import { createWorktreeCleanup } from "../../worktree-cleanup.js";
 import { approveScopeMapOnCard, type ScopeMapApprovalDeps } from "../../scope-map-approval.js";
+import { researchRoundSpawner } from "./research-round-wiring.js";
 import { createResearchTrackSync } from "../research-track-sync.js";
 import type { HostReadStreak } from "../../../lib/host-read-streak.mjs";
 import { createBuildThreadSync } from "../build-thread-sync.js";
@@ -250,6 +251,7 @@ function buildThreadSync(core: RuntimeCore) {
 
 function buildTrackSync(core: RuntimeCore) {
   const { bb, db, now, getCard, updateCard, workers } = core;
+  const runStrategyRound = researchRoundSpawner(core);
   return createResearchTrackSync({
     bb,
     db,
@@ -272,6 +274,7 @@ function buildTrackSync(core: RuntimeCore) {
     escalateIfStalled: core.claims.escalateIfStalled,
     researchReadiness: core.researchArtifacts.researchReadiness,
     exploreArtifact: core.researchArtifacts.exploreArtifact,
+    runStrategyRound: (input) => runStrategyRound(input),
     idleAttentionMs: IDLE_ATTENTION_MS,
   });
 }

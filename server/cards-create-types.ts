@@ -17,6 +17,8 @@ export type CardCreateInput = {
   presetId?: string | null;
   kind?: "build" | "research" | "explore";
   strategy?: string | null;
+  /** Ordered picks for a research card; the first is the legacy `strategy`. */
+  strategies?: string[] | null;
   stageId?: string | null;
   start?: boolean;
   execution?: {
@@ -67,6 +69,8 @@ export type ResolvedTrack = {
   research: boolean;
   explore: boolean;
   researchStrategy: ReturnType<typeof import("../lib/research-strategies.mjs").researchStrategyById>;
+  /** Ordered remaining rounds after the first, seeded from `strategies`. */
+  researchPlan: string[];
   exploreStage: ReturnType<typeof import("../lib/technique-catalog.mjs").techniqueById>;
   intent: string;
   reviewGates: string[];
