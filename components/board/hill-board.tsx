@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { CardGalleryDialog } from "./card-gallery";
 import { activityDotTone } from "../dashboard/build-status-pills";
+import { cardTitle } from "../../lib/card-naming.mjs";
 import {
   clusterHillDots,
   hillCurvePoints,
@@ -199,15 +200,16 @@ function HillClusterButton({
   );
   const dotSize =
     biggest >= 8 ? "size-5" : biggest >= 4 ? "size-4" : "size-3";
+  // The dot has no visible text, so its tooltip and its accessible name are the
+  // card's whole title slot here. Both ask `cardTitle` — the decision the tile
+  // and the open card ask — or this dot announces the description's opening as
+  // the card's name while the tile beside it says the card has none.
+  const title = cardTitle(firstCard).text;
   return (
     <button
       onClick={() => onOpenCard(firstCard)}
-      title={
-        biggest > 0
-          ? `${firstCard.displayName} · ${biggest} scopes`
-          : firstCard.displayName
-      }
-      aria-label={`Open card ${firstCard.displayName}.`}
+      title={biggest > 0 ? `${title} · ${biggest} scopes` : title}
+      aria-label={`Open card ${title}.`}
       style={{
         left: `${pos.left}%`,
         bottom: `${pos.bottom}%`,

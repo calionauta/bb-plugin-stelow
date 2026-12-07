@@ -1,4 +1,5 @@
 import { selectBuildReviewArtifact } from "../../lib/build-review-target.mjs";
+import { cardTitle } from "../../lib/card-naming.mjs";
 import { Button } from "@/components/ui/button";
 import { SECTION_SURFACE } from "../disclosure";
 import { fileLinkTarget } from "../artifacts/artifact-inventory";
@@ -25,6 +26,12 @@ type BuildReviewHeroProps = {
   presetStale: boolean;
 };
 
+/** The card's title, or the marker that says it has none — muted, never a title's weight. */
+function HeroTitle({ title }: { title: { text: string; absent: boolean } }) {
+  const tone = title.absent ? "font-normal text-muted-foreground" : "font-semibold text-foreground";
+  return <p className={`text-sm leading-snug ${tone}`}>{title.text}</p>;
+}
+
 function heroModel(view: BuildDetailView) {
   const { card, detail } = view;
   const hero = card ? heroFor(card, detail) : null;
@@ -48,6 +55,9 @@ export function BuildReviewHero({ view, presetStale }: BuildReviewHeroProps) {
   const { card, detail } = view;
   const { hero, heroStyle, target } = heroModel(view);
   if (!card || !hero || !heroStyle) return null;
+  // The card's own name above the state reading, so the open card says which card
+  // it is without the breadcrumb. Both ask `cardTitle`, so neither can present the
+  // description's opening in a title's place, and an absent title reads as one.
   return (
     <>
     <section
@@ -63,6 +73,7 @@ export function BuildReviewHero({ view, presetStale }: BuildReviewHeroProps) {
       <div className="flex items-start gap-2.5">
         <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${heroStyle.dot}`} />
         <div className="min-w-0 flex-1 space-y-1">
+          <HeroTitle title={cardTitle(card)} />
           <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-foreground">
             {hero.title}
           </h2>

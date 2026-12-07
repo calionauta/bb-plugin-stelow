@@ -50,15 +50,23 @@ test("exactly one sync namer with an allowlisted call-site set", () => {
   assert.doesNotMatch(gallery, /heuristicDisplayName|validateCardName/, GALLERY_NOTE);
 });
 
-test("prompt save never spawns: the burst site stays Start-only", () => {
+test("a prompt save never spawns: the mutation owns one atomic write and no burst", () => {
   assert.doesNotMatch(mutations, /suggestCardName|spawnDisposable|spawnTitle/, NO_BURST_NOTE);
   const write = /UPDATE cards SET prompt = \?, display_name = \?, updated_at = \? WHERE id = \?/;
   assert.match(mutations, write, ATOMIC_WRITE_NOTE);
 });
 
-test("Start re-fire runs on start only, never restart", () => {
-  assert.match(workers, /if \(reason === "start"\) refreshUnsettledTitle\(deps, card\);/, "the title hook is gated to fresh starts");
-  assert.equal((workers.match(/refreshUnsettledTitle\(deps, card\)/g) ?? []).length, 1, "a second call site (restart/retry) overwrites settled titles");
+test("the title re-fire is one call site, gated to human entries", () => {
+  // What protects a settled title is the PREDICATE, not the entry gate: the hook
+  // returns unless `needsNaming` still reads the heuristic, so a burst-written or
+  // human-renamed title is never touched by any trigger. That is what makes the
+  // gate safe to widen in one direction only — an automatic retry is a loop and
+  // naming must not ride it. The pin used to freeze the condition at
+  // `reason === "start"`, which also froze the failure: a card created while no
+  // generation preset was designated had its burst refused for good, because
+  // Start is a door a parked bucket card never goes through.
+  assert.match(workers, /if \(!options\?\.automatic\) refreshUnsettledTitle\(deps, card\);/, "the title hook runs for every human entry and never for a retry");
+  assert.equal((workers.match(/refreshUnsettledTitle\(deps, card\)/g) ?? []).length, 1, "exactly one call site, so no path reaches the hook twice");
   const hook = /titleRefresh\?: \{ request: \(\(cardId: string\) => void\) \| null \}/;
   assert.match(workers, hook, OPTIONAL_HOOK_NOTE);
 });

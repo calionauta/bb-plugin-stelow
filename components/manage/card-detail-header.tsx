@@ -9,6 +9,14 @@ import { BuildStatusPills } from "../dashboard/build-status-pills";
 import { STAGE_TO_BAND, WORKFLOW_PHASES } from "../../lib/workflow-vocabulary.mjs";
 import { canEditWorkflowIntent } from "../../lib/workflow-intent-policy.mjs";
 import { CardActionsMenu, type ManageCardState } from "./card-actions-menu";
+import { cardTitle } from "../../lib/card-naming.mjs";
+
+// The row the header reads. `prompt` is not part of ManageCardState — the actions
+// menu never needs it — but the title slot does: telling a real title from the
+// description's opening means comparing it to the heuristic `needsNaming` derives
+// from the prompt. The detail view already hands over the whole card, so this is a
+// type widening, not a new read.
+type HeaderCard = ManageCardState & { prompt?: string | null };
 
 // Detail header: breadcrumb (project, inline rename, state pills, phase
 // rail, intent), the actions menu, and back/close. Rename and intent edit
@@ -32,7 +40,15 @@ export function PhaseRail({ stage }: { stage: string }) {
 // Inline rename: pencil swaps the breadcrumb title for an input with
 // explicit Save/Cancel — no silent blur-save, the realtime card-state
 // publish refreshes every surface after saving.
-function RenameControl({ cardId, displayName, name }: { cardId: string | null; displayName: string | null; name: string | null }) {
+type TitleSlot = {
+  cardId: string | null;
+  displayName: string | null;
+  name: string | null;
+  prompt?: string | null;
+};
+
+function RenameControl({ cardId, displayName, name, prompt }: TitleSlot) {
+  const title = displayName === null && name === null ? null : cardTitle({ displayName, name, prompt });
   const rpc = useRpc<typeof rpcContract>();
   const [renaming, setRenaming] = useState(false);
   const [draftName, setDraftName] = useState("");
@@ -62,7 +78,7 @@ function RenameControl({ cardId, displayName, name }: { cardId: string | null; d
   }
   return (
     <>
-      <span className="font-medium text-foreground">{displayName ?? name ?? "Loading…"}</span>
+      <span className={title?.absent ? "text-muted-foreground" : "font-medium text-foreground"}>{title?.text ?? "Loading…"}</span>
       {cardId ? (
         <button type="button" onClick={() => { setDraftName(displayName ?? name ?? ""); setRenaming(true); }} title="Rename card" aria-label="Rename card" className="ml-1 inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
           <Icon name="Edit" className="h-3.5 w-3.5" aria-hidden />
@@ -137,7 +153,7 @@ function useEscapeBack(onBack?: () => void) {
  * them.
  */
 function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
-  card: ManageCardState | null;
+  card: HeaderCard | null;
   statusTone: (status: string) => string;
   intentLabel: (intent: string) => string | undefined;
 }) {
@@ -150,7 +166,7 @@ function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
         <span aria-hidden className="mx-1 text-border">/</span>
         <span className="font-medium">{card?.projectName ?? "…"}</span>
         <span aria-hidden className="mx-1 text-border">/</span>
-        <RenameControl cardId={card?.id ?? null} displayName={card?.displayName ?? null} name={card?.name ?? null} />
+        <RenameControl cardId={card?.id ?? null} displayName={card?.displayName ?? null} name={card?.name ?? null} prompt={card?.prompt ?? null} />
         {card ? (
           <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
             <BuildStatusPills card={card} statusTone={statusTone} intentLabel={intentLabel} />
@@ -180,7 +196,7 @@ export function CardDetailHeader({
   intentLabel,
   ...handlers
 }: CardHandlers & {
-  card: ManageCardState | null;
+  card: HeaderCard | null;
   onBack?: () => void;
   statusTone: (status: string) => string;
   intentLabel: (intent: string) => string | undefined;

@@ -135,7 +135,7 @@ function createSpawnSurfaces(
 ) {
   const shared = { ...deps, ...workers };
   const drafting = createDraftRuntime(shared);
-  // Late-bind the Start-time title hook: workers were constructed before
+  // Late-bind the worker-entry title hook: workers were constructed before
   // drafting existed, so the holder waited empty until now. Same
   // fire-and-forget shape as creation (cards-create-persist.ts).
   workers.titleRefresh.request = (cardId) => {

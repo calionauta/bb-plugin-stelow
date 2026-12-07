@@ -1,7 +1,8 @@
-import { Children, useCallback, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
 import { useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { INTENT_LABEL } from "@/components/detail/card-detail-route";
+import { CardHeading } from "./card-heading";
 import { CardSelectRow } from "./card-select-row";
 import { BucketTriageFlags, triageSentenceOf, type BucketTriageView } from "./bucket-triage-flags";
 import { useReturnFocus } from "./use-return-focus";
@@ -16,6 +17,7 @@ import {
   tileAriaLabel,
 } from "../../lib/detail-presentation.mjs";
 import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
+import { titledCard } from "../../lib/card-naming.mjs";
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
@@ -164,16 +166,6 @@ export function CardMetaRows({ card }: { card: BoardCardItem }) {
   );
 }
 
-export function CardHeading({ title, status }: { title: string; status: ReactNode }) {
-  const statusItems = Children.toArray(status);
-  return (
-    <header className="min-w-0 space-y-1.5">
-      <h3 className="line-clamp-3 min-w-0 break-words text-sm font-semibold leading-5 text-foreground">{title}</h3>
-      {statusItems.length ? <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{statusItems}</div> : null}
-    </header>
-  );
-}
-
 type BoardCardProps = {
   card: BoardCardItem;
   onOpen: () => void;
@@ -234,7 +226,7 @@ function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, on
     if (card.workerThreadId) navigate.toThread(card.workerThreadId);
   }, [navigate, card.workerThreadId]);
   const activate = selectMode ? toggleSelection : open;
-  const label = tileAriaLabel(card, {
+  const label = tileAriaLabel(titledCard(card), {
     ariaNoun,
     selected,
     selectMode,
@@ -296,7 +288,7 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
       <div className="flex min-w-0 items-start">
         <div className="min-w-0 flex-1">
           <CardHeading
-            title={card.displayName}
+            card={card}
             status={<BuildStatusPills card={card} statusTone={statusTone} intentLabel={(intent: string) => INTENT_LABEL[intent]} />}
           />
           <BoardCardProgress card={card} />
@@ -347,7 +339,7 @@ export function LightweightTrackCard({ card, kind, tagLabel, tagTitle, ariaNoun,
 }) {
   return (
     <CardShell card={card} ariaNoun={ariaNoun} onOpen={onOpen}>
-      <CardHeading title={card.displayName} status={<ActivityPill activity={card.activity} detail={card.lastError} />} />
+      <CardHeading card={card} status={<ActivityPill activity={card.activity} detail={card.lastError} />} />
       {tagLabel ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
           <LightweightStatusPills card={card} statusTone={statusTone} columnLabel={null} tagLabel={tagLabel} tagTitle={tagTitle} kind={kind} />

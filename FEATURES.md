@@ -2734,8 +2734,8 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   is never overwritten by a retry. An archived card is never renamed and never
   receives a record. The open-card breadcrumb edits inline with explicit
   Save/Cancel; blank restores the heuristic.
-- **Parked prompt editing + Start-time title reuse** (`updateCardPrompt`,
-  `needsNaming`). A parked Bucket card's description edits inline in the
+- **Parked prompt editing + worker-entry title reuse** (`updateCardPrompt`,
+  `needsNaming`, `cardTitle`). A parked Bucket card's description edits inline in the
   detail hero through one shared component (build/research/explore), gated
   to worker-less pre-start statuses with named refusals
   (`ERR_CARD_STARTED` / `ERR_CARD_COMPLETED` / `ERR_CARD_ARCHIVED` /
@@ -2745,14 +2745,68 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   card keeps its prompt fully open, because editing it is the job there, and
   the pencil stays reachable in both cases — editing is never behind an
   expansion). The open card shows the request's first sentence at prose size
-  with a `Show full description` disclosure beneath it that reveals the rest;
+  with a `Show full description` disclosure beneath it that reveals the tail of
+  that split (see the width caveat below);
   a description with nothing hidden renders no disclosure at all. Opening it
   does not change the text's size, so the disclosure reads as "there is more of
   this request", not as "this is a different, more important passage".
-  Starting a parked card whose title is still the heuristic re-fires the
-  same title burst creation uses (at most once per Start, human titles
-  never overwritten); prompt saves refresh still-heuristic titles
+  Starting, resuming, restoring or restarting a parked card whose title is still
+  the heuristic re-fires the same title burst creation uses, once per entry and
+  never on an automatic retry (a retry loop is not a person opening the card);
+  human titles are never overwritten, because the widened trigger asks the same
+  predicate. Start used to be the only entry that re-asked, so a card whose
+  creation burst was refused for want of a generation preset kept the
+  description's first line through every restart — the one trigger a
+  long-running card reaches again. Prompt saves refresh still-heuristic titles
   synchronously and never spawn a burst.
+  **Every card-surface title slot whose payload carries the prompt prints the
+  title, and says when there is none** (`cardTitle`, same predicate). The
+  decision needs the `prompt`: it is a comparison against what the heuristic
+  would be, and without one there is nothing to compare — so a surface that
+  arrives without the request is told there is no title rather than handed a
+  value it could not check. A card's
+  `displayName` is the heuristic until a burst or a human replaces it, so the
+  heading that printed it printed the first eight words of the description in a
+  title's typography — a card with no title read as a card with a bad one.
+  `cardTitle` reports that value as absent and every covered surface prints
+  `No title yet`: the tile muted, with an explanation on hover; the open card
+  above its state line; the ask door muted, like the breadcrumb; the hill dot in
+  its tooltip and its accessible name, which are its only text. The decision
+  reaches the title slots that are not the visible heading too: the open card's
+  breadcrumb — the rename control, which printed `displayName ?? name` in title
+  weight one line above that hero — the board tile's accessible name, which an
+  `aria-label` on the `role="button"` tile builds from the card and which
+  REPLACES the text of its descendants (so the heading's marker was invisible to
+  assistive tech while the label announced the heuristic), and the hill view's
+  dots, whose tooltip and accessible name are their only text slot and which
+  therefore announce `Open card No title yet.` from the same decision. Covered here: the board tile and its accessible
+  name, the open card (hero and breadcrumb), the hill dots
+  (`components/board/hill-board.tsx`), the ask door's header
+  (`components/detail/card-ask-body.tsx`), the throughput list rows
+  (`components/board/track-lists.tsx`: the row's `<strong>`, muted when there is
+  no title, and its `rowAffordance` accessible name) and the review-queue rail
+  (`lib/review-queue.mjs` names a row by its title, and by its id when it has
+  none). Each prints the title or the marker
+  and no part of the description. The open card hands `PromptEdit` the prompt
+  **verbatim**, and `Show full description` is the only place the request is
+  shown beyond its first sentence. That door is not yet lossless at every width:
+  it reveals `splitProseSummary`'s tail, so a head longer than the two-line clamp
+  keeps its middle hidden on a narrow panel (pre-existing; the fix is to drop the
+  clamp while the disclosure is open). Still owed the decision, and blocked on
+  the data rather than on the view: three server readers whose queries select no
+  `prompt`, so `cardTitle` — which needs one — cannot decide for them: the
+  composer's `@`-mention titles
+  (`server/runtime/mentions.ts`), the flow strip's attention names
+  (`server/runtime/flow-metrics.ts`) and the card a research fan-out spawns
+  (`server/runtime/research-fanout.ts`). One more reader had the `prompt` in
+  hand and is fixed here: `server/runtime/bucket-triage.ts` names the card a
+  duplicate repeats by its title, and by its id when it has none, so the flag no
+  longer prints the description's opening one line above a tile that says there
+  is no title. Two readers are deliberately not title slots: the promote dialog
+  seeds its new-card name field from `display_name`, and the bulk bar lists the
+  cards it skipped. Beyond these, the server composes thread titles, CLI lines,
+  GitHub issue titles and spawn prompts from `display_name ?? name`; those are
+  not card title slots and are untouched here.
 - **Fresh-context spawn contract** (`tests/spawn-freshness.test.mjs`).
   Six spawn sites pinned; no fork/history inheritance in any spawn block
   (`previousThreadId` travels only as a reference string beside an

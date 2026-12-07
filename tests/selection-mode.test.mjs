@@ -46,6 +46,8 @@ const code = (relative) => codeOf(read(relative));
 
 const boardCards = code("components/board/board-cards.tsx");
 const selectRow = code("components/board/card-select-row.tsx");
+// The heading moved to its own module, so this pin follows the stack it asserts.
+const cardHeading = code("components/board/card-heading.tsx");
 const panelView = code("components/panels/build-panel-view.tsx");
 const bulkBar = code("components/board/build-bulk-bar.tsx");
 // The buttons were extracted when the bar file reached its line budget; the rule
@@ -123,9 +125,11 @@ test("select mode makes the whole tile a toggle instead of a target collision", 
     + "thread the reader was not looking at",
   );
   assert.ok(
-    /const label = tileAriaLabel\(card, \{[^}]*selectMode/.test(cardShell),
+    /const label = tileAriaLabel\(titledCard\(card\), \{[^}]*selectMode/.test(cardShell),
     "and the accessible name is asked for once, from the module that changes it with the mode — a screen reader "
-    + "must not be told a toggle opens a card (the sentence itself is asserted in detail-presentation.test.mjs)",
+    + "must not be told a toggle opens a card (the sentence itself is asserted in detail-presentation.test.mjs). "
+    + "The card it is asked about is the decided one: an aria-label on the role=button tile replaces the text of "
+    + "its descendants, so the heading's 'No title yet' is never heard unless the label carries it too",
   );
 });
 
@@ -315,7 +319,7 @@ test("the line sits above the heading and changes nothing else on the tile", () 
     "and it is 20px tall plus a 6px margin — the height the metrics module prices",
   );
   assert.ok(
-    boardCards.includes('className="min-w-0 space-y-1.5"'),
+    cardHeading.includes('className="min-w-0 space-y-1.5"'),
     "the heading keeps its own stack, so no existing row was restyled to make room for the line",
   );
   assert.ok(

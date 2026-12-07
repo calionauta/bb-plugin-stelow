@@ -345,7 +345,7 @@ test("both card roots name the failure reason in their accessible description", 
   assert.equal(cardShellRoots(), 1, "the card shell is the single root every tile renders through");
   // The sentence is composed in `tileAriaLabel`, asserted in the presentation
   // test; what this file pins is that the shell is where it is asked for.
-  const asked = boardCards.match(/tileAriaLabel\(card,/g) ?? [];
+  const asked = boardCards.match(/tileAriaLabel\(titledCard\(card\),/g) ?? [];
   assert.equal(asked.length, 1, "the shell asks for that one label, so the two roots cannot drift apart");
 });
 
