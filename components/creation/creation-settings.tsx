@@ -73,20 +73,6 @@ const REVIEW_GATE_OPTIONS = [
 
 const REVIEW_GATE_VALUES = REVIEW_GATE_OPTIONS.map((option) => option.value);
 
-// One-click templates write into the same multi-select state — they are
-// shortcuts, never a second model. The six legacy rungs plus named
-// shortcuts for combinations the ladder could never express.
-const REVIEW_GATE_PRESETS: ReadonlyArray<{ label: string; gates: ReviewGate[] }> = [
-  { label: "Auto", gates: [] },
-  { label: "Product Spec Gate", gates: ["spec"] },
-  { label: "Product Spec + Interface Gates", gates: ["spec", "interface"] },
-  { label: "Product Spec + Interface + Scopes", gates: ["spec", "interface", "scope"] },
-  { label: "Product Spec + Interface + Tech Review", gates: ["spec", "interface", "scope", "tech"] },
-  { label: "Product Spec + Interface + Tech Review + Code Diff", gates: ["spec", "interface", "scope", "tech", "diff"] },
-  { label: "Interface only", gates: ["interface"] },
-  { label: "Spec + tech plan", gates: ["spec", "tech"] },
-];
-
 export type Quality = (typeof QUALITY_OPTIONS)[number]["value"];
 export type ExplorationCount = (typeof EXPLORATION_OPTIONS)[number]["value"];
 export type RedFirst = (typeof RED_FIRST_OPTIONS)[number]["value"];
@@ -265,21 +251,6 @@ function ReviewGateBulkActions({ onChange }: { onChange: (value: ReviewGates) =>
   );
 }
 
-// One-click templates write into the same multi-select state — they are
-// shortcuts, never a second model.
-function ReviewGateTemplates({ onPick }: { onPick: (gates: ReviewGate[]) => void }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-xs font-medium text-muted-foreground">Start from a template:</p>
-      <div className="flex flex-wrap gap-1.5">
-        {REVIEW_GATE_PRESETS.map((preset) => (
-          <button key={preset.label} type="button" onClick={() => onPick([...preset.gates])} title={preset.gates.length === 0 ? "Auto" : preset.gates.join(", ")} className="min-h-11 cursor-pointer rounded-md border px-2.5 text-xs font-medium hover:bg-muted">{preset.label}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // One checkpoint checkbox row: the option's label plus its description,
 // selected through the picker's toggle.
 function ReviewGateOptionRow({ option, selected, groupName, onToggle }: { option: { value: ReviewGate; label: string; description: string }; selected: boolean; groupName: string; onToggle: (atom: ReviewGate) => void }) {
@@ -295,8 +266,8 @@ function ReviewGateOptionRow({ option, selected, groupName, onToggle }: { option
 }
 
 // Review checkpoints as a pure multi-select: real checkboxes (keyboard +
-// screen-reader native), Select all / Clear, and one-click preset
-// templates that write into the same state. Empty ≡ Auto.
+// screen-reader native) and Select all / Clear. Empty ≡ Auto; a template
+// list used to sit here and wrote a fixed set instead of the person's pick.
 function ReviewGatePicker({ label, hint, value, onChange, groupName }: { label: string; hint?: string; value: ReviewGates; onChange: (value: ReviewGates) => void; groupName: string }) {
   const [open, setOpen] = useState(false);
   const summary = reviewGatesSummary(value);
@@ -331,7 +302,6 @@ function ReviewGatePicker({ label, hint, value, onChange, groupName }: { label: 
               ))}
             </div>
           </fieldset>
-          <ReviewGateTemplates onPick={onChange} />
         </div>
       ) : null}
     </div>

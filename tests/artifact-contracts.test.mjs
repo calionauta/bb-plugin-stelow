@@ -58,23 +58,24 @@ assert.match(
   /\(no note — for context\)/,
   "an excerpt without a note still sends honest context",
 );
-// Review checkpoints: bulk actions and one-click templates write into the
-// same multi-select state as the checkboxes — shortcuts, never a second
-// model; rows render through one shared row.
+// Review checkpoints: bulk actions write into the same multi-select state as
+// the checkboxes — shortcuts, never a second model; rows render through one
+// shared row. The template list was removed on purpose (a person picks the
+// gates themselves), so its copy is pinned absent rather than pinned present.
 assert.match(
   creationModule,
   /<ReviewGateBulkActions onChange=\{onChange\} \/>/,
   "select-all and clear share the picker state",
 );
-assert.match(
+assert.doesNotMatch(
   creationModule,
-  /<ReviewGateTemplates onPick=\{onChange\} \/>/,
-  "templates write into the picker state",
+  /Start from a template|ReviewGateTemplates|REVIEW_GATE_PRESETS/,
+  "no template list survives behind a hidden branch: the gates are the person's picks",
 );
 assert.match(
   creationModule,
-  /onClick=\{\(\) => onPick\(\[\.\.\.preset\.gates\]\)\}/,
-  "a template replaces the selection, never appends",
+  /value\.includes\(atom\) \? value\.filter\(\(entry\) => entry !== atom\) : \[\.\.\.value, atom\]/,
+  "a checkbox writes exactly the atom the person toggled, never a preset set",
 );
 assert.match(
   creationModule,

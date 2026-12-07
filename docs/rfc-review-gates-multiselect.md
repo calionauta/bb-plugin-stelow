@@ -15,16 +15,18 @@ take-it-all rungs.
 
 ## 1. UX answers (locked)
 
-- **Pure multi-select works standalone** — presets are shortcuts, never
-  requirements. No selection at all must behave exactly like today's
-  `Auto` (LLM decides + receipts, never parks).
+- **Pure multi-select works standalone** — no template stands between the
+  person and the set. No selection at all behaves exactly like `Auto`
+  (LLM decides + receipts, never parks).
 - **Select-all and clear-all buttons** on the picker; list starts
   **deselected**; the composer remembers the **last used** selection
   (localStorage, `STORAGE_KEYS` precedent like `lastTab` — per-user,
   per-composer surface).
-- **Presets stay as one-click templates**: the 6 legacy rungs plus
-  named shortcuts ("interface only", "spec + tech plan"). Presets write
-  into the same multi-select state — they are not a second model.
+- **No templates** (removed after the fact): the 6 legacy rungs and the
+  named shortcuts ("interface only", "spec + tech plan") were offered as
+  one-click presets and were taken out again — a template silently wrote a
+  set the person did not pick. The ladder strings survive only in the
+  normalization map, so cards that stored one still resolve.
 - Options are real checkboxes (keyboard + screen-reader native, min-h-11
   targets), following the repo's radio/checkbox conventions — never a
   custom dropdown div.
@@ -74,7 +76,7 @@ take-it-all rungs.
   (localStorage) falling back to the board default — never a hardcoded
   rung.
 - **UI**: `WorkflowSettings` radio ladder → checkbox group + Select
-  all / Clear + preset templates; composer default = last used
+  all / Clear (no preset row); composer default = last used
   (localStorage), board default = kv.
 - **Enforcement**: `MODE_SKIPS` (string→modes[]) becomes a per-gate
   predicate over the set; `stage-skips` reasons name the missing gate,
@@ -99,7 +101,8 @@ take-it-all rungs.
 ## 6. Rollout
 
 1. Upstream RFC (model + matrices) → 2. plugin behind the compat map
-   (ladder in, sets internally) → 3. UI multi-select + presets →
+   (ladder in, sets internally) → 3. UI multi-select (presets later
+   removed) →
    4. prompts/contracts/tests → 5. upstream native atoms (follow-up).
 
 ## 7. Verification
