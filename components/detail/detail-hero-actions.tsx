@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { GraphNudge } from "../graph/agent-graph-action";
 import { OpenThreadButton } from "../worker-history/worker-history";
 import { HeroErrorNote, type HeroKind } from "./detail-hero";
 
@@ -174,7 +173,6 @@ export function DetailHeroActions({
       <RecoveryActions card={card} heroKind={heroKind} preset={preset} state={state} continuation={continuation} retryTail={retryTail} onRetry={onRetry} onRestart={onRestart} />
       {extra}
       {passiveThread ? <OpenThreadButton threadId={card.workerThreadId!} /> : null}
-      {card.workerThreadId ? <GraphNudge threadId={card.workerThreadId} /> : null}
     </div>
   );
 }

@@ -75,11 +75,11 @@ try {
   }], "task fields are projected and unknown fields are removed");
 
   const display = loadCardScopes(root, "card-owned");
-  assert.equal(display[0].tasks.length, 2, "display reads enrich tracked scopes with planned tasks");
+  assert.equal(display[0].tasks.length, 1, "display counts the task a worker claimed, and only that one");
   assert.equal(display[0].tasks[0].status, "done", "tracked task status remains authoritative");
-  assert.equal(display[0].tasks[1].kind, "task", "planned task keeps the card-detail kind contract");
-  assert.equal(display[0].tasks[1].source, "planned", "planned task is marked as planned");
-  assert.equal(display[0].tasks[1].note, "Done: Plan criterion", "planned task carries its done criterion");
+  assert.equal(display[0].unclaimedTasks.length, 1, "the spec row nobody claimed is shown apart, never as a task");
+  assert.equal(display[0].unclaimedTasks[0].source, "planned", "the unclaimed row is marked as the plan's");
+  assert.equal(display[0].unclaimedTasks[0].note, "Done: Plan criterion", "the unclaimed row carries its done criterion");
   const detailTaskSchema = z.object({
     id: z.string(),
     name: z.string(),

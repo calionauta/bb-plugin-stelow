@@ -7,7 +7,6 @@ import { installTool, toolStatus } from "./tool-installers.js";
 import { createDiagramRendererHandlers } from "./diagram-renderer.js";
 import type { ToolProbeResult, ToolRunResult } from "./tool-installers.js";
 import { createUiDesignMcpHandlers } from "./ui-design-mcp.js";
-import { createAgentGraphCapabilityHandlers } from "./agent-graph-capability.js";
 import {
   createWorkflowDependencyHandlers,
   runHostBbCli,
@@ -139,7 +138,6 @@ async function listProviderModels(deps: PlatformDeps) {
 
 export function createPlatformHandlers(deps: PlatformDeps) {
   const workflowDependency = createWorkflowDependencyHandlers({ runBbCli: runHostBbCli });
-  const agentGraphCapability = createAgentGraphCapabilityHandlers({ runBbCli: runHostBbCli });
   const uiDesignMcp = createUiDesignMcpHandlers({ homeDir: deps.homeDir, bb: deps.bb });
   const diagramRenderer = createDiagramRendererHandlers({
     loadPele: () => import("pele"),
@@ -164,7 +162,6 @@ export function createPlatformHandlers(deps: PlatformDeps) {
     workflowDependencyStatus: () => workflowDependency.workflowDependencyStatus(),
     installWorkflowDependency: () => workflowDependency.installWorkflowDependency(),
     enableWorkflowDependency: () => workflowDependency.enableWorkflowDependency(),
-    agentGraphStatus: () => agentGraphCapability.agentGraphStatus(),
     previewState: ({ cardId, appOrigin }: { cardId: string; appOrigin?: string | null }) =>
       deps.preview.view(cardId, appOrigin ?? null),
     previewStart: ({ cardId }: { cardId: string }) => deps.preview.start(cardId),

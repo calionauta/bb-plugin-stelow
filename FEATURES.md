@@ -794,18 +794,6 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   structured outputs, and safe fan-out; explicit install or enable actions
   are shown only when the host needs them, while the sequential fallback stays
   visible.
-- **Live agent graph capability.** The About tab reports Agent Graph as
-  running, starting, installed but disabled, or not installed, decided by one
-  `bb plugin list --json` probe (`agentGraphStatus`, read-only: the panel
-  detects and points to BB Extensions but never installs or enables anything).
-  There is deliberately no card-level "see live graph" button: no cross-plugin
-  thread-panel seam exists (`openThreadPanel` and `toPluginPanel` are
-  same-plugin-only) and Agent Graph exposes no thread-addressed route, so such
-  a button could only duplicate "Open thread" under a misleading label — and
-  did, until it was removed. Each hero keeps the single honest "Open thread"
-  action; the live graph itself opens from the thread header's own Agent Graph
-  button. While the capability is absent, the card shows a one-line dismissable mention
-  pointing at About instead of a permanent badge.
 - **Open on an execution run lands where you can see it.** Each run's **Open**
   deep-links into the card at that run, and the link now has an observable
   outcome. It used to have none: the scroll asked for the nearest block, which
@@ -1624,9 +1612,25 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   order contractually (`trackable-relations`): start needs finished
   dependencies, close needs no open tasks — `done` refuses otherwise with
   the marking redirect. Planned
-  tasks from the spec's Task/Done Criterion tables enrich synced scopes at
-  read time (`mergePlannedTasks`, tracked tasks win, nothing invented), so
-  acceptance criteria surface as task notes; the card detail also reports
+  tasks from the spec's Task/Done Criterion tables do not join a scope's tasks:
+  a task is a claim by a worker, a spec row is a projection of a document, and
+  storing them as one list is how `card_r1u468bh` read `Tasks 17/17 open` beside
+  `tasks 0/N` on every scope after the work had shipped. They surface as the
+  scope's **Unclaimed** rows at read time (`mergePlannedTasks`,
+  `unclaimedTasks`; a row a worker claimed is not repeated), shown with their
+  done criterion as a note and never counted — a scope's ratio, the detail's
+  task total and the hill's position read claimed tasks only. Excluding them is
+  a display decision, never a way to finish: `scope done`, and the done/advance
+  chain behind it, refuse while rows stand unaccounted for, naming both exits
+  (claim the row with `bb stelow scope seed-tasks` then mark it done or skipped,
+  or remove/adapt it in the plan with a recorded reason —
+  `server/scope-batch-gates.ts#taskReconciliationRefusal`). A scope with no
+  tasks says which kind of empty it is: a spec nobody claimed, a scope that
+  closed on its record, or a rework scope opened for a gap, instead of the one
+  line all three used to share; a done scope with no claimed tasks says
+  `no task status recorded` on its summary row, and no surface prints a `0/N`
+  figure for it — the detail hero, the board tile and the board list all drop
+  the tasks segment when the tracked total is zero. The card detail also reports
   scope-sync health (`scopeSync`: spec file, machine/human block counts,
   synced count) and the panel names an unsynced card instead of rendering
   it empty. **A card with no scopes is only a fault when a spec said there

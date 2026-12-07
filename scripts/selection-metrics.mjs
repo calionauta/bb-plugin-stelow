@@ -30,6 +30,7 @@ const BORDER_PX = 1;
 
 const COLUMN_SOURCE = "components/board/board-column.tsx";
 const CARD_SOURCE = "components/board/board-cards.tsx";
+const TITLE_SOURCE = "components/board/card-heading.tsx";
 const SELECT_ROW_SOURCE = "components/board/card-select-row.tsx";
 
 function spacingPx(source, pattern, what) {
@@ -98,7 +99,7 @@ export function selectionLinePx() {
 
 /** The title line's height, from the heading's own `leading-5`. */
 export function titleLinePx() {
-  return spacingPx(read(CARD_SOURCE), /\bleading-(\d+(?:\.\d+)?)\b/, "the title's line height");
+  return spacingPx(read(TITLE_SOURCE), /\bleading-(\d+(?:\.\d+)?)\b/, "the title's line height");
 }
 
 /**
@@ -120,7 +121,7 @@ export function contextRowPx() {
 
 /** The status row's stack when a card has pills: the header's `space-y-1.5` and the row. */
 export function statusStackPx() {
-  const gap = spacingPx(read(CARD_SOURCE), /\bspace-y-(\d+(?:\.\d+)?)\b/, "the heading's stack gap");
+  const gap = spacingPx(read(TITLE_SOURCE), /\bspace-y-(\d+(?:\.\d+)?)\b/, "the heading's stack gap");
   return gap + PILL_ROW_PX;
 }
 

@@ -243,6 +243,32 @@ than trust a short list.
 - **Why upstream, not here**: the brief is the methodology's output; a host that
   writes its own clauses inherits the same duplication pressure.
 
+## 4. A spec's task table is a projection: seed and resolve before finishing
+
+- **Evidence** — `card_r1u468bh` read `Tasks 17/17 open` and every scope read
+  `tasks 0/N`, while the work it described had shipped. The seventeen rows were
+  the technical spec's task table, parsed by whoever read the card; no worker
+  had ever seeded or claimed one. Upstream's `scope done` guard was right about
+  what it could see (`'…' holds N open task(s) — mark each done or skipped
+  first: …`, `scripts/stelow`, the `done` branch of `do_scope`) and silent about
+  the rows that were never tracked, so a scope could close over a plan the
+  tracker had never seen.
+- **Where**: `scripts/stelow` — `do_scope`'s `done` branch, beside the open-task
+  guard, and `seed-tasks` as the exit it names. The rule belongs in
+  `skills/stelow-workflow-scope-executor/references/records-and-tasks.md`, where
+  the task list is defined.
+- **Rule it changes**: the spec's task table is a **projection**, not a record
+  of work. A scope may only close when every row that projection declares for it
+  has been either claimed (seeded, then done or skipped) or removed/adapted in
+  the plan with a recorded reason — and the refusal names both exits. Excluding
+  unclaimed rows from a progress count is a display decision; it is never a way
+  to finish.
+- **Why upstream, not here**: this plugin could only refuse the transition it
+  hosts (`server/scopes.ts`, ahead of the helper, and the done/advance chain).
+  A host that runs the methodology without it, or a worker running
+  `stelow scope done` directly, still closes a scope over an unclaimed plan — the
+  containment rule belongs where the scope state is written.
+
 ## Not upstream
 
 Audited and **not** portable, with the reason for each:

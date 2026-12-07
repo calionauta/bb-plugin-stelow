@@ -46,6 +46,8 @@ const code = (relative) => codeOf(read(relative));
 
 const boardCards = code("components/board/board-cards.tsx");
 const selectRow = code("components/board/card-select-row.tsx");
+// The heading moved to its own module, so this pin follows the stack it asserts.
+const cardHeading = code("components/board/card-heading.tsx");
 const panelView = code("components/panels/build-panel-view.tsx");
 const bulkBar = code("components/board/build-bulk-bar.tsx");
 // The buttons were extracted when the bar file reached its line budget; the rule
@@ -317,7 +319,7 @@ test("the line sits above the heading and changes nothing else on the tile", () 
     "and it is 20px tall plus a 6px margin — the height the metrics module prices",
   );
   assert.ok(
-    boardCards.includes('className="min-w-0 space-y-1.5"'),
+    cardHeading.includes('className="min-w-0 space-y-1.5"'),
     "the heading keeps its own stack, so no existing row was restyled to make room for the line",
   );
   assert.ok(
