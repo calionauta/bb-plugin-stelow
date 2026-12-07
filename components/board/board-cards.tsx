@@ -1,7 +1,8 @@
-import { Children, useCallback, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
 import { useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { INTENT_LABEL } from "@/components/detail/card-detail-route";
+import { CardHeading } from "./card-heading";
 import { CardSelectRow } from "./card-select-row";
 import { BucketTriageFlags, triageSentenceOf, type BucketTriageView } from "./bucket-triage-flags";
 import { useReturnFocus } from "./use-return-focus";
@@ -16,7 +17,7 @@ import {
   tileAriaLabel,
 } from "../../lib/detail-presentation.mjs";
 import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
-import { cardTitle, titledCard } from "../../lib/card-naming.mjs";
+import { titledCard } from "../../lib/card-naming.mjs";
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
@@ -165,30 +166,6 @@ export function CardMetaRows({ card }: { card: BoardCardItem }) {
   );
 }
 
-/**
- * The tile's one heading: the card's title, or the honest absence of one.
- *
- * A card the naming pass never named still carries a title-shaped
- * `displayName` — the first eight words of its description — and printing it in
- * a title's typography claimed something the card cannot back. The value stays
- * one door away, in the description; what changes is the claim. `cardTitle` is
- * the one decision, and the detail hero asks the same one.
- */
-export function CardHeading({ card, status }: { card: BoardCardItem; status: ReactNode }) {
-  const title = cardTitle(card);
-  const statusItems = Children.toArray(status);
-  const tone = title.absent ? "font-normal text-muted-foreground" : "font-semibold text-foreground";
-  return (
-    <header className="min-w-0 space-y-1.5">
-      <h3
-        className={`line-clamp-3 min-w-0 break-words text-sm leading-5 ${tone}`}
-        title={title.absent ? "The naming pass has not titled this card yet — open it to read the description." : undefined}
-      >{title.text}</h3>
-      {statusItems.length ? <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{statusItems}</div> : null}
-    </header>
-  );
-}
-
 type BoardCardProps = {
   card: BoardCardItem;
   onOpen: () => void;
@@ -334,17 +311,19 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
  * with the scopes, and this never duplicates them elsewhere on the tile.
  */
 function BoardCardProgress({ card }: { card: BoardCardItem }) {
-  if (card.scopeSummary.scopesTotal === 0) return null;
-  const title =
-    `${card.scopeSummary.scopesDone} of ${card.scopeSummary.scopesTotal} scopes done · `
-    + `${card.scopeSummary.tasksDone} of ${card.scopeSummary.tasksTotal} tasks done`
-    + (card.scopeSummary.elapsedMs != null ? ` · ${formatDuration(card.scopeSummary.elapsedMs)} elapsed` : "");
+  const { scopesDone, scopesTotal, tasksDone, tasksTotal, elapsedMs } = card.scopeSummary;
+  if (scopesTotal === 0) return null;
+  // A tracker with no task status gets no task figure: `0/0` claims the same
+  // thing `0/N` did, and the card page suppresses it for the same reason.
+  const tasks = tasksTotal > 0 ? ` · ${tasksDone}/${tasksTotal} tasks` : "";
+  const tasksTitle = tasksTotal > 0 ? ` · ${tasksDone} of ${tasksTotal} tasks done` : "";
+  const elapsed = elapsedMs != null ? ` · ${formatDuration(elapsedMs)} elapsed` : "";
+  const title = `${scopesDone} of ${scopesTotal} scopes done${tasksTitle}${elapsed}`;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-      <ScopeStrip done={card.scopeSummary.scopesDone} total={card.scopeSummary.scopesTotal} />
+      <ScopeStrip done={scopesDone} total={scopesTotal} />
       <span className="whitespace-nowrap text-muted-foreground" title={title}>
-        ✓ {card.scopeSummary.scopesDone}/{card.scopeSummary.scopesTotal} scopes · {card.scopeSummary.tasksDone}/{card.scopeSummary.tasksTotal} tasks
-        {card.scopeSummary.elapsedMs != null ? ` · ${formatDuration(card.scopeSummary.elapsedMs)} elapsed` : ""}
+        ✓ {scopesDone}/{scopesTotal} scopes{tasks}{elapsed}
       </span>
     </div>
   );

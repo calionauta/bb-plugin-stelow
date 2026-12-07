@@ -86,6 +86,19 @@ test("the mode's new height is the line, because the retired box never set one",
   );
 });
 
+test("the pill-carrying tile's floor is measured, not thrown", () => {
+  // `statusStackPx()` reads the heading's `space-y-1.5`, which moved with the
+  // heading into `card-heading.tsx`. When only the sibling reader followed, the
+  // function threw — on a branch (`hasStatusRow: true`) no caller walks, so the
+  // suite stayed green while the exported measurement was dead. This case walks
+  // it: a future move of that class fails here instead.
+  assert.equal(
+    contentColumnFloorPx({ hasStatusRow: true }),
+    75,
+    "20 (title line) + 30 (the heading's `space-y-1.5` and the pill row) + 25 (context row)",
+  );
+});
+
 test("the mark does not fight the tile for its own clicks", () => {
   // The old control needed two `stopPropagation` calls because it sat inside a
   // tile that was itself a toggle, so an unstoppered click toggled twice and

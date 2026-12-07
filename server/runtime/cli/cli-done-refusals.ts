@@ -4,7 +4,7 @@ import { doneBuildGates, frozenAcceptanceOutcome } from "../../../lib/build-gate
 import { parseWorkflowConfig, resolveRedFirstMode } from "../../../lib/workflow-config.mjs";
 import { countScopeDialects } from "../../../lib/spec-scope-reader.mjs";
 import { isDoneStatus, isSkippedStatus } from "../../../lib/trackables.mjs";
-import { frozenGatesEnabled } from "../../scope-batch-gates.js";
+import { cardTaskReconciliationRefusal, frozenGatesEnabled } from "../../scope-batch-gates.js";
 import { latestSpecTech, loadCardScopes } from "../../scopes.js";
 import type { CliDeps } from "./cli-deps.js";
 import type { WorkerCard } from "../../workers-types.js";
@@ -133,7 +133,7 @@ export function specTechRefusal(
   if (!projectPath) return null;
   const specTech = latestSpecTech(projectPath, cardId);
   const specCounts = countScopeDialects(specTech?.content ?? null);
-  return doneBuildGates({
+  const refusal = doneBuildGates({
     kind: "build",
     stage: currentStage,
     scopes: trackedScopes,
@@ -141,5 +141,10 @@ export function specTechRefusal(
     specHuman: specCounts.human,
     specContent: specTech?.content ?? null,
   });
+  if (refusal) return refusal;
+  // The same reconciliation rule `scope done` refuses on, at the card's end:
+  // spec rows no worker claimed are a document, not work, so `done` cannot
+  // certify a stage or a card that never resolved them.
+  return cardTaskReconciliationRefusal({ trackedScopes, specContent: specTech?.content ?? null });
 }
 

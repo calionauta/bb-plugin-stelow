@@ -171,16 +171,21 @@ try {
   rmSync(blockedRoot, { recursive: true, force: true });
 }
 
-// done gates read tracked truth (mergePlanned: false): a task that exists only
-// in the spec's planned merge does not gate. Under the display merge, that
-// planned task would appear as an open child and block a card whose tracked
-// scopes are finished.
+// done gates read tracked truth AND the plan's unclaimed rows. A row the spec
+// declares for a scope that no worker seeded or claimed is work nobody did, so
+// it refuses — excluding the row from the card's count is a display decision,
+// never a way to finish. The old rule here said the opposite ("a planned task
+// does not gate"), which is how card_r1u468bh completed every scope over
+// seventeen rows nobody had claimed.
 const plannedSpec = "### SCOPE-1: Pay\n\n| # | Task | Done Criterion |\n|---|---|---|\n| 1.1 | Planned task | Plan criterion |\n";
 const plannedRoot = doneWorkspace([{ id: "scope-1", name: "Pay", status: "done", tasks: [] }], plannedSpec);
 try {
-  const { invoke } = cliHarness(auditableBuildDone({ workspacePath: plannedRoot }));
+  const { invoke, calls } = cliHarness(auditableBuildDone({ workspacePath: plannedRoot }));
   const result = await invoke(["done"]);
-  assert.equal(result.exitCode, 0, `the planned merge is display-only: ${result.stderr}`);
+  assert.equal(result.exitCode, 1, "an unclaimed plan row blocks completion");
+  assert.match(result.stderr, /1 task\(s\) the technical spec declares were never claimed/);
+  assert.match(result.stderr, /1\.1 Planned task/, "the refusal names the row");
+  assert.deepEqual(callsNamed(calls, "updateCard"), [], "and the card never completes");
 } finally {
   rmSync(plannedRoot, { recursive: true, force: true });
 }

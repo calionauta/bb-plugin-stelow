@@ -244,6 +244,8 @@ export const cardDetailRpcContract = {
               ),
             }),
           ),
+          // The host keeps only what this schema declares — an undeclared field never reaches the card. These rows carry no status: a document is not work.
+          unclaimedTasks: z.array(z.object({ id: z.string(), name: z.string(), source: z.string().optional(), note: z.string().optional() })).optional(),
         }),
       ),
       comments: z.array(

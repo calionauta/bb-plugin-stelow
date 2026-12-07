@@ -39,7 +39,7 @@ function RendererLinks() {
 /**
  * The bundled diagram renderer card: whether pele resolves in this install.
  *
- * Read-only like the live-graph capability: pele ships with the plugin
+ * Read-only like the Workflows dependency: pele ships with the plugin
  * (`dependencies`, exact pin), so bb installs it together with the plugin
  * and there is no host install to dispatch. A missing renderer reads as
  * absent with the reinstall path, never as a throw.

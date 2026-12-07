@@ -123,11 +123,12 @@ const inheritedBaseline = [
   // so `source-debt.json` no longer carries it and the gate requires the
   // waiver dropped rather than left as a stale record.
   "server/runtime/cli/cli-split.ts:reportSplit#1: 61 lines (recorded 61)",
-  // Down from 87 to 83: the start-gate refusal and the claim-takeover trail moved
-  // to `scopeGateRefusal` here and `trailScopeSteals` in `lib/lock-blocked.mjs`,
-  // so the recorded ceiling falls with the measurement rather than staying at
-  // the old size as headroom to creep back into.
-  "server/scopes.ts:runScopeCommand#1: 83 lines (recorded 83)",
+  // Down from 87 to 83 (the start-gate refusal and the claim-takeover trail moved
+  // to `scopeGateRefusal` and `trailScopeSteals`), and to 74 when the task
+  // reconciliation gate arrived and the trail write became `trailScopeTransition`.
+  // The recorded ceiling falls with the measurement rather than staying at the
+  // old size as headroom to creep back into.
+  "server/scopes.ts:runScopeCommand#1: 74 lines (recorded 83)",
   // Paid: the deferred-creation callback in tests/server-cards.test.mjs was
   // 82 lines because it built its whole harness inline. The harness is now
   // creationHarness/creationDeps/creationDb/creationBb, so no callback in that
