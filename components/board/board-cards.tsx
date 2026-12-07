@@ -16,6 +16,7 @@ import {
   tileAriaLabel,
 } from "../../lib/detail-presentation.mjs";
 import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
+import { cardTitle, titledCard } from "../../lib/card-naming.mjs";
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
@@ -164,11 +165,25 @@ export function CardMetaRows({ card }: { card: BoardCardItem }) {
   );
 }
 
-export function CardHeading({ title, status }: { title: string; status: ReactNode }) {
+/**
+ * The tile's one heading: the card's title, or the honest absence of one.
+ *
+ * A card the naming pass never named still carries a title-shaped
+ * `displayName` — the first eight words of its description — and printing it in
+ * a title's typography claimed something the card cannot back. The value stays
+ * one door away, in the description; what changes is the claim. `cardTitle` is
+ * the one decision, and the detail hero asks the same one.
+ */
+export function CardHeading({ card, status }: { card: BoardCardItem; status: ReactNode }) {
+  const title = cardTitle(card);
   const statusItems = Children.toArray(status);
+  const tone = title.absent ? "font-normal text-muted-foreground" : "font-semibold text-foreground";
   return (
     <header className="min-w-0 space-y-1.5">
-      <h3 className="line-clamp-3 min-w-0 break-words text-sm font-semibold leading-5 text-foreground">{title}</h3>
+      <h3
+        className={`line-clamp-3 min-w-0 break-words text-sm leading-5 ${tone}`}
+        title={title.absent ? "The naming pass has not titled this card yet — open it to read the description." : undefined}
+      >{title.text}</h3>
       {statusItems.length ? <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{statusItems}</div> : null}
     </header>
   );
@@ -234,7 +249,7 @@ function CardShell({ card, ariaNoun, selected, selectMode, onToggleSelection, on
     if (card.workerThreadId) navigate.toThread(card.workerThreadId);
   }, [navigate, card.workerThreadId]);
   const activate = selectMode ? toggleSelection : open;
-  const label = tileAriaLabel(card, {
+  const label = tileAriaLabel(titledCard(card), {
     ariaNoun,
     selected,
     selectMode,
@@ -296,7 +311,7 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
       <div className="flex min-w-0 items-start">
         <div className="min-w-0 flex-1">
           <CardHeading
-            title={card.displayName}
+            card={card}
             status={<BuildStatusPills card={card} statusTone={statusTone} intentLabel={(intent: string) => INTENT_LABEL[intent]} />}
           />
           <BoardCardProgress card={card} />
@@ -345,7 +360,7 @@ export function LightweightTrackCard({ card, kind, tagLabel, tagTitle, ariaNoun,
 }) {
   return (
     <CardShell card={card} ariaNoun={ariaNoun} onOpen={onOpen}>
-      <CardHeading title={card.displayName} status={<ActivityPill activity={card.activity} detail={card.lastError} />} />
+      <CardHeading card={card} status={<ActivityPill activity={card.activity} detail={card.lastError} />} />
       {tagLabel ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
           <LightweightStatusPills card={card} statusTone={statusTone} columnLabel={null} tagLabel={tagLabel} tagTitle={tagTitle} kind={kind} />

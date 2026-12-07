@@ -9,6 +9,7 @@ import { DetailQuestionSections } from "./detail-question-sections";
 import { ArtifactViewerDialog } from "./artifact-viewer-dialog";
 import { SECTION_SURFACE } from "../disclosure";
 import { Button } from "../ui/button";
+import { cardTitle } from "../../lib/card-naming.mjs";
 import type { ViewerFile } from "./build-detail-view";
 
 /**
@@ -105,12 +106,30 @@ function useAskViewer() {
   return { file, setViewerFile: setFile, close };
 }
 
-/** The door's own chrome: which card this is, and the way out to the whole of it. */
-function AskDoorHeader({ card, onOpenCard }: { card: { displayName?: string | null; name: string; projectName: string }; onOpenCard: () => void }) {
+/** What the door knows about its card: enough to decide the title, not the whole row. */
+type AskDoorCard = {
+  displayName?: string | null;
+  name: string;
+  prompt?: string | null;
+  projectName: string;
+};
+
+/**
+ * The door's own chrome: which card this is, and the way out to the whole of it.
+ *
+ * Exported because it is the door's title slot, and a test asks the rendered
+ * markup what it prints — the same decision the board tile and the open card
+ * ask, so a card the naming pass never titled does not read as titled here.
+ */
+export function AskDoorHeader({ card, onOpenCard }: { card: AskDoorCard; onOpenCard: () => void }) {
+  const title = cardTitle(card);
+  const tone = title.absent
+    ? "font-normal text-muted-foreground"
+    : "font-medium text-foreground";
   return (
     <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">{card.displayName ?? card.name}</p>
+        <p className={`truncate text-sm ${tone}`}>{title.text}</p>
         <p className="truncate text-xs text-muted-foreground">{card.projectName}</p>
       </div>
       <Button variant="outline" size="sm" className="min-h-11 shrink-0" onClick={onOpenCard}>

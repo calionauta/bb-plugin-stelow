@@ -123,9 +123,11 @@ test("select mode makes the whole tile a toggle instead of a target collision", 
     + "thread the reader was not looking at",
   );
   assert.ok(
-    /const label = tileAriaLabel\(card, \{[^}]*selectMode/.test(cardShell),
+    /const label = tileAriaLabel\(titledCard\(card\), \{[^}]*selectMode/.test(cardShell),
     "and the accessible name is asked for once, from the module that changes it with the mode — a screen reader "
-    + "must not be told a toggle opens a card (the sentence itself is asserted in detail-presentation.test.mjs)",
+    + "must not be told a toggle opens a card (the sentence itself is asserted in detail-presentation.test.mjs). "
+    + "The card it is asked about is the decided one: an aria-label on the role=button tile replaces the text of "
+    + "its descendants, so the heading's 'No title yet' is never heard unless the label carries it too",
   );
 });
 

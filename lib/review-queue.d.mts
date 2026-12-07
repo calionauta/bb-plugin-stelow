@@ -24,6 +24,8 @@ export interface ReviewQueueCard {
   stage: string;
   displayName?: string | null;
   name?: string | null;
+  /** The request the card was captured with; the title decision needs it. */
+  prompt?: string | null;
   activity?: string | null;
   updatedAt?: number | null;
   /** When the card entered the stage it is in now; the age's source. */

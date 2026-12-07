@@ -23,6 +23,9 @@ export function card(id, stage, overrides = {}) {
     id,
     displayName: `Card ${id}`,
     name: id,
+    // The board's cards carry their request; the title decision compares
+    // against it, so a fixture without one is not a card the rail can name.
+    prompt: `Request for ${id}`,
     stage,
     activity: "idle",
     updatedAt: T,

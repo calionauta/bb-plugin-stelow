@@ -21,6 +21,7 @@
  *   flag. The reader decides what to do with a duplicate.
  */
 import { findRequestDuplicates, quotedEvidence, type BucketTriageCard } from "../../lib/bucket-triage.mjs";
+import { cardTitle } from "../../lib/card-naming.mjs";
 import { resolveTriageRef, sweepQuotedStrings, type TriageEvidence, type TriageSweep } from "./bucket-triage-git.js";
 
 /** A card flag as the tile receives it, with the evidence it was decided on. */
@@ -57,6 +58,24 @@ export type TriageSummary = {
   duplicatePairs: number;
   flagged: number;
 };
+
+/**
+ * What a duplicate flag calls each card: its title, or its id when it has none.
+ *
+ * `display_name` is the heuristic for a card the naming pass never reached, so
+ * naming a card by it would carry the description's opening onto the board a
+ * second time, one line above a tile that says the card has no title. The id is
+ * the honest fallback: a reference a reader can follow, not a claim the flag is
+ * not making.
+ */
+function duplicateNames(cards: BucketTriageCard[]): Map<string, string> {
+  return new Map(
+    cards.map((card): [string, string] => {
+      const title = cardTitle(card);
+      return [card.id, title.absent ? card.id : title.text];
+    }),
+  );
+}
 
 /**
  * The duplicate flags, one per card per pair — a pair reads as a pair from
@@ -175,7 +194,7 @@ export function createBucketTriage(deps: {
     cards: BucketTriageCard[];
     projectId: string | null;
   }): Promise<{ verdicts: Record<string, TriageVerdict>; summary: TriageSummary }> => {
-    const names = new Map(cards.map((card) => [card.id, card.displayName ?? card.name ?? card.id]));
+    const names = duplicateNames(cards);
     const evidence = quotedEvidence(cards);
     const needles = evidence.flatMap((entry) => entry.needles);
     const root = needles.length > 0 ? await deps.rootFor(projectId).catch(() => null) : null;

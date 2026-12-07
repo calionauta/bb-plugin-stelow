@@ -87,8 +87,8 @@ const templateBefore = kanbanGridColumns(BUILD_BOARD_VISIBLE_COLUMNS, {});
 const overflowBefore = getComputedStyle(track).overflowX;
 
 const cards = [
-  { id: "c1", displayName: "Card one", stage: PRODUCT_GATE, activity: "idle", updatedAt: T },
-  { id: "c2", displayName: "Card two", stage: CODE_GATE, activity: "idle", updatedAt: T },
+  { id: "c1", displayName: "Card one", prompt: "Request one", stage: PRODUCT_GATE, activity: "idle", updatedAt: T },
+  { id: "c2", displayName: "Card two", prompt: "Request two", stage: CODE_GATE, activity: "idle", updatedAt: T },
 ];
 render(h(ReviewQueue, { rpc: rpc(), cards, onOpenCard: () => {} }), { container: chrome });
 const trigger = () => document.getElementById(REVIEW_QUEUE_TRIGGER_ID);

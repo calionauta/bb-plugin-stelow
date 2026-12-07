@@ -27,6 +27,7 @@ import {
 } from "../../lib/tracks.mjs";
 import { useReturnFocus } from "./use-return-focus";
 import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, pausedCardLabel } from "../../lib/detail-presentation.mjs";
+import { cardTitle, titledCard } from "../../lib/card-naming.mjs";
 
 type ScopeSummary = {
   scopesDone: number;
@@ -40,6 +41,8 @@ export type ListCard = {
   id: string;
   kind: "build" | "research" | "explore";
   displayName: string;
+  /** The request the card was captured with; the title decision needs it. */
+  prompt?: string | null;
   projectName: string;
   status: string;
   stage: string;
@@ -192,13 +195,14 @@ function TrackListRow({ card, meta, onOpen, onOpenThread, selection }: {
  * the reader is building.
  */
 function rowAffordance(card: ListCard, selecting: boolean, selected: boolean) {
+  const named = titledCard(card);
   return {
     title: selecting
       ? selected ? "Remove this card from the selection" : "Add this card to the selection"
       : card.workerThreadId ? "Open card · W opens the worker thread" : "Open card",
     "aria-label": selecting
-      ? `${selected ? "Deselect" : "Select"} card ${card.displayName}.`
-      : `Open card ${card.displayName}.`,
+      ? `${selected ? "Deselect" : "Select"} card ${named.displayName}.`
+      : `Open card ${named.displayName}.`,
     "aria-pressed": selecting ? selected : undefined,
   };
 }
@@ -212,9 +216,14 @@ function rowAffordance(card: ListCard, selecting: boolean, selected: boolean) {
  * chips, keyboard) and this half never changes with them.
  */
 function ListRowIdentity({ card, meta }: { card: ListCard; meta: string | null }) {
+  const title = cardTitle(card);
   return (
     <span className="min-w-0 flex-1">
-      <strong className="block break-words text-sm leading-5">{card.displayName}</strong>
+      <strong
+        className={`block break-words text-sm leading-5${title.absent ? " font-normal text-muted-foreground" : ""}`}
+      >
+        {title.text}
+      </strong>
       <span className="mt-0.5 block break-words text-xs leading-5 text-muted-foreground">
         {card.projectName}{meta ? ` · ${meta}` : ""}
         {showScopeStrip(card) ? (

@@ -159,7 +159,13 @@ async function fresh(
     ? `Worker started on preset "${presetName}", ${continuationText(card)}.`
     : `Worker restarted on preset "${presetName}", ${continuationText(card)}. Previous worker thread: ${previousThreadId} (archived).`;
   deps.comment(cardId, trail);
-  if (reason === "start") refreshUnsettledTitle(deps, card);
+  // Every entry a PERSON opens is a naming opportunity, not only Start: a card
+  // created while no generation preset was designated had its burst refused at
+  // creation (`spawn_failed`, not retryable) and kept the heuristic through
+  // every restart, which is the only trigger a long-running card ever reaches
+  // again. An automatic retry is excluded — it is a loop, and naming must not
+  // ride it. Naming is advisory: a refusal here never breaks the worker entry.
+  if (!options?.automatic) refreshUnsettledTitle(deps, card);
   const reset = deps.resetAutoContinue();
   deps.updateCard(cardId, { auto_continue_count: reset.count, auto_continue_stage: reset.stage });
   // A person starting or restarting a card opens a new failure episode. An
@@ -194,10 +200,10 @@ function respawnDeps(deps: WorkerDeps): RespawnDeps {
 }
 
 /**
- * Start-time title reuse: a parked card whose title is still the unsettled
- * heuristic gets the same suggestCardName burst creation fires. Human-set
- * titles never reach the hook (needsNaming is false), and a failure here
- * never breaks the Start itself — naming is advisory.
+ * Worker-entry title reuse: a card whose title is still the unsettled heuristic
+ * gets the same suggestCardName burst creation fires. Human-set titles never
+ * reach the hook (needsNaming is false), and a failure here never breaks the
+ * entry itself — naming is advisory.
  */
 function refreshUnsettledTitle(deps: WorkerDeps, card: WorkerCard): void {
   try {

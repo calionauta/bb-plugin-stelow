@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
-import { needsNaming } from "../lib/card-naming.mjs";
+import { cardTitle, needsNaming, NO_TITLE_LABEL } from "../lib/card-naming.mjs";
 import { createWorkers } from "../server/workers.ts";
 import { workerTestDb } from "./helpers/worker-test-db.mjs";
 
@@ -32,6 +32,30 @@ test("empty or missing title never counts as unsettled", () => {
   assert.equal(needsNaming({ displayName: null, name: "slug", prompt: "Something" }), false);
   assert.equal(needsNaming(), false);
   assert.equal(needsNaming(null), false);
+});
+
+test("a card without its prompt cannot claim a title", () => {
+  // `needsNaming` decides by comparing the value against
+  // `heuristicDisplayName(prompt, name)`. With no prompt the comparison has
+  // nothing to match and answers "settled" — so the heuristic came back as a
+  // real title, which is the defect this module exists to remove.
+  const displayName = "# Bucket: select many cards, act on them,";
+  const name = "bucket-select-many-cards-act-on-them-filter";
+  assert.deepEqual(cardTitle({ displayName, name }), { text: NO_TITLE_LABEL, absent: true });
+  assert.equal(
+    cardTitle({
+      displayName,
+      name,
+      prompt: "# Bucket: select many cards, act on them, and filter them",
+    }).absent,
+    true,
+    "and with the prompt, the heuristic is still the heuristic",
+  );
+  assert.equal(
+    cardTitle({ displayName: "Bucket modal alignment", name, prompt: "Bucket: select many cards" }).text,
+    "Bucket modal alignment",
+    "a real title is provable once the prompt is there, and prints as itself",
+  );
 });
 
 test("prompt edit moves a heuristic title with it", () => {
@@ -171,6 +195,49 @@ test("Start without a bound hook behaves as before", async () => {
   });
   const result = await workers.fresh("card-1", "start");
   assert.deepEqual(result, { ok: true, error: null });
+  workers.dispose();
+  db.close();
+});
+
+test("a restart fires the title hook too, so a refused burst is attempted again", async () => {
+  // The cards this ticket is about were created while no generation preset was
+  // designated. Their burst was refused (`spawn_failed`, and not retryable),
+  // and Start — the only site that ever re-asked — is a door a bucket card
+  // never goes through. A restart is one: the human restarts the card, and by
+  // then a generation preset may exist. Before this case the condition was
+  // `reason === "start"`, so such a card kept its heuristic title for good.
+  const prompt = "Fix the login redirect after SSO timeout handling";
+  const { db, workers, fired } = startHarness({
+    displayName: heuristicDisplayName(prompt, "fix-the-login-redirect"),
+    prompt,
+  });
+  const result = await workers.fresh("card-1", "restart");
+  assert.deepEqual(result, { ok: true, error: null });
+  assert.deepEqual(fired, ["card-1"], "a restart is a naming opportunity like Start");
+  workers.dispose();
+  db.close();
+});
+
+test("an automatic retry does not carry the title hook", async () => {
+  // A retry loop is not a person opening the card: naming must not ride it, or
+  // a card whose worker keeps dying spends one burst per attempt.
+  const prompt = "Fix the login redirect after SSO timeout handling";
+  const { db, workers, fired } = startHarness({
+    displayName: heuristicDisplayName(prompt, "fix-the-login-redirect"),
+    prompt,
+  });
+  const result = await workers.fresh("card-1", "restart", { automatic: true });
+  assert.deepEqual(result, { ok: true, error: null });
+  assert.deepEqual(fired, []);
+  workers.dispose();
+  db.close();
+});
+
+test("a restart never renames a human-set title", async () => {
+  const { db, workers, fired } = startHarness({ displayName: "SSO redirect fix", prompt: "Fix the login redirect after SSO timeout handling" });
+  const result = await workers.fresh("card-1", "restart");
+  assert.deepEqual(result, { ok: true, error: null });
+  assert.deepEqual(fired, [], "the widened trigger asks the same predicate, so a rename still wins");
   workers.dispose();
   db.close();
 });
