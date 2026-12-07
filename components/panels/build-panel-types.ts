@@ -10,7 +10,8 @@ export type BuildPanelState = {
   projects: BuildProject[];
   cards: BuildCard[];
   loading: boolean;
-  grouped: Record<string, BuildCard[]>;
+  /** Each grouped card carries the title decision its list row prints. */
+  grouped: Record<string, Array<BuildCard & { title: string; titleAbsent: boolean }>>;
   projectIds: string[];
   stages: string[];
   intents: string[];

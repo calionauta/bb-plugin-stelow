@@ -2784,10 +2784,20 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   (`components/board/hill-board.tsx`), the ask door's header
   (`components/detail/card-ask-body.tsx`), the throughput list rows
   (`components/board/track-lists.tsx`: the row's `<strong>`, muted when there is
-  no title, and its `rowAffordance` accessible name) and the review-queue rail
-  (`lib/review-queue.mjs` names a row by its title, and by its id when it has
-  none). Each prints the title or the marker
-  and no part of the description. The open card hands `PromptEdit` the prompt
+  no title, and its `rowAffordance` accessible name, which asks the same
+  `tileAriaLabel` the tile asks rather than spelling `Open card …` a second way)
+  and the review-queue rail (`lib/review-queue.mjs` names a row by its title and
+  by `No title yet` when it has none, painting that absence in the muted tone
+  the rest of the board uses for a value a card does not have). Each prints the
+  title or the marker and no part of the description.
+  **A list row and a queue entry are handed the decision, not the request.**
+  Both are downstream of a payload, and the decision needs the `prompt` —
+  shipping it into a surface that only prints invites a second, disagreeing
+  answer. So the panel grouping (`filterAndGroupBuildCards`,
+  `filterAndGroupTrackCards`) carries `title` and `titleAbsent` beside each
+  card, `lib/review-queue.mjs` carries the same pair on the entry, and the row
+  prints what it was given: a card whose request never reaches the row still
+  prints its title, which a row that decided for itself could not do. The open card hands `PromptEdit` the prompt
   **verbatim**, and `Show full description` is the only place the request is
   shown beyond its first sentence. That door is not yet lossless at every width:
   it reveals `splitProseSummary`'s tail, so a head longer than the two-line clamp

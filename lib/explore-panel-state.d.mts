@@ -23,7 +23,7 @@ export function exploreCardMatches(
 export function filterAndGroupExploreCards<T extends ExploreCard>(
   cards: T[],
   filters: ExploreFilters,
-): Record<string, T[]>;
+): Record<string, Array<T & { title: string; titleAbsent: boolean }>>;
 
 export function techniqueLabelsById<T extends { id: string; label: string }>(
   stages: T[],

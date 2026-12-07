@@ -26,8 +26,7 @@ import {
   LIGHTWEIGHT_VISIBLE_COLUMNS,
 } from "../../lib/tracks.mjs";
 import { useReturnFocus } from "./use-return-focus";
-import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, pausedCardLabel } from "../../lib/detail-presentation.mjs";
-import { cardTitle, titledCard } from "../../lib/card-naming.mjs";
+import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, pausedCardLabel, tileAriaLabel } from "../../lib/detail-presentation.mjs";
 
 type ScopeSummary = {
   scopesDone: number;
@@ -41,8 +40,15 @@ export type ListCard = {
   id: string;
   kind: "build" | "research" | "explore";
   displayName: string;
-  /** The request the card was captured with; the title decision needs it. */
-  prompt?: string | null;
+  /**
+   * What to print as this card's name, and whether that is a title at all —
+   * decided where the list payload was built (`cardTitle` in lib/card-naming.mjs,
+   * asked by the panel grouping). The row never decides it again: the decision
+   * needs the prompt, and a surface that prints a name is the wrong place to
+   * hold a request.
+   */
+  title: string;
+  titleAbsent: boolean;
   projectName: string;
   status: string;
   stage: string;
@@ -195,14 +201,17 @@ function TrackListRow({ card, meta, onOpen, onOpenThread, selection }: {
  * the reader is building.
  */
 function rowAffordance(card: ListCard, selecting: boolean, selected: boolean) {
-  const named = titledCard(card);
+  // The row's accessible name comes from the one module that builds one for a
+  // card surface, so it follows the mode with the tile instead of speaking a
+  // second dialect. The card it is asked about carries the payload's decision AS
+  // its name: an aria-label replaces the text of the row's descendants, so a
+  // heading that reads `No title yet` is only heard if the label says it too.
+  const named = { ...card, displayName: card.title };
   return {
     title: selecting
       ? selected ? "Remove this card from the selection" : "Add this card to the selection"
       : card.workerThreadId ? "Open card · W opens the worker thread" : "Open card",
-    "aria-label": selecting
-      ? `${selected ? "Deselect" : "Select"} card ${named.displayName}.`
-      : `Open card ${named.displayName}.`,
+    "aria-label": tileAriaLabel(named, { ariaNoun: "card", selected, selectMode: selecting }),
     "aria-pressed": selecting ? selected : undefined,
   };
 }
@@ -216,13 +225,12 @@ function rowAffordance(card: ListCard, selecting: boolean, selected: boolean) {
  * chips, keyboard) and this half never changes with them.
  */
 function ListRowIdentity({ card, meta }: { card: ListCard; meta: string | null }) {
-  const title = cardTitle(card);
   return (
     <span className="min-w-0 flex-1">
       <strong
-        className={`block break-words text-sm leading-5${title.absent ? " font-normal text-muted-foreground" : ""}`}
+        className={`block break-words text-sm leading-5${card.titleAbsent ? " font-normal text-muted-foreground" : ""}`}
       >
-        {title.text}
+        {card.title}
       </strong>
       <span className="mt-0.5 block break-words text-xs leading-5 text-muted-foreground">
         {card.projectName}{meta ? ` · ${meta}` : ""}

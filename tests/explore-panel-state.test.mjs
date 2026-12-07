@@ -71,7 +71,7 @@ const filters = { columns: ["inbox", "doing", "done", "archived"], projectIds: [
 assert.equal(exploreCardMatches(cards[0], filters), false, "attention filter excludes ordinary cards");
 assert.deepEqual(filterAndGroupExploreCards(cards, filters), {
   inbox: [],
-  doing: [cards[1]],
+  doing: [{ ...cards[1], title: "No title yet", titleAbsent: true }], // the grouping's stamp, printed by the row
   done: [],
   archived: [],
 }, "filtered groups keep the lightweight columns and newest ordering");

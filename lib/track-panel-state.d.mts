@@ -11,7 +11,7 @@ export declare function trackCardMatches(
 export declare function filterAndGroupTrackCards<T>(
   cards: T[],
   filters: { columns: string[]; projectIds: string[]; attention: boolean },
-): Record<string, T[]>;
+): Record<string, Array<T & { title: string; titleAbsent: boolean }>>;
 export declare function trackLabelsById(items: Array<{ id: string; label: string }>): Map<string, string>;
 export declare function trackPresetFor<P extends { id: string }, A extends { band: string }>(
   presets: P[],

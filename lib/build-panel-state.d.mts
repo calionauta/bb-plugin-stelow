@@ -22,7 +22,7 @@ export type BuildFilters = {
 export function filterAndGroupBuildCards<T extends BuildCard>(
   cards: T[],
   filters: BuildFilters,
-): Record<string, T[]>;
+): Record<string, Array<T & { title: string; titleAbsent: boolean }>>;
 
 export function buildCardMatches(card: BuildCard, filters: BuildFilters): boolean;
 

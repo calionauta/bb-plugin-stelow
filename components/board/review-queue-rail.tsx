@@ -206,7 +206,9 @@ function RailRows({ rows, nowMs, ledgerOk, roving, onOpenCard }: RowsProps) {
             data-age-source={row.ageSource}
             onClick={() => onOpenCard(row.id)}
           >
-            <span className="min-w-0 flex-1 truncate text-foreground">{row.name}</span>
+            <span className={`min-w-0 flex-1 truncate ${row.titleAbsent ? "text-muted-foreground" : "text-foreground"}`}>
+              {row.name}
+            </span>
             <span className="shrink-0 text-muted-foreground">{row.gate}</span>
             {/* `min-w-8`, not `w-8`: the cell is a number most of the time and a
                 phrase (`no owner named`) the rest of it, and a fixed two rems

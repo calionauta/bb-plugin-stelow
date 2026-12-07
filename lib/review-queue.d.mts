@@ -53,6 +53,9 @@ export interface ReviewQueueGateClock {
 export interface ReviewQueueRow extends ReviewQueueAttribution, ReviewQueueGateClock {
   id: string;
   name: string;
+  /** True when `name` is the absence marker rather than a title, so the rail can
+   * paint it in the muted tone a value the card does not have is painted in. */
+  titleAbsent: boolean;
   stage: string;
   gate: string;
   updatedAt: number;

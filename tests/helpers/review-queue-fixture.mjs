@@ -100,6 +100,14 @@ export const openLedger = [
  * stays a plain sum, and so this pair can assert what the queue says when a card
  * is *not* the reader's.
  */
+/**
+ * A card the naming burst never reached: `display_name` is still the heuristic,
+ * the description's first eight words, and the rail must not print it.
+ */
+export const unsettledCard = card("unsettled_card", PRODUCT_GATE, {
+  displayName: "Request for unsettled_card",
+});
+
 export const mixedCards = [
   card("mine", PRODUCT_GATE, { stageEnteredAt: T - 5 * 3_600_000 }),
   card("orphan", CODE_GATE, { stageEnteredAt: T - 9 * DAY }),
