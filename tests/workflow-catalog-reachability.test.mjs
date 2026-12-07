@@ -83,6 +83,12 @@ for (const [mode, config] of Object.entries(modes)) {
 // --- 3. Every receipt is a file some stage declares ------------------------
 for (const stage of STAGE_CATALOG) {
   for (const question of stage.questions ?? []) {
+    // A question the card's configuration answers declares no receipt file: it
+    // is met by the card's configuration or by the human's answer, not by a
+    // document. `requiredForStage` still returns a `receipt` string (`""`) for
+    // such a row, so this exemption does not leave it ungated —
+    // `checkAdvanceContracts` refuses on an unanswered human-ask.
+    if (question.receipt === undefined) continue;
     assert.ok(
       declaredArtifacts.has(question.receipt),
       `${stage.id}/${question.id} demands the receipt ${question.receipt}, which no stage declares as an artifact`,

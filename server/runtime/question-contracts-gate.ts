@@ -3,7 +3,7 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { checkAdvanceContracts } from "../../lib/advance-contracts.mjs";
 import { requiredForStage } from "../../lib/question-contracts.mjs";
 import { normalizeReviewGates } from "../../lib/review-gates.mjs";
-import { parseWorkflowConfig } from "../../lib/workflow-config.mjs";
+import { declaredWorkflowConfig, parseWorkflowConfig } from "../../lib/workflow-config.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { parseCurrentStage } from "../../lib/current-stage.mjs";
 
@@ -75,6 +75,8 @@ function requiredContracts(state: string): {
       stage,
       explorationCount: explorationCount ?? undefined,
       reviewMode: reviewGates ?? reviewMode ?? [],
+      mode: reviewMode ?? undefined,
+      config: declaredWorkflowConfig(state),
     }).filter((entry) => entry.kind !== "skip");
   } catch {
     return null;

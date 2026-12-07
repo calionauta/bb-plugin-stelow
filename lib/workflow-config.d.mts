@@ -11,3 +11,5 @@ export declare function resolveKnobInput(input: unknown): { quality: string; exp
 export declare function parseWorkflowConfig(blob: unknown, opts?: { strict?: false }): { quality: string; explorationCount: number; explorationHybrid: boolean; appetite: string; reviewMode: string; reviewGates: string[]; redFirst?: string | null };
 export declare function parseWorkflowConfig(blob: unknown, opts: { strict: true }): { quality: string | null; explorationCount: number | null; explorationHybrid: boolean | null; appetite: string | null; reviewMode: string | null; reviewGates: string[] | null; redFirst?: string | null };
 export declare function withoutUndefined<T>(value: T): T;
+/** The card's declared configuration, keyed the way the question catalog names keys. */
+export declare function declaredWorkflowConfig(blob: unknown): Record<string, unknown>;
