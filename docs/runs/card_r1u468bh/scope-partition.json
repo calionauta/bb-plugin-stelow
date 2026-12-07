@@ -1,0 +1,91 @@
+{
+  "scopes": [
+    {
+      "id": "scope-1-ordered-multi-strategy-creation",
+      "status": "done",
+      "targetFiles": [
+        "components/creation/strategy-picker.tsx",
+        "components/creation/create-track-dialog.tsx",
+        "components/creation/strategies-section.tsx",
+        "components/creation/plan-strip.tsx",
+        "components/creation/use-track-picks.ts",
+        "server/cards-create.ts",
+        "server/cards-create-types.ts",
+        "server/cards-create-persist.ts",
+        "server/core-migrations.ts",
+        "server/contracts.ts",
+        "server/lifecycle-rpc-contract.ts",
+        "components/creation/creation-settings.tsx"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "scope-2-research-plan-and-chaining",
+      "status": "done",
+      "targetFiles": [
+        "lib/research-plan.mjs",
+        "lib/research-plan.d.mts",
+        "server/runtime/research-track-sync.ts",
+        "server/runtime/research-strategy-rounds.ts",
+        "server/runtime/research-track-deps.ts",
+        "server/runtime/wiring/execution-surfaces.ts",
+        "server/runtime/wiring/research-round-wiring.ts",
+        "server/workers-types.ts",
+        "server/runtime/worker-respawn-preparation.ts"
+      ],
+      "dependsOn": [
+        "scope-1-ordered-multi-strategy-creation"
+      ]
+    },
+    {
+      "id": "scope-3-plan-completion-guard",
+      "status": "done",
+      "targetFiles": [
+        "server/runtime/research-track-sync.ts",
+        "server/runtime/cli/cli-done.ts",
+        "lib/card-log-fields.mjs"
+      ],
+      "dependsOn": [
+        "scope-2-research-plan-and-chaining"
+      ]
+    },
+    {
+      "id": "scope-4-cross-strategy-summary",
+      "status": "done",
+      "targetFiles": [
+        "server/runtime/track-prompts.ts",
+        "server/workers-types.ts"
+      ],
+      "dependsOn": [
+        "scope-2-research-plan-and-chaining"
+      ]
+    },
+    {
+      "id": "scope-5-let-stelow-choose",
+      "status": "done",
+      "targetFiles": [
+        "lib/research-suggest.mjs",
+        "lib/research-suggest.d.mts",
+        "lib/decision-points.mjs",
+        "lib/decision-points.d.mts",
+        "server/decision-strategy-suggestion.ts",
+        "server/decision-api-seams.ts",
+        "server/runtime/decision-surface.ts",
+        "server/runtime/wiring/card-surfaces.ts",
+        "components/creation/use-track-picks.ts",
+        "docs/decision-routing.md"
+      ],
+      "dependsOn": [
+        "scope-1-ordered-multi-strategy-creation"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "path": "workspace:card_r1u468bh",
+      "owner": "card_r1u468bh",
+      "status": "released"
+    }
+  ],
+  "status": "verified"
+}

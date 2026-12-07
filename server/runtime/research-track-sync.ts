@@ -7,6 +7,13 @@ import type { WorkerCard } from "../workers-types.js";
 import type { ResearchReadiness } from "./research-artifacts.js";
 import { completeCard } from "./card-completion.js";
 import {
+  RESEARCH_PLAN_MAX_ATTEMPTS,
+  nextPlanStep,
+  notePlanFailure,
+  readPlan,
+  writePlan,
+} from "../../lib/research-plan.mjs";
+import {
   hasIdledLongEnough,
   isOpenTrackCard,
   isTerminalTrackStatus,
@@ -32,6 +39,14 @@ export type ResearchTrackSyncDeps = TrackSyncDepsBase & {
   escalateIfStalled: (cardId: string) => void;
   researchReadiness: (card: WorkerCard) => Promise<ResearchReadiness>;
   exploreArtifact: (card: WorkerCard) => Promise<ExploreArtifactState>;
+  /** Starts one planned round through the same append respawn the manual
+   * action uses. Supplied by the composition root, never re-implemented here. */
+  runStrategyRound: (input: {
+    cardId: string;
+    strategy: string;
+    finalRound?: boolean;
+    viaPlan?: boolean;
+  }) => Promise<{ ok: boolean; error?: string | null }>;
 };
 
 /** What an idle worker means for one track: the per-track completion rule. */
@@ -231,6 +246,57 @@ function flagInvalidRounds(
   }
 }
 
+
+/**
+ * The plan guard and the chain, in one place: `researchSettled` calls this
+ * before it may complete a card, so "Done" and "still owes rounds" cannot
+ * disagree. The step is popped only after its worker is live (the round
+ * handler records history first), and a step that will not start is retried
+ * on later sweeps — bounded, then named in the inbox instead of looping.
+ * Returns true when it consumed this tick.
+ */
+async function chainPlannedRound(
+  deps: ResearchTrackSyncDeps,
+  card: WorkerCard,
+): Promise<boolean> {
+  const plan = readPlan(card.research_plan);
+  if (plan.steps.length === 0) return false;
+  const decided = nextPlanStep({ plan, workerLive: false });
+  if (decided.verb === "blocked" || !decided.step) {
+    deps.upsertPausedEvent(
+      card.id,
+      `Round "${decided.step}" could not start after ${RESEARCH_PLAN_MAX_ATTEMPTS} attempts — `
+        + `${plan.steps.length} planned round(s) still to run. Restart the card to retry.`,
+      deps.now(),
+    );
+    return true;
+  }
+  const remaining = plan.steps.slice(1);
+  const result = await deps
+    .runStrategyRound({
+      cardId: card.id,
+      strategy: decided.step,
+      finalRound: remaining.length === 0,
+      viaPlan: true,
+    })
+    .catch((error: unknown) => ({ ok: false, error: error instanceof Error ? error.message : String(error) }));
+  if (result.ok) {
+    deps.updateCard(card.id, { research_plan: writePlan(remaining, 0) });
+    return true;
+  }
+  const next = notePlanFailure(card.research_plan);
+  deps.updateCard(card.id, { research_plan: next });
+  if (readPlan(next).attempts >= RESEARCH_PLAN_MAX_ATTEMPTS) {
+    deps.upsertPausedEvent(
+      card.id,
+      `Round "${decided.step}" could not start: ${result.error ?? "unknown error"} — `
+        + `${plan.steps.length} planned round(s) still to run.`,
+      deps.now(),
+    );
+  }
+  return true;
+}
+
 /**
  * Readiness already gates on artifact integrity: ready means the index is
  * reviewable AND every round file is valid. An index with invalid rounds is
@@ -245,6 +311,10 @@ async function researchSettled(
 ): Promise<void> {
   const readiness = await deps.researchReadiness(card).catch(() => unknownReadiness());
   if (readiness.ready) {
+    // The plan is the schedule: a ready round with rounds still queued starts
+    // the next one instead of finishing the card. Returning here is what keeps
+    // a multi-strategy card from declaring Done after its first round.
+    if (await chainPlannedRound(deps, card)) return;
     completeResearch(deps, card, lastOutput, readiness);
     return;
   }

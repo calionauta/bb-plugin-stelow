@@ -34,6 +34,8 @@ export type WorkerCard = {
   kind: "build" | "research" | "explore";
   research_strategy: string | null;
   research_strategies: string | null;
+  /** Ordered remaining rounds `{ steps, attempts }` — null when none. */
+  research_plan: string | null;
   explore_stage: string | null;
   last_error: string | null;
   last_assistant_text: string | null;
@@ -90,6 +92,8 @@ export type Preset = {
 export type RespawnOptions = {
   strategyId?: string;
   flavor?: "restart" | "append";
+  /** Last planned research round: it also rewrites the cross-strategy Summary. */
+  finalRound?: boolean;
   roundNo?: number;
   roundStamp?: string;
   roundFile?: string;

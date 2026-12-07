@@ -1,0 +1,68 @@
+{
+  "checks": [
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exit 0 on branch feat/research-multi-strategy @ c8f23922 + working tree (40 modified, 14 untracked): 1540 assertions pass, 0 fail, 0 not ok. Log: /home/deploy/tmp/verify-r1u468bh/full.log"
+    },
+    {
+      "id": "impact-subset-research",
+      "status": "passed",
+      "evidence": "npm run test:research exit 0 (42 leaf invocations incl. research-runtime, research-plan, research-suggest, research-create-multi, research-round-refusal, runtime-research-track-sync, runtime-track-prompts). Log: /home/deploy/tmp/verify-r1u468bh/research.log"
+    },
+    {
+      "id": "impact-subset-ui",
+      "status": "passed",
+      "evidence": "npm run test:kanban-layout exit 0, including the jsdom-rendered strategy-picker-multi.test.mjs and track-create-catalog.test.mjs (multi-strategy picker + plan strip). Log: /home/deploy/tmp/verify-r1u468bh/kanban.log"
+    },
+    {
+      "id": "impact-subset-decision",
+      "status": "passed",
+      "evidence": "npm run test:decision exit 0 (decision-api, decision-point-route, decision-provider-fit, decision-reads/receipts/decide) — the seam the 'let Stelow decide' button routes through. Log: /home/deploy/tmp/verify-r1u468bh/decision.log"
+    },
+    {
+      "id": "new-tests-red-proofed",
+      "status": "passed",
+      "evidence": "Mutated lib/research-suggest.mjs scoreOf to return 0 and lib/research-plan.mjs planFromOrder to slice(0): research-suggest 3 failures ('pricing playbook first', 'launch-and-discount reaches promotions', 'deterministic across calls'), research-plan 1 failure ('planFromOrder queues everything after the first pick'). Both files restored byte-identically (md5 d18dafd8... / 39e2e107... before and after) and green again (9/9, 8/8)."
+    },
+    {
+      "id": "new-tests-wired-into-suite",
+      "status": "passed",
+      "evidence": "All five new test files are referenced exactly once from package.json (research-create-multi, research-plan, research-round-refusal, research-suggest in test:research; strategy-picker-multi in test:kanban-layout), and tests/suite-wiring.test.mjs passed in the full run."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exit 0 with no output. Log: /home/deploy/tmp/verify-r1u468bh/typecheck.log"
+    },
+    {
+      "id": "lint",
+      "status": "passed",
+      "evidence": "npm run lint (oxlint) exit 0: 39 findings, all inherited and recorded in scripts/lint-baseline.json — zero new findings. Log: /home/deploy/tmp/verify-r1u468bh/lint.log"
+    },
+    {
+      "id": "shape-and-budgets",
+      "status": "passed",
+      "evidence": "npm run quality:shape exit 0: 48 changed owned files, no changed line over 160 chars, source budgets within baseline, test boot cost 96.6% under the 99.8% ceiling. Log: /home/deploy/tmp/verify-r1u468bh/shape.log"
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "evidence": "No browser E2E surface available in this run.",
+      "skipReason": "The host has no agent-browser/dogfood skill and no launchable BB UI for this checkout; interactive behaviour of the creation dialog is covered by the jsdom-rendered picker tests in test:kanban-layout (green)."
+    },
+    {
+      "id": "docs-updated-with-behaviour",
+      "status": "passed",
+      "evidence": "FEATURES.md and docs/decision-routing.md are both in the modified set, so the multi-strategy selection and Stelow-decides routing are documented in the same change (Phase 5 documentation gate)."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "npm test exit 0 — 1540 passes, 0 failures (/home/deploy/tmp/verify-r1u468bh/full.log)",
+    "npm run test:research, test:kanban-layout, test:decision all exit 0 (research.log, kanban.log, decision.log)",
+    "Red proof: two source mutations produced 4 expected failures in the new lib tests; both files restored to identical md5 and re-verified green",
+    "tsc --noEmit, oxlint (baseline-clean) and quality:shape (source shape + budgets + boot cost) all exit 0",
+    "No regressions: the 54-entry working-tree diff is unchanged after the red-proof cycle (git status count 54 before and after)"
+  ]
+}

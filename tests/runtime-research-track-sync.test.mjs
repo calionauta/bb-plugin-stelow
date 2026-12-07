@@ -301,3 +301,73 @@ test("the shared core keeps one terminal-status vocabulary for both tracks", () 
   assert.equal(settledIdleAt(card({ activity: "idle", last_idle_at: 7 }), now), 7);
   assert.equal(settledIdleAt(card({ activity: "running", last_idle_at: 7 }), now), 42);
 });
+
+// --- the plan: chaining, the completion guard, and the bounded retry --------
+// These three cases are what stop a multi-strategy card from lying: it must not
+// finish after round 1, it must not silently drop a queued round, and a step
+// that will not start must end in a named inbox error rather than a loop.
+
+test("a ready round with a plan chains the next step instead of completing", async () => {
+  const plan = JSON.stringify({ steps: ["ads", "pricing"], attempts: 0 });
+  const { sync, calls, state } = harness({ card: { research_plan: plan } });
+  await sync.syncResearch(state.card);
+  assert.deepEqual(calls.rounds, [
+    { cardId: "card-1", strategy: "ads", finalRound: false, viaPlan: true },
+  ], "the next planned step starts through the same append respawn");
+  assert.deepEqual(
+    calls.updates,
+    [["card-1", { research_plan: JSON.stringify({ steps: ["pricing"], attempts: 0 }) }]],
+    "exactly one step is popped, and only after its worker is live",
+  );
+  assert.ok(
+    !calls.updates.some(([, fields]) => fields.status === "completed"),
+    "a card that still owes rounds is never completed by the sweep",
+  );
+});
+
+test("the last planned step is marked final so it owns the cross-strategy Summary", async () => {
+  const { sync, calls, state } = harness({
+    card: { research_plan: JSON.stringify({ steps: ["pricing"], attempts: 0 }) },
+  });
+  await sync.syncResearch(state.card);
+  assert.equal(calls.rounds[0].finalRound, true, "the last planned round rewrites ## Summary");
+});
+
+test("an empty plan still completes the card", async () => {
+  const { sync, calls, state } = harness({
+    card: { research_plan: JSON.stringify({ steps: [], attempts: 0 }) },
+  });
+  await sync.syncResearch(state.card);
+  assert.deepEqual(calls.rounds, [], "nothing is chained");
+  assert.equal(calls.updates[0][1].status, "completed", "the card completes as before");
+});
+
+test("a step that refuses to start counts up, then lands in the inbox by name", async () => {
+  const plan = JSON.stringify({ steps: ["ads"], attempts: 2 });
+  const { sync, calls, state } = harness({
+    card: { research_plan: plan },
+    roundResult: { ok: false, error: "no preset for this band" },
+  });
+  await sync.syncResearch(state.card);
+  assert.deepEqual(
+    calls.updates,
+    [["card-1", { research_plan: JSON.stringify({ steps: ["ads"], attempts: 3 }) }]],
+    "the failed attempt is recorded without losing the step",
+  );
+  const error = calls.inbox.find((row) => row.message.includes("could not start"));
+  assert.ok(error, "a step that will not start is named in the inbox");
+  assert.match(error.message, /ads/);
+  assert.match(error.message, /no preset for this band/);
+});
+
+test("a plan-pending card never reports completion even when its index is ready", async () => {
+  const { sync, calls, state } = harness({
+    card: { research_plan: JSON.stringify({ steps: ["ads"], attempts: 0 }) },
+    roundResult: { ok: false, error: "host refused" },
+  });
+  await sync.syncResearch(state.card);
+  assert.ok(
+    !calls.updates.some(([, fields]) => fields.status === "completed"),
+    "the guard and the chain share one decision, so Done cannot outrun the plan",
+  );
+});

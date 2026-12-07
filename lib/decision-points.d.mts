@@ -4,6 +4,7 @@ export declare const DECISION_POINT_AUTO_CONTINUE: string;
 export declare const DECISION_POINT_INBOX_SEVERITY: string;
 export declare const DECISION_POINT_RETRY_TRANSIENT: string;
 export declare const DECISION_POINT_PRESET_TIER: string;
+export declare const DECISION_POINT_STRATEGY_SUGGESTION: string;
 
 export declare const PRESET_JUDGE_POINTS: string[];
 
@@ -107,6 +108,7 @@ export declare function resolveRetryTransient(options: {
 
 export declare const PRESET_TIER_CRITERIA: Record<string, string>;
 
+export declare function strategySuggestionQuestions(shortlist: string[], strategies: unknown[]): Record<string, { type: "noul"; instructions: string }>;
 export declare function presetTierQuestions(): Record<string, unknown>;
 
 export interface PresetTierResolution {

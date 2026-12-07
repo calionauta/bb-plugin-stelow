@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "interfaceId": "C-hybrid-list-with-plan-strip",
+  "places": [
+    {
+      "id": "P1",
+      "name": "New research dialog",
+      "description": "Creation surface: strategy list, order strip, suggestion, prompt, Start.",
+      "system": "frontend"
+    },
+    {
+      "id": "P2",
+      "name": "Research card detail",
+      "description": "The created card: running round, remaining plan, rounds list.",
+      "system": "frontend"
+    }
+  ],
+  "affordances": [
+    {
+      "id": "U1",
+      "kind": "ui",
+      "name": "Strategy search field",
+      "place": "P1",
+      "component": "StrategySearchField",
+      "control": "type",
+      "returnsTo": [
+        "U2"
+      ]
+    },
+    {
+      "id": "U2",
+      "kind": "ui",
+      "name": "Strategy row (checkbox card)",
+      "place": "P1",
+      "component": "StrategyOptionRow",
+      "control": "click",
+      "wiresOut": [
+        "N1"
+      ]
+    },
+    {
+      "id": "U3",
+      "kind": "ui",
+      "name": "Plan strip (order + remove + attribution)",
+      "place": "P1",
+      "component": "PlanStrip",
+      "control": "render",
+      "returnsTo": [
+        "N1"
+      ]
+    },
+    {
+      "id": "U4",
+      "kind": "ui",
+      "name": "Remove an entry from the plan",
+      "place": "P1",
+      "component": "PlanStrip",
+      "control": "click",
+      "wiresOut": [
+        "N1"
+      ]
+    },
+    {
+      "id": "U5",
+      "kind": "ui",
+      "name": "Let Stelow choose",
+      "place": "P1",
+      "component": "PlanStrip",
+      "control": "click",
+      "wiresOut": [
+        "N2"
+      ]
+    },
+    {
+      "id": "U6",
+      "kind": "ui",
+      "name": "Prompt composer",
+      "place": "P1",
+      "component": "CreateCardComposer",
+      "control": "type",
+      "returnsTo": [
+        "N4"
+      ]
+    },
+    {
+      "id": "U7",
+      "kind": "ui",
+      "name": "Start research",
+      "place": "P1",
+      "component": "CreateTrackDialog",
+      "control": "click",
+      "wiresOut": [
+        "N5",
+        "P2"
+      ]
+    },
+    {
+      "id": "U8",
+      "kind": "ui",
+      "name": "Plan line on the card (running round + remaining)",
+      "place": "P2",
+      "component": "ResearchDetailBody",
+      "control": "render",
+      "returnsTo": [
+        "S2"
+      ]
+    },
+    {
+      "id": "N1",
+      "kind": "code",
+      "name": "selectedStrategies (ordered array in dialog state)",
+      "place": "P1",
+      "control": "observe",
+      "returnsTo": [
+        "U3"
+      ]
+    },
+    {
+      "id": "N2",
+      "kind": "code",
+      "name": "suggestResearchStrategies RPC",
+      "place": "P1",
+      "control": "call",
+      "wiresOut": [
+        "N3"
+      ],
+      "returnsTo": [
+        "N1"
+      ]
+    },
+    {
+      "id": "N3",
+      "kind": "code",
+      "name": "strategy shortlist + decision point (rules | api)",
+      "place": "P1",
+      "control": "call",
+      "wiresOut": [
+        "S3"
+      ],
+      "returnsTo": [
+        "N2"
+      ]
+    },
+    {
+      "id": "N4",
+      "kind": "code",
+      "name": "composer draft read (useComposer / useComposers by draftKey)",
+      "place": "P1",
+      "control": "observe",
+      "returnsTo": [
+        "U5"
+      ]
+    },
+    {
+      "id": "N5",
+      "kind": "code",
+      "name": "createResearchCard (strategy | strategies)",
+      "place": "P1",
+      "control": "call",
+      "wiresOut": [
+        "S1"
+      ]
+    },
+    {
+      "id": "S1",
+      "kind": "store",
+      "name": "cards.research_strategies + cards.research_plan",
+      "place": "P1",
+      "control": "write",
+      "returnsTo": [
+        "U8"
+      ]
+    },
+    {
+      "id": "S2",
+      "kind": "store",
+      "name": "cardDetail projection (research_plan + rounds)",
+      "place": "P2",
+      "control": "read",
+      "returnsTo": [
+        "U8"
+      ]
+    },
+    {
+      "id": "S3",
+      "kind": "store",
+      "name": "action log (suggestion recorded next to the submitted set)",
+      "place": "P1",
+      "control": "write",
+      "returnsTo": [
+        "U9"
+      ]
+    },
+    {
+      "id": "U9",
+      "kind": "ui",
+      "name": "Activity trail entry naming the suggestion",
+      "place": "P2",
+      "component": "card audit trail",
+      "control": "render",
+      "returnsTo": [
+        "S3"
+      ]
+    }
+  ]
+}

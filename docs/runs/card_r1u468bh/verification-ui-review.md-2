@@ -1,0 +1,343 @@
+---
+stage: verification
+task: ui-review
+skill: stelow-workflow-testing-execution
+appetite: Lean
+review_mode: Auto
+ui_scope_present: true
+product_type: software
+status: partial
+checkout_of_record: /home/deploy/repos/bb-plugin-stelow
+branch: feat/research-multi-strategy
+head: working tree (uncommitted) over c8f23922
+base: c8f23922 (master, plugin 0.104.3)
+detected_at: 2026-12-06
+pass: 2 of 2 (rework since runs/exec_6azmn430)
+reads: [verification/tests.json, .stelow/2026-12-03/sw-card_r1u468bh/runs/exec_6azmn430/verification/ui-review.md, plans/spec-tech_1.md, interfaces/selected-interface.md, decision-receipts.json]
+artifacts:
+  - runs/exec_ykzogh7q/verification/ui-review.md
+---
+
+# UI review — multi-strategy research creation, plan strip, "Let Stelow choose"
+
+## Verdict
+
+**`partial`** — down from three blocking defects to one decision.
+
+The rework landed. Everything the previous pass proved broken is now fixed, and
+I re-proved each one in a rendered DOM rather than by reading the diff:
+
+- **F1 (was major, a rendered defect)** — at the cap, a disabled row keeps its
+  one-line summary and states the reason without a fabricated rank. Fixed.
+- **F2 (was major)** — the card detail now carries its plan
+  (`researchPlan` in both contracts, `ResearchPlanLine` in `ResearchStatus`).
+  Implemented — but it prints **raw strategy ids**, not labels (F5′ below).
+- **F4** the suggestion button is 44px, **F5** the cap reason reaches the
+  accessible name, **F7** the picker's title no longer disagrees with the
+  dialog's. All three fixed.
+- **F8** three rendered assertions now cover the picker (cap + reason, remove
+  frees a slot, suggestion disabled with its reason). 7/7 with the catalog
+  test, green.
+
+What keeps this from `done`:
+
+1. **F3 (major, risk — unverified at runtime).** "Let Stelow choose" still reads
+   `useComposerView()` — the *ambient* composer of the panel the dialog is
+   mounted in, per the SDK's own doc the "older name" whose documented
+   replacement is `useComposer()`, whose ambient fallback is "the current
+   route's draft" — while the dialog's draft lives in a child
+   `NewThreadComposer` keyed `stelow-research-create`. I proved the *wiring* is
+   right (a supplied draft enables the button and the click reaches
+   `suggest()`); what remains unproven is that the host ever supplies that
+   draft. If it does not, the button is permanently disabled — a dead
+   affordance for the card's second ask.
+2. **F5′ (major — breaks the AC's own wording).** The new card line renders
+   `Next: 2 planned rounds left: job-to-be-done, market-analysis`. The plan
+   stores ids and `planLine` joins them raw, so a code identifier is now
+   user-facing copy. The fix is one line: `joinStrategyLabels` is already
+   imported by the same component for the strategy pills.
+3. **Two of SCOPE-5's three rendered assertions are still missing** (the enable
+   path, `Reading your request…`, replace-not-merge), and the card plan line
+   has no test at all. F5′ is exactly what the missing assertion would have
+   caught.
+
+Nothing below depends on pixels. Contrast of the rank chip, real keyboard
+traversal, screen-reader output and the truncation of long strategy names are
+**unverified and must not be read as passing** (headless host, see Phase 1).
+
+## Phase routing (per the skill's decision tree)
+
+| Phase | Ran | Result |
+|---|---|---|
+| P1 E2E browser | **Not possible** | `echo $DISPLAY` → empty, and `bb browser instances --host host_biq5g27emb` → "No connected desktop windows". Confirmed by running both, not assumed |
+| P1′ rendered DOM (substitute) | **Yes — 2 probes, both deleted** | jsdom + `@testing-library/react` render of the real `TrackPanelDialogs → CreateTrackDialog → StrategyPicker` chain with the real catalog. Probe 1 re-proved the cap row; probe 2 swapped the host stub's draft to a non-empty string to test the enable path |
+| P2 UI quality audit | **Yes — static, 2 lenses** | requirement-coverage lens (the card's four asks + spec-tech ACs) and a11y/consistency lens against the repo's enforced card rules |
+| P3 Unit tests | **Yes — UI subsets re-run** | `track-create-catalog` + `strategy-picker-multi` 7/7; `card-design-tokens` + `card-surface-consistency` + `card-information-hierarchy` 27/27. Full suite already recorded green in `verification/tests.json`; not re-run here |
+| P4 Subagent review | **No** | not available in this worker; the two rendered probes served as the independent lens |
+| P5 Final checklist | **Yes** | below |
+
+## Evidence collected
+
+### Probe 1 — the cap row, rendered (F1 fix)
+
+Three picks, then read the fourth row:
+
+```
+PROBE fourth aria-label :: "Jobs to be done, cap reached — remove one to swap"
+PROBE fourth disabled   :: true
+PROBE fourth row text   :: "🎯Jobs to be doneJob map.cap reached — remove one to swap"
+PROBE plan line         :: "Plan 3 of 3"
+PROBE suggest disabled  :: true   title :: "Write what you want to research first"
+PROBE suggest class     :: … h-8 … min-h-11 gap-1.5 text-xs
+```
+
+The summary ("Job map.") survives, no blank rank, no hardcoded cap, the reason
+is in the accessible name, and the button resolves to 44px. F1/F4/F5 fixed.
+
+### Probe 2 — a supplied draft enables the suggestion (F3, wiring half)
+
+Host stub's `useComposerView()` replaced with
+`{ draft: { text: "which pricing tiers should we ship", isEmpty: false } }`:
+
+```
+PROBE enabled :: true
+PROBE note    :: "The suggestion failed — pick the strategies yourself."
+PROBE rpc-calls-seen :: 0
+```
+
+`draftReady` flows end to end: the button enables off a non-empty draft, the
+click reaches `suggest()`, and a bad RPC shape lands in a sentence, not an
+exception. (The stub's `useRpc()` returns `{}`, hence the failure note — the
+probe was measuring the enable path, not the server.) Stub restored
+byte-identically (`md5 c25f1257…`), both probe files deleted, `git status`
+back to the 54 entries the task started with.
+
+### Harness limits (why "unverified" is a real claim, not a hedge)
+
+`tests/helpers/plugin-sdk-app-stub.mjs` says it itself: *"outside the host there
+is no draft, which is exactly the disabled state a rendered test asserts."* The
+only in-tree assertion of the suggestion is the disabled state, so the suite
+cannot distinguish "correctly disabled" from "always disabled" — which is F3.
+
+### Gates re-run here
+
+| Command | Result |
+|---|---|
+| `strategy-picker-multi.test.mjs` + `track-create-catalog.test.mjs` (rendered) | ✅ 7 pass, 0 fail |
+| `card-design-tokens` + `card-surface-consistency` + `card-information-hierarchy` | ✅ 27 pass, 0 fail — the new `components/creation/*` files are inside those scans |
+| Full suite / typecheck / lint / shape | recorded green in `verification/tests.json` (1540 pass); not re-run here |
+
+### Not verifiable in this workspace
+
+`dist/` is empty in this checkout, so the "prove it reached the bundle" grep is
+owed at pack time. No desktop BB window exists here, so nothing pixel-level is
+claimed.
+
+## Requirements verdict — the card's four asks
+
+| # | Ask | Verdict |
+|---|---|---|
+| R1 | Select **more than one** strategy | **DELIVERED** |
+| R2 | An option that lets Stelow decide, via the configured decision API | **PARTIAL** — server half complete and honest; the client reads a composer that is probably not the dialog's (F3) |
+| R3 | Decision API for **sequence** / parallelisation / a generated bb workflow | **DECLINED, deliberately** — recorded with triggers, not a defect |
+| R4 | How a multi-strategy card's **output** looks | **DELIVERED in shape, PARTIAL in words** — rounds chain, append, synthesise; the card now says what remains, in ids instead of labels (F5′) |
+
+**R1 — DELIVERED.** Checkbox cards with a numbered rank chip; the cap enforced
+in the state hook (a fourth toggle is ignored, so the dimmed row is a courtesy,
+not the protection); the reason printed on every unpicked row at the cap and
+carried in its accessible name; the plan strip restating order, remaining slots
+and a per-entry remove control with `aria-label="Remove X from the plan"`;
+Explore keeping its radio group (asserted by the repo's own AC9 test). The rank
+reaches the accessible name (`"Pricing, 1 in the plan"`) — the right call.
+
+**R2 — PARTIAL.** `suggestResearchStrategies` is `api`-first with a
+deterministic keyword shortlist underneath, always names the path that answered
+(`Stelow picked 3 — edit any of them.` vs `Stelow used its built-in rules: …`),
+replaces rather than merges, truncates to the cap, and never submits on the
+person's behalf. `"Let Stelow choose"` is the short, intuitive English phrase
+the card asked for and it sits where the decision is made. The open question is
+still *which draft*. See F3.
+
+**R3 — DECLINED, defensibly.** Order is the pick order, no model call orders
+it; parallelism and a generated per-card bb workflow are deferred with written
+triggers (`plans/spec-product_2.md` §2, Direction B/C, `assumptions_resolved:
+sequencing`). The user phrased both as questions ("poderia ser utilizada…?"),
+and each rejected direction carries its cost (a second writer to
+`research-index.md`; readiness learning round states with no worker behind
+them). **A decision with a reason, not an unmet requirement.**
+
+**R4 — DELIVERED in shape.** Rounds run in picked order, one worker at a time,
+each appending a `###` section; the last planned round rewrites `## Summary`
+as the cross-strategy synthesis; `research_strategies` is seeded with the
+**primary only**, so the `A + B` pills never claim a round that has not run;
+"Explore another strategy" is refused during a plan with the remaining steps
+named. And now the always-visible half exists: `researchPlan` reaches the
+detail contract and one line renders beside the hero. What it says is ids,
+not labels (F5′).
+
+---
+
+## Findings
+
+### F3 — `major, risk — unverified at runtime` · `components/creation/use-track-picks.ts:39` — the suggestion reads an ambient composer, not the dialog's draft
+
+```ts
+const composerView = useComposerView();                       // :39
+const draftText = (composerView?.draft?.text ?? "").trim();   // :40
+```
+
+Four facts, each checked in this tree or the installed SDK (0.4.108):
+
+- `useComposerView()` is documented as an **older name**: *"Older names still
+  work at runtime but are absent from the published types: `useComposerView()`
+  (use `useComposer()`)"* (`bb-plugin-authoring/references/frontend-hooks-and-ui.md:140`).
+- Its contract is *"the composer a plugin surface is mounted in"*
+  (`bundled-types/bb-plugin-sdk-app.d.ts:2118`), and `useComposer()`'s ambient
+  fallback is *"elsewhere, the current route's draft"* (same reference, `:70`).
+  The dialog is mounted in a plugin **nav panel**, not a composer slot; its
+  draft lives in a child `NewThreadComposer` keyed `stelow-research-create`.
+- The documented tool for *"a panel or page that writes into a composer the
+  user picks"* is `useComposers()` matched by `scope`/`key` — but
+  `useComposers` is **not in the published types of 0.4.108**
+  (`grep useComposers bundled-types/*.d.ts` → none), so the documented fix
+  needs a different mechanism at this SDK version.
+- A typed one exists: `ComposerCustomization.onDraftChange?(draft, view)` —
+  *"debounced, read-only observation of the structured draft"*
+  (`bb-plugin-sdk-app.d.ts:2144`). That is the only typed way to observe a
+  *specific* composer's draft here.
+
+**Consequence, either way:** if the panel has no ambient composer the button is
+permanently disabled with "Write what you want to research first" no matter what
+the person types; if it resolves to the route's draft, the suggestion is
+computed from text the person did not write in this dialog. Probe 2 shows the
+downstream wiring is correct, so this is the *only* unknown left in R2 — and no
+test in the tree can see it.
+
+**Fix.** Read the dialog's own draft: register a composer customization for the
+dialog's composer and capture `draft.text` into dialog state via
+`onDraftChange`, or upgrade when `useComposers()` is typed and match the handle
+whose `key` is `stelow-research-create`. Then assert the **enabled** path with a
+non-empty draft and that the RPC receives exactly that text — the assertion
+that currently cannot exist.
+
+### F5′ — `major` · `components/detail/research-detail-content.tsx:66-72` — the card's plan line prints strategy ids, not labels
+
+```tsx
+function ResearchPlanLine({ plan }: { plan: string | null }) {
+  if (!planPending(plan)) return null;
+  return <p …>Next: {planLine(plan)}. The card starts the next round itself.</p>;
+}
+```
+
+`planLine` joins the plan's raw step ids (`lib/research-plan.mjs:93-99`), and
+the catalog ids are slugs (`job-to-be-done`, `market-analysis`, …) — so a
+three-pick card renders:
+
+```
+Next: 2 planned rounds left: job-to-be-done, market-analysis. The card starts the next round itself.
+```
+
+The spec's own AC says "renders `Round 2 of 3` **and the remaining strategy
+labels**", and the same component already holds the label map it needs
+(`labels`, from `strategies`, used for the `A + B` pills via
+`joinStrategyLabels`). A code identifier in the hero of the primary detail
+surface is the smallest possible version of "the interface leaks its data
+model".
+
+**Fix (one line).** Keep `planLine` id-based for the CLI and the refusal copy,
+and either give it an optional id→label resolver or render the sentence in the
+component from the plan's steps mapped through `labels` (the map already built
+two lines above). Plus the missing rendered assertion: a fixture card with a
+plan shows `Jobs to be done`, never `job-to-be-done`.
+
+### F6 — `minor` · `use-track-picks.ts:52-54` — a suggestion in flight silently discards a pick made meanwhile
+
+`suggest()` snapshots nothing and the picker stays editable while the call is
+out (the busy flag disables only the button). A person who toggles a strategy
+during the call has it replaced when `onPicks(ids)` lands, and the note still
+reads "edit any of them". Cheap fix: capture the picks at request time and only
+replace when they are unchanged; otherwise say "replaced your selection".
+
+### F9 — `nit` · `plan-strip.tsx:96` — the plan count is not announced
+
+`Plan {picks.length} of {cap}` is plain text. Picking a strategy changes the
+checkbox's rank and the count, but the count change is silent to a screen
+reader, while the picker's own count line next to it is `aria-live="polite"`.
+One attribute, matching the sibling.
+
+### F10 — `nit` · `use-track-picks.ts:56-60` — the suggestion note outlives the picks it describes
+
+`Stelow picked 3 — edit any of them.` stays on screen after the person removes
+one of them and adds another. It is a receipt, not a state; clear it in
+`toggle`/`replace` or reword it as past tense.
+
+### N1 — `nit` · `strategy-picker.tsx:204` — `legend?: string;};` on one line
+
+Still there after the prop-type extraction. Not a rule violation (the shape
+gate passes); it reads as a typo to the next editor.
+
+---
+
+## What is genuinely good here (so the next pass does not "fix" it)
+
+- **Explore stayed single.** Multi is a prop, not a rewrite, and the AC9 test
+  is what proves it (radio vs checkbox per track).
+- **The strip is a rendering, not a second store.** One ordered array in
+  `useOrderedPicks`; the list, the numerals and the suggestion all write to it,
+  so they cannot disagree — and the cap lives in the state hook, not in the
+  click handler, so a disabled row is a courtesy rather than the protection.
+- **The cap reason is in the accessible name, not only in the paint.** A
+  sighted reader gets the dim row, a screen-reader user gets "Jobs to be done,
+  cap reached — remove one to swap" from the control itself.
+- **History honesty.** `research_strategies` is seeded with the primary only, so
+  the pills record rounds that ran, not rounds that were asked for.
+- **The suggestion never acts alone.** Replace-not-merge, truncated to the cap,
+  always stating which path answered, never submitting, every failure a
+  sentence.
+
+## Final checklist
+
+- [ ] E2E/browser — **not possible** (headless, `DISPLAY` empty); two rendered-DOM probes substituted
+- [x] UI audited — requirement lens + a11y/consistency lens; the three card-rule suites re-run green
+- [x] Unit tests pass — the UI subsets, here; full suite green in `verification/tests.json`
+- [~] New tests red-proofed — **not by this pass**: I mutated nothing, so the three picker assertions are trusted on their shape (each names a behavior, not a string's presence) and on the previous pass's rendered probe, which is what they now guard. The plan line and the enable path have no test to red-proof at all
+- [x] Tests co-located — no production code in test files; the probes were deleted, `git status` restored
+- [x] No regressions — F1's rendered defect is gone; single-strategy cards render no plan line at all (`planPending` gates it), so the old path is untouched
+- [~] Documentation updated — `FEATURES.md` and `docs/decision-routing.md` cover the dialog, the strip and the suggestion; the **card's plan line** (new user-facing surface) is not documented, and FEATURES' claim that the button enables "until the draft has text" is true only once F3 is settled
+- [x] AGENTS.md — unchanged; no architecture rule added
+- [~] User's asks met — R1 ✅ R2 ◐ R3 ⏸ (declined, documented) R4 ◐
+
+## Recommended disposition
+
+**`partial`, with one decision and two one-liners.** Fix in this order:
+
+1. **F3 first — settle it or say no.** Open a desktop BB window, type into the
+   dialog, and look at the button. One observation decides whether this is a
+   dead affordance or a working one; if it cannot be observed in this
+   environment, wire the draft through `onDraftChange` and make the test the
+   proof. Nothing else in R2 matters until the button can enable.
+2. **F5′ — map ids to labels in the plan line.** One call to a helper already
+   in the file, plus the missing rendered assertion.
+3. **The two absent SCOPE-5 assertions** (enable path with a real draft,
+   replace-not-merge / `Reading your request…`) — they are the guard for 1.
+4. **F6/F9/F10/N1** — one guard clause, one attribute, one reset, one line
+   break.
+
+Then the only open item is pixel-level, which needs a window this host does not
+have and on which none of these findings depend.
+
+### Hand-off (workflow mode)
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : partial
+artifacts      : runs/exec_ykzogh7q/verification/ui-review.md
+next-candidate : diff-gate
+gate           : none
+rework-on      : execution
+```
+
+`next-candidate` is the stage order (`scripts/stelow next` cannot run in this
+checkout — no `scripts/stelow`, and the vendored `data/stelow` needs a runtime
+this host lacks); whoever advances should confirm it.

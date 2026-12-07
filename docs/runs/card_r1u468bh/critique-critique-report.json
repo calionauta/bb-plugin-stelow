@@ -1,0 +1,76 @@
+{
+  "findings": [
+    {
+      "id": "synthesis-round-contract",
+      "severity": "critical",
+      "evidence": "Plan §3.4/§3.3 make the last planned step a 'synthesis pass' started 'via the existing append respawn'. That handler (server/runtime/research-strategy-rounds.ts:33-56) always reserves a round file and always writes a history row; findInvalidRounds (lib/research-artifacts.mjs:84-103) marks every history entry whose round file is absent/thin invalid, so readiness can never be true again and the card parks forever. Skipping the row hits the other wall: worker-respawn-preparation.ts:87-89 refuses any research round whose id is absent from RESEARCH_STRATEGIES ('This research has no known strategy'), and the shared cacheable clause track-prompts.ts:157-172 orders the worker to write the playbook output VERBATIM next to the index and never end a turn on a verify FAIL - a Summary-only rewrite round violates both. normalizeHistory (lib/research-rounds.mjs:128-149) drops every field beyond id/at/file, so a 'kind: synthesis' marker has nowhere to live. The plan names none of this: no synthesis id/flavor, no row representation, no skip rules for round integrity, round numbering (strategyList().length+1 at research-strategy-rounds.ts:71), history pills, or cli-review-subject.ts:185 label."
+    },
+    {
+      "id": "synthesis-diff-unbuildable",
+      "severity": "critical",
+      "evidence": "The risk table and AC4 promise that 'verify compares section heads before/after and fails on any other change' and that 'every other section is byte-identical'. verifyResearch (server/runtime/cli/cli-verify.ts:353-372) reads only current readiness, and researchVerifyReport (lib/research-artifacts.mjs:167-171) computes pass = indexReviewable && no invalid rounds. Nothing persists the pre-synthesis index and the plan names no snapshot artifact (state dir, rounds/, or a card column), so the third-highest named risk has a mitigation that cannot be built as written. AC4 also contradicts itself: 'section heads before/after' permits in-section edits, 'byte-identical' forbids them."
+    },
+    {
+      "id": "plan-guard-seam",
+      "severity": "high",
+      "evidence": "The plan states 'plan-aware readiness', but readiness is not only the completion input: cli-done.ts:97-116 and cli-verify.ts:361 read the same predicate to decide whether a round's own work passes. If isResearchReadyForReview (lib/research-ready.mjs:19-23) returns false while a plan is pending, round 1's 'bb stelow verify' prints FAIL and 'bb stelow done' refuses with 'index not reviewable' even though the index is reviewable - while track-prompts.ts:171-172 forbids the worker from ending a turn on a verify FAIL. The plan never says where the guard lives (researchSettled in research-track-sync.ts:236-252 vs the lib predicate vs completeCard) nor how a plan-pending refusal is worded so it does not claim the index is unreadable."
+    },
+    {
+      "id": "picker-input-source",
+      "severity": "high",
+      "evidence": "'Let Stelow choose' is defined to decide from 'what the user wrote', but the dialog holds no live copy of that text: useCreateTrackSubmit keeps `prompt` only to reset it (create-track-dialog.tsx:118,133-136) and passes it to CreateCardComposer as `initialPrompt` (create-card-shared.tsx:45-66) with no change callback, so the text exists only inside NewThreadComposer until submit (submissionOf(request) at create-track-dialog.tsx:126). The button therefore needs a seam the plan does not name (lift the composer value, subscribe to the draft under draftKey 'stelow-research-create', or move the affordance), plus a defined disabled state when the field is empty. AC5/AC6 assume the text is already in hand."
+    },
+    {
+      "id": "suggestion-semantics",
+      "severity": "high",
+      "evidence": "Only the success path and 'falls back' are defined. Undefined states that all occur: (a) the user already picked two strategies manually - does the suggestion replace, merge, or refuse? silent replacement discards a human choice; (b) the API ranks 4+ shortlist candidates while the cap is 3 - truncate by rank or refuse?; (c) zero candidates above threshold - empty selection with a message, or shortlist fallback?; (d) one candidate above, one below - per-candidate threshold or whole-call fallback? meetsDecisionThreshold (lib/decision-api.mjs) gates per call, so 'low confidence -> fallback' silently discards a partial answer."
+    },
+    {
+      "id": "competing-writers",
+      "severity": "high",
+      "evidence": "The plan claims the plan column is 'the single source of truth for what still has to run', but two existing actions write rounds outside it and neither appears in IN or OUT. research-strategy-rounds.ts:33-56 ('Explore another strategy' RPC, wired from research-detail-content.tsx:196) starts any strategy immediately and numbers it strategyList(card).length+1, jumping the plan order; card-reseed.ts restarts the original strategy ('reseed restarts the original strategy clean', FEATURES.md:3077). With a plan pending, a manual round can run a strategy the plan will run again, or reorder the chain, and the plan is never reconciled."
+    },
+    {
+      "id": "decision-point-default-mode",
+      "severity": "high",
+      "evidence": "The headline is 'the configured Decision API decides', but every registered point defaults to rules mode (lib/decision-points.mjs:96-160, each with defaultMode: 'rules' and the header rule 'No point ships executing until its judgments are calibrated on real traffic'), and rules mode is today's deterministic prefilter. A new point added without stating defaultMode: 'api' means an existing install clicking the button gets keyword matches, not the API. The plan never names the shipped default mode, nor how the result line distinguishes 'API picked' from 'fallback picked' beyond 'says so'. AC5 is written as if api were the default."
+    },
+    {
+      "id": "chain-phantom-wait",
+      "severity": "medium",
+      "evidence": "Chaining refusals are 'retried on the next sweep' (reconciler ticks every 45 s, server/runtime/reconciler.ts:14) with no bound and no inbox row: researchSettled (research-track-sync.ts:236-252) parks a not-ready card as idle and noteIdlePaused only speaks after idleAttentionMs. A card with two planned steps and a refusing respawn renders as idle with nothing answerable - the phantom wait that FEATURES.md's state-honesty rule bans. Needs a retry cap, an inbox error naming the blocked step, or a plan-pending card state with a Resume action."
+    },
+    {
+      "id": "question-shape-vs-providers",
+      "severity": "medium",
+      "evidence": "'One binary question per candidate' is a noul kind: needsSchemaForPoint returns 'jev' for noul (lib/decision-points.mjs:56-60) and every noul point's `requires` says labels providers keep the heuristic standing. The default provider simplejev is jev-schema so it can answer, but the call shape is unspecified: evaluateDecisionCall takes a questions map (lib/decision-api.mjs:304), so 3-6 candidates are one call or 3-6 calls at DECISION_API_TIMEOUT_MS = 8000 each (48 s serialized). A single Choice question over the shortlist would also serve labels providers and is never weighed against N noul questions; simplejev's measured bias (a generic hint scored 'especifica' at 0.41, lib/decision-api.mjs:28-38) applies to this point too."
+    },
+    {
+      "id": "fanout-provenance",
+      "severity": "medium",
+      "evidence": "Fanned-out build cards take their research provenance from the primary strategy only: research-fanout.ts:94 resolves researchStrategyById(card.research_strategy)?.label. A 3-strategy index producing a dozen opportunities yields build cards all attributed to strategy 1, and fan-out appears in neither the IN nor the OUT column of the scope table."
+    },
+    {
+      "id": "rpc-strict-change",
+      "severity": "medium",
+      "evidence": "createResearchCard input is a .strict() zod object with strategy: z.string() (server/lifecycle-rpc-contract.ts:142-160). Replacing it with strategies: string[] breaks the dialog call site (create-track-dialog.tsx:93), the pinned tests (tests/runtime-research-index.test.mjs:146-196, tests/card-creator-environment-optional.test.mjs:30) and any CLI or automation caller, and .strict() turns the old field into a validation error rather than a deprecation. The plan says 'creation accepts strategies: string[]' with no dual-accept window, no refusal shape, and no statement of what the card's primary research_strategy holds afterwards."
+    },
+    {
+      "id": "cap-evidence",
+      "severity": "low",
+      "evidence": "The cap justification reads 'three composite strategies (JTBD alone is 10 substeps) = ~30 substep files', but only one of the 14 entries is composite: lib/research-strategies.mjs lists job-to-be-done as contract 'composite' with 10 substeps, market-analysis as 'variant', the other twelve 'single'. Worst case at the cap is roughly 12 files, not 30. The cap of 3 may still be right; the stated reason overstates the cost by about 2.5x."
+    },
+    {
+      "id": "multiselect-states",
+      "severity": "low",
+      "evidence": "The picker design names 'checkbox cards, numbered selection chips, cap 3' but not the state set the checklist requires: hover/focus/disabled-when-capped (is the 4th disabled with a named reason, or click-refused with a toast? AC1 says 'refused with the cap named'), the selection order announced to assistive tech (a number chip is decorative unless labelled), and the group's ARIA semantics when the same component serves radio-only Explore - strategy-picker.tsx:75-95 hardcodes type=\"radio\" with a shared groupName."
+    },
+    {
+      "id": "extra-worker-vs-last-round",
+      "severity": "low",
+      "evidence": "§2 argues direction A against B and C but never against A without the extra worker: the last strategy round already owns the index for its turn and could append its ### section and rewrite ## Summary in the same pass. That variant removes a worker turn, a new prompt flavor, the round-file validity problem (finding synthesis-round-contract) and the diff-check machinery (finding synthesis-diff-unbuildable). The plan asserts 'one writer, one worker, one index' as A's advantage while adding a worker whose only job is one rewrite."
+    }
+  ],
+  "questions": [],
+  "verdict": "needs-revision"
+}

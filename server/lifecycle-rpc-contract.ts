@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NO_INPUT } from "./rpc-input.js";
 import { cardlessWorkflowRpcContract } from "./cardless-workflow-rpc-contract.js";
+import { researchCreateRpcContract } from "./cards-create-rpc-contract.js";
 import { BOARD_MOVE_COLUMNS } from "../lib/tracks.mjs";
 import { answerResultSchema, attachmentSchema, composerExecutionSchema } from "./contracts.js";
 
@@ -149,30 +150,7 @@ export const lifecycleRpcContract = {
       ),
     }),
   },
-  createResearchCard: {
-    experimental_description: "Create a research card and optionally start its worker",
-    input: z
-      .object({
-        projectId: z.string(),
-        // Optional, not merely unconstrained. `selectCardEnvironment` returns
-        // the workspace's own environment whenever the request is absent or
-        // unrecognised, so every creator genuinely answers "the project
-        // default" — but a non-optional property is what the host's schema
-        // derivation reports as REQUIRED. The host's plugin probe omits it and
-        // was refused at validation for a call the handler supports, which
-        // surfaced as "rpc createCard failed" on the plugin's own status line:
-        // the one place a person looks to see whether a plugin is healthy.
-        environment: z.unknown().optional(),
-        prompt: z.string().min(1).max(20_000),
-        attachments: z.array(attachmentSchema).max(20).default([]),
-        strategy: z.string().min(1).max(60),
-        presetId: z.string().nullable().optional(),
-        start: z.boolean().default(true),
-        execution: composerExecutionSchema.optional(),
-      })
-      .strict(),
-    output: z.object({ cardId: z.string(), threadId: z.string().nullable() }),
-  },
+  ...researchCreateRpcContract,
   createExploreCard: {
     experimental_description: "Create an explore card for one technique and optionally start it",
     input: z
@@ -339,6 +317,15 @@ export const lifecycleRpcContract = {
       path: z.string().nullable(),
       contract: z.string().nullable(),
       recon: z.object({ state: z.enum(["recorded", "missing", "invalid"]), detail: z.string() }).nullable(),
+    }),
+  },
+  suggestResearchStrategies: {
+    experimental_description: "Suggest research strategies for a request via the configured decision route",
+    input: z.object({ prompt: z.string().min(1).max(20_000) }).strict(),
+    output: z.object({
+      picks: z.array(z.object({ id: z.string(), label: z.string(), emoji: z.string() })),
+      source: z.enum(["api", "rules"]),
+      reason: z.string(),
     }),
   },
   runResearchStrategy: {

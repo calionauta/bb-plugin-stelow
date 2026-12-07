@@ -1,0 +1,143 @@
+{
+  "checks": [
+    {
+      "id": "gate-typecheck",
+      "status": "passed",
+      "evidence": "npx tsc --noEmit -> exit 0, no output (re-run on this tree, /tmp/v2-tsc.log)"
+    },
+    {
+      "id": "gate-lint",
+      "status": "passed",
+      "evidence": "npm run lint -> exit 0, 'lint ok: 39 finding(s), all inherited — 39 recorded in scripts/lint-baseline.json' (/tmp/v2-lint.log)"
+    },
+    {
+      "id": "gate-source-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape -> exit 0: '48 source file(s) from c8f23922, no changed line over 160 characters'; budgets ok; test boot cost 96.6% under the 99.8% ceiling (/tmp/v2-shape.log)"
+    },
+    {
+      "id": "gate-declaration-surface",
+      "status": "passed",
+      "evidence": "npm run test:declaration-surface -> exit 0, '323 files, no orphan declaration'; drift '323 pairs, 0 invisible exports, 0 modules with no declaration'; lib/research-plan.d.mts and lib/research-suggest.d.mts ship with their .mjs"
+    },
+    {
+      "id": "gates-full-suite",
+      "status": "passed",
+      "evidence": "npm test -> exit 0 on the unmutated tree; TAP totals '# tests 1543 / # pass 1543 / # fail 0' (/tmp/v2-full.log). Was 1520 before this diff: the 23 new assertions are the delta."
+    },
+    {
+      "id": "subset-research",
+      "status": "passed",
+      "evidence": "npm run test:research -> exit 0; the chain now runs tests/research-plan.test.mjs (9 cases), tests/research-suggest.test.mjs (9), tests/research-create-multi.test.mjs + tests/research-round-refusal.test.mjs (9), the extended tests/runtime-research-track-sync.test.mjs (27) and tests/runtime-track-prompts.test.mjs (2 new cases at 11 and 13)"
+    },
+    {
+      "id": "subset-kanban-layout",
+      "status": "passed",
+      "evidence": "npm run test:kanban-layout -> exit 0; the jsdom tail runs tests/track-create-catalog.test.mjs + tests/strategy-picker-multi.test.mjs (5 cases, all ok)"
+    },
+    {
+      "id": "subset-decision",
+      "status": "passed",
+      "evidence": "npm run test:decision -> exit 0, 5 test blocks in the chain each '# fail 0' (/tmp/v2-decision.log)"
+    },
+    {
+      "id": "subset-last-project",
+      "status": "passed",
+      "evidence": "npm run test:last-project -> exit 0 (the dialog's composer wiring the suggestion reads)"
+    },
+    {
+      "id": "redproof-ac1-picker-cap",
+      "status": "passed",
+      "evidence": "Mutation cappedAll={multiple && values.length >= cap} -> cappedAll={false} in components/creation/strategy-picker.tsx: 'not ok 1 - research creation offers ordered checkboxes, and the cap disables the rest with its reason'. File restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac1-create-contract",
+      "status": "passed",
+      "evidence": "Mutation 'if (multi > 0 && single > 0)' -> 'if (false)' in server/lifecycle-rpc-contract.ts: 'not ok 3 - sending both fields is refused, never silently resolved'. Restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac2-chaining",
+      "status": "passed",
+      "evidence": "Two mutations of server/runtime/research-track-sync.ts chainPlannedRound: forcing 'return false' turned 4 cases red (23 chaining, 24 final-round flag, 26 bounded retry/inbox, 27 plan-pending never completes); seeding the queue with writePlan([], 0) turned 'not ok 23 - a ready round with a plan chains the next step instead of completing' red. Both restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac3-sweep-guard",
+      "status": "passed",
+      "evidence": "'not ok 27 - a plan-pending card never reports completion even when its index is ready' is part of the 4 red cases above: the sweep's completion refusal is observed failing. The verb table itself is pinned by three mutations of lib/research-plan.mjs nextPlanStep (step->complete, attempts gate removed, workerLive gate removed), each producing 'not ok 4 - nextPlanStep returns exactly one verb per branch'."
+    },
+    {
+      "id": "redproof-ac4-prompt-clause",
+      "status": "passed",
+      "evidence": "Mutation '${input.finalRound ? finalRoundSummaryLine : \"\"}' -> '${\"\"}' in server/runtime/track-prompts.ts: 'not ok 11 - the last planned round is told to rewrite the cross-strategy Summary' and 'not ok 13 - the final-round clause sits after the shared, cacheable prefix'. Restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac5-ui-rank-order",
+      "status": "passed",
+      "evidence": "Mutation reversing result.picks in components/creation/use-track-picks.ts: 'not ok 5 - a suggestion replaces the picks in rank order and names the path that answered'; replacing the result copy with 'Stelow picked N.' also turns case 5 red, so the line is pinned, not decorative. Restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac6-fallbacks",
+      "status": "passed",
+      "evidence": "Mutation 'const fallback = candidates.slice(0, cap)' -> 'const fallback = []' in lib/research-suggest.mjs: 'not ok 7 - no confident candidate falls back to the shortlist and says why' and 'not ok 8 - an unavailable route falls back with a reason that names the route'. Restored, md5 verified."
+    },
+    {
+      "id": "redproof-ac8-manual-round-refusal",
+      "status": "passed",
+      "evidence": "Mutation 'if (!viaPlan && planPending(card.research_plan))' -> 'if (false && ...)' in server/runtime/research-strategy-rounds.ts: 'not ok 1 - a manual round is refused while the plan owes steps, and names them'. Restored, md5 verified."
+    },
+    {
+      "id": "ac9-explore-stays-single-select",
+      "status": "passed",
+      "evidence": "tests/track-create-catalog.test.mjs pins Explore to the 'radio' role and the 'Technique' legend on a table both dialogs read; the Explore config is untouched by the diff and test:kanban-layout is green."
+    },
+    {
+      "id": "ac5-shortlist-rank-order",
+      "status": "failed",
+      "evidence": "Inverting the score sort in lib/research-suggest.mjs shortlistStrategies (.sort((a,b)=> a.score - b.score ...)) leaves all 9 cases of tests/research-suggest.test.mjs green. Cause: the two ordering prompts ('...price subscription tiers...', '...jobs-to-be-done...') yield exactly ONE scored entry, and SUGGEST_MIN_SHORTLIST then appends catalog-head filler, so the list is sort-invariant. No test has two candidates with different scores, so AC5's 'replace the selection in rank order' is unproven at the resolver."
+    },
+    {
+      "id": "ac5-resolver-reads-shortlist-order",
+      "status": "failed",
+      "evidence": "Replacing 'candidates.filter(...)' with 'Object.keys(table).filter(...)' in resolveSuggestion — exactly the behaviour its own docstring forbids ('Order follows the shortlist rank, never the answer map's key order') — leaves 9/9 green: both answer maps in the test are keyed in the same order as their shortlist, so the assertion cannot distinguish them."
+    },
+    {
+      "id": "ac1-create-seam-derivation",
+      "status": "failed",
+      "evidence": "The persist seam server/cards-create.ts:134-135 (research_strategy = orderedStrategies[0], research_plan = planFromOrder(orderedStrategies)) has no test. Mutation to the LAST pick survived tests/server-cards + tests/card-insert-contract + tests/card-naming-start (exit 0); mutating research_plan to be seeded EMPTY survived the entire npm test chain (1543 pass, /tmp/v2-full-mut.log). card-insert-contract only pins the column count (26) and the value handed to the insert, never the derivation; planFromOrder is unit-tested but nothing proves it is called with the picks."
+    },
+    {
+      "id": "ac3-cli-done-plan-guard",
+      "status": "failed",
+      "evidence": "server/runtime/cli/cli-done.ts:90-97 researchPlanRefusal (wired at line 111) returns 'This card still owes research rounds — ...'. 'grep -rn \"still owes research rounds\" tests/' returns no test, and tests/runtime-cli-done-gates.test.mjs contains no research/plan case. Scope-3's claimed refusal on 'bb stelow done' is asserted nowhere; only the sweep door is proven."
+    },
+    {
+      "id": "ac7-disabled-reason-single-home",
+      "status": "failed",
+      "evidence": "components/creation/use-track-picks.ts:107 returns disabledReason, and nothing consumes it (create-track-dialog.tsx:207 forwards suggestDraftReady; strategies-section.tsx:45 re-spells the same literal). Mutation to 'disabledReason: null' leaves tests/strategy-picker-multi.test.mjs green, so the field is dead code and the reason has two homes — the jsdom case 3 pins the rendered copy, not this one."
+    },
+    {
+      "id": "e2e-browser-pass",
+      "status": "skipped",
+      "skipReason": "This checkout wires no browser harness for the plugin UI (no Playwright/dogfood script in package.json), so the picker, plan strip and suggestion button are exercised only through jsdom rendered tests.",
+      "evidence": "Phase 1 runs on rendered jsdom assertions instead: tests/strategy-picker-multi.test.mjs drives the real TrackPanelDialogs -> CreateTrackDialog -> StrategyPicker chain, 5 cases covering the cap, the disabled reason, draft enabling, and replacement in rank order. Loading states beyond the busy label and real-browser keyboard order remain unobserved."
+    },
+    {
+      "id": "live-decision-api-call",
+      "status": "skipped",
+      "skipReason": "No Decision provider is reachable from this run and the suite forbids live provider calls; the seam is exercised through stubs and the rules fallback only.",
+      "evidence": "tests/research-suggest.test.mjs covers the pure resolver; tests/strategy-picker-multi.test.mjs stubs suggestResearchStrategies. Real provider latency against the 8s budget and real candidate labels remain unmeasured."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Gates on this tree: npx tsc --noEmit exit 0; npm run lint exit 0 (39 inherited findings); npm run quality:shape exit 0; npm run test:declaration-surface exit 0.",
+    "Full suite: npm test exit 0 — 1543 tests, 1543 pass, 0 fail (was 1520 before the diff).",
+    "Impact subsets green: test:research, test:kanban-layout, test:decision, test:last-project.",
+    "Every AC now has a test home (the prior verification run found 6 of 9 with none); tests/strategy-picker-multi.test.mjs, tests/research-plan.test.mjs, tests/research-create-multi.test.mjs, tests/research-round-refusal.test.mjs, tests/research-suggest.test.mjs exist and are wired into the subsets.",
+    "Red-proof: 8 mutations of the feature's own code turned the named case red — picker cap, RPC both-fields refusal, sweep chaining (2 mutations), plan verb table (3 mutations), final-round prompt clause, suggestion order in the picker, rules fallback, manual-round refusal. Every file was restored and its md5 re-checked.",
+    "Surviving mutations (real gaps): inverted score sort and answer-map-key iteration in lib/research-suggest.mjs leave 9/9 green (AC5 rank order unproven at the resolver); research_strategy=last-pick and research_plan seeded empty in server/cards-create.ts survive the whole suite (the plan seed that starts round 2 is unproven); researchPlanRefusal in cli-done.ts has no test at all.",
+    "Dead code found by mutation, not by the linter: use-track-picks.ts:107 disabledReason is never consumed, while strategies-section.tsx:45 re-spells the same sentence — one fact with two homes.",
+    "Docs in the same change: FEATURES.md and docs/decision-routing.md are modified in this diff (decision-routing now lists seven points); no stale 'one strategy per round' string was found in the changed files.",
+    "Verdict: the suite is green and the honesty-critical guards (early Done, chaining, refusals, prompt clause) are genuinely proven, but four proofs are vacuous or missing, so this stage is not yet 'tests stand behind every AC'."
+  ]
+}

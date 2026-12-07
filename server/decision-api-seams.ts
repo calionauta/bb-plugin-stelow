@@ -15,6 +15,7 @@ import { createAutoContinueVeto } from "./decision-auto-continue.js";
 import { createDecisionRoute } from "./decision-route.js";
 import { createDecisionSeed } from "./decision-seed.js";
 import { createSeverityBump } from "./decision-severity.js";
+import { createStrategySuggestion } from "./decision-strategy-suggestion.js";
 import { createTierShadow } from "./decision-tier.js";
 import type { ConfigRow, PointRow } from "./decision-store.js";
 
@@ -55,5 +56,6 @@ export function createDecisionApiSeams(ctx: DecisionSeamDeps) {
     ...createAutoContinueVeto(shared),
     ...createSeverityBump({ ...shared, db: ctx.db, now: ctx.now }),
     ...createTierShadow(shared),
+    ...createStrategySuggestion(shared),
   };
 }

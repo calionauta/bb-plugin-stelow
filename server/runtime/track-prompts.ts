@@ -49,6 +49,8 @@ export type ResearchWorkerPromptInput = {
   workspaceRoot: string;
   instructions: string;
   flavor: "initial" | "restart" | "reseed" | "append";
+  /** The last planned strategy round also owns the cross-strategy Summary. */
+  finalRound?: boolean;
   previousThreadId: string | null;
   roundNo: number;
   roundStamp: string;
@@ -199,6 +201,13 @@ instead confirms specific opportunities in-thread, fan them out yourself ONLY af
 [--opportunity ...]\` (ids from the index, never prose — the command refuses unknown ids). Stop early when the user archives the card.`;
 }
 
+const finalRoundSummaryLine = `
+
+- final round: this is the LAST planned strategy round on this card. After APPENDING your own ### section, REWRITE ## Summary as the
+  cross-strategy synthesis over EVERY ### section under ## Opportunities (name the strategies, the evidence limits, and the decisions a
+  reader can act on). Touch NO other section — ## Outputs and ## Opportunities stay append-only. A card whose Summary still describes only
+  the first strategy is an unfinished multi-strategy card.`;
+
 function researchCardValues(input: ResearchWorkerPromptInput): string {
   return `${CARD_VALUES_HEADING}
 - <state-dir>: ${input.stateDirText} — the state dir your work owns
@@ -206,7 +215,8 @@ function researchCardValues(input: ResearchWorkerPromptInput): string {
 - <card>: ${input.displayName}
 - <strategy> / <strategy-skill> / <strategy-id>: ${input.strategyLabel} / ${input.strategySkill} / ${input.strategyId}
 - <round-no> / <round-stamp> / <round-file>: ${input.roundNo} / ${input.roundStamp} / ${input.roundFile}
-- this run: ${researchFlavorLine(input.flavor)}${previousWorkerContext(input.previousThreadId, "research-index.md")}`;
+- this run: ${researchFlavorLine(input.flavor)}${input.finalRound ? finalRoundSummaryLine : ""}${
+    previousWorkerContext(input.previousThreadId, "research-index.md")}`;
 }
 
 function researchWorkerPrompt(

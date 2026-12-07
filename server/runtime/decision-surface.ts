@@ -26,6 +26,8 @@ export function createDecisionSurface(deps: DecisionSurfaceDeps) {
       card: { kind?: unknown; intent?: unknown },
       stage: string,
     ) => api.suggestTierShadow(card, stage),
+    /** Which research playbooks fit a request — one call, rules fallback. */
+    suggestStrategies: (promptText: string) => api.suggestStrategies(promptText),
     maybeBumpSeverity: () => api.maybeBumpSeverity(),
     reviewPolicy: () => api.reviewPolicy(),
     routeConfig: (

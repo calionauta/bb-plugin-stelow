@@ -21,6 +21,7 @@ export function card(overrides = {}) {
     status: "in-progress",
     activity: "running",
     kind: "research",
+    research_plan: null,
     explore_stage: null,
     worker_thread_id: "thread-1",
     preset_restart_pending: 0,
@@ -42,6 +43,7 @@ function createCalls() {
     escalated: [],
     researchReadiness: 0,
     exploreArtifact: 0,
+    rounds: [],
   };
 }
 
@@ -66,6 +68,35 @@ function createThreadApi(calls, options) {
   };
 }
 
+/**
+ * The three inbox writers, extracted so `createDeps` stays readable. The paused
+ * path no longer records per idle period: it refreshes the card's one open row,
+ * so the fake mirrors the real one-row-per-card contract.
+ */
+function inboxWriters(calls) {
+  return {
+    recordInboxEvent: (row, kind, message, key, at) =>
+      calls.inbox.push({ kind, message, key, at, status: row.status }),
+    upsertPausedEvent: (cardId, message, idleAt) => {
+      const already = calls.inbox.find((entry) => entry.kind === "paused" && entry.open);
+      if (already) {
+        already.at = idleAt;
+        return;
+      }
+      calls.inbox.push({ kind: "paused", message, key: `paused:${cardId}:${idleAt}`, at: idleAt, open: true });
+    },
+    resolvePausedEvents: (cardId, at) => calls.resolved.push([cardId, at]),
+  };
+}
+
+/** The plan chain's round starter, observable through `calls.rounds`. */
+function roundRunner(calls, options) {
+  return async (input) => {
+    calls.rounds.push(input);
+    return options.roundResult ?? { ok: true };
+  };
+}
+
 function createDeps(options, state, calls) {
   return {
     bb: createThreadApi(calls, options),
@@ -82,20 +113,7 @@ function createDeps(options, state, calls) {
       state.card = { ...state.card, ...fields };
       calls.updates.push([cardId, fields]);
     },
-    recordInboxEvent: (row, kind, message, key, at) =>
-      calls.inbox.push({ kind, message, key, at, status: row.status }),
-    // The paused path no longer records per idle period: it refreshes the
-    // card's one open row, so the fake mirrors the real one-row-per-card
-    // contract rather than appending a row per call.
-    upsertPausedEvent: (cardId, message, idleAt) => {
-      const already = calls.inbox.find((entry) => entry.kind === "paused" && entry.open);
-      if (already) {
-        already.at = idleAt;
-        return;
-      }
-      calls.inbox.push({ kind: "paused", message, key: `paused:${cardId}:${idleAt}`, at: idleAt, open: true });
-    },
-    resolvePausedEvents: (cardId, at) => calls.resolved.push([cardId, at]),
+    ...inboxWriters(calls),
     recordStageEvent: (cardId, stage) => calls.stages.push([cardId, stage]),
     markThreadRunning: async (row, lastOutput) =>
       calls.notes.push(["running", row.id, lastOutput]),
@@ -112,6 +130,9 @@ function createDeps(options, state, calls) {
       calls.exploreArtifact += 1;
       return options.artifact ?? { ready: true, fingerprint: "fp-explore", failures: [] };
     },
+    // The plan chain starts rounds through this dep: the same handler the
+    // manual action calls, supplied by the composition root.
+    runStrategyRound: roundRunner(calls, options),
     idleAttentionMs: IDLE_ATTENTION_MS,
   };
 }

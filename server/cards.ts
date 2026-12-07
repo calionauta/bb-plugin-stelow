@@ -34,6 +34,15 @@ type ScopeSummary = {
 };
 type Preset = { name: string; provider_id: string; model_id: string };
 
+/** The research columns every card view exposes: the primary, the list, the plan. */
+function researchFields(deps: CardsDeps, row: WorkerCard) {
+  return {
+    researchStrategy: row.research_strategy,
+    researchStrategies: deps.strategyList(row),
+    researchPlan: row.research_plan,
+  };
+}
+
 export function createCardStore(bb: BbPluginApi, db: Db) {
   const getCard = (cardId: string): WorkerCard | undefined =>
     db.prepare("SELECT * FROM cards WHERE id = ?").get(cardId) as WorkerCard | undefined;
@@ -218,8 +227,7 @@ async function enrichCard(
     workspacePath: row.workspace_path,
     environmentLabel: row.environment_label ?? null,
     kind: normalizeKind(row.kind),
-    researchStrategy: row.research_strategy,
-    researchStrategies: deps.strategyList(row),
+    ...researchFields(deps, row),
     exploreStage: row.explore_stage ?? null,
     status: readCardStatus(row.status),
     stage: row.stage,

@@ -1,0 +1,34 @@
+{
+  "card": "card_r1u468bh",
+  "checkout": "/home/deploy/repos/bb-plugin-stelow",
+  "branch": "feat/research-multi-strategy",
+  "base": "c8f23922",
+  "mode": "coordinator-sequential (host fallback: no native execution run was available for this stage)",
+  "scopes": [
+    {
+      "id": "scope-1-ordered-multi-strategy-creation",
+      "status": "done",
+      "outcome": "Research creation takes up to three ordered picks: checkbox cards with a numbered rank, the fourth disabled at the cap, Explore untouched (radio). createResearchCard accepts the legacy `strategy` or `strategies` (both/neither refused), stores research_strategy = first pick, and seeds research_plan with the remaining rounds."
+    },
+    {
+      "id": "scope-2-research-plan-and-chaining",
+      "status": "done",
+      "outcome": "research_plan persists {steps,attempts}; researchSettled chains the next planned round through the same append respawn the manual action uses, bounded to 3 attempts then an inbox error naming the step. Manual 'Explore another strategy' is refused while the plan owes rounds."
+    },
+    {
+      "id": "scope-3-plan-completion-guard",
+      "status": "done",
+      "outcome": "The guard sits at completion only: the sweep chains before it may complete, and `bb stelow done` refuses with the remaining rounds named. isResearchReadyForReview and its five consumers are untouched, so a plan-pending card is never a verify-fail livelock."
+    },
+    {
+      "id": "scope-4-cross-strategy-summary",
+      "status": "done",
+      "outcome": "The last planned round's card-values block carries the final-round clause: append its ### section, rewrite ## Summary as the cross-strategy synthesis, touch nothing else. No extra worker, no new flavor, no round renumbering."
+    },
+    {
+      "id": "scope-5-let-stelow-choose",
+      "status": "done",
+      "outcome": "suggestResearchStrategies + decision point strategy-suggestion (noul per shortlisted candidate, defaultMode api, one 8s call): deterministic keyword shortlist, one call, picks land in the editable selection in rank order, source named on screen, every failure falls back with a reason. Button disabled until the draft has text."
+    }
+  ]
+}

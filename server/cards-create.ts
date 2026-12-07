@@ -7,6 +7,7 @@ import { bandForKind } from "../lib/tracks.mjs";
 import { normalizeBuildSeedIntent } from "../lib/workflow-intent-policy.mjs";
 import { formatReviewGates, legacyLabelForGates, normalizeReviewGates } from "../lib/review-gates.mjs";
 import { resolveKnobInput } from "../lib/workflow-config.mjs";
+import { RESEARCH_PLAN_CAP, strategySeed } from "../lib/research-plan.mjs";
 import { buildBuildPrompt } from "./cards-create-prompt.js";
 import { workerEnvironment } from "./workers.js";
 import { finishCard, insertCard } from "./cards-create-persist.js";
@@ -98,6 +99,28 @@ function requireWorkspace(workspace: {
   return workspace as Workspace;
 }
 
+/**
+ * One ordered pick list, whatever the caller sent: `strategies` (multi) or the
+ * legacy single `strategy`. Every id is validated here, so a bad pick names the
+ * catalog instead of reaching the insert.
+ */
+function resolveOrderedStrategies(deps: CardsCreateDeps, input: CardCreateInput): string[] {
+  const ordered = Array.isArray(input.strategies) && input.strategies.length > 0
+    ? input.strategies
+    : input.strategy ? [input.strategy] : [];
+  if (ordered.length > RESEARCH_PLAN_CAP) {
+    throw new Error(`Pick at most ${RESEARCH_PLAN_CAP} research strategies — ${ordered.length} were sent.`);
+  }
+  const unknown = ordered.find((id) => !deps.researchStrategy(id));
+  if (unknown !== undefined) {
+    throw new Error(`Unknown research strategy "${unknown}". Pick one of: ${deps.researchIds().join(", ")}.`);
+  }
+  if (ordered.length === 0) {
+    throw new Error(`Pick at least one research strategy. Pick one of: ${deps.researchIds().join(", ")}.`);
+  }
+  return ordered;
+}
+
 async function resolveTrack(
   deps: CardsCreateDeps,
   input: CardCreateInput,
@@ -107,10 +130,10 @@ async function resolveTrack(
 ) {
   const research = input.kind === "research";
   const explore = input.kind === "explore";
-  const researchStrategy = research ? deps.researchStrategy(input.strategy ?? "") : null;
-  if (research && !researchStrategy) {
-    throw new Error(`Unknown research strategy "${input.strategy ?? ""}". Pick one of: ${deps.researchIds().join(", ")}.`);
-  }
+  const orderedStrategies = research ? resolveOrderedStrategies(deps, input) : [];
+  const seedSelection = research ? strategySeed(orderedStrategies) : null;
+  const researchStrategy = seedSelection?.strategy ? deps.researchStrategy(seedSelection.strategy) : null;
+  const researchPlan = seedSelection ? seedSelection.plan : [];
   const exploreStage = explore ? deps.exploreStage(input.stageId ?? "") : null;
   if (explore && !exploreStage) {
     throw new Error(`Unknown explore technique "${input.stageId ?? ""}". Pick one of: ${deps.exploreIds().join(", ")}.`);
@@ -133,7 +156,7 @@ async function resolveTrack(
     reviewGates,
   );
   if (seed.error) throw new Error(seed.error);
-  return { research, explore, researchStrategy, exploreStage, intent, reviewGates, reviewRung, seed };
+  return { research, explore, researchStrategy, researchPlan, exploreStage, intent, reviewGates, reviewRung, seed };
 }
 
 function resolvePreset(

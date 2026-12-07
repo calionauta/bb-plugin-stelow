@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement as h } from "react";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, within } from "@testing-library/react";
 import {
   TrackPanelDialogs,
   EXPLORE_DIALOGS_CONFIG,
@@ -50,9 +50,15 @@ function renderDialogs({ catalog, config }) {
   }));
 }
 
-for (const [name, config, catalog, noun, firstLabel] of [
-  ["Research", RESEARCH_DIALOGS_CONFIG, RESEARCH_STRATEGIES, "strategies", "Jobs to be done"],
-  ["Explore", EXPLORE_DIALOGS_CONFIG, TECHNIQUE_CATALOG, "techniques", "Shape Up proposal"],
+// Research offers an ordered multi pick (checkbox cards); Explore stays a
+// single pick (radio cards). The role is part of the contract now: AC9 says
+// Explore must not become multi-select, and this table is where that is read.
+// The picker's own group is the surface asserted: the dialog contains other
+// checkbox-role controls (deferred start), so an unscoped count would measure
+// the dialog, not the catalog.
+for (const [name, config, catalog, noun, firstLabel, role, legend] of [
+  ["Research", RESEARCH_DIALOGS_CONFIG, RESEARCH_STRATEGIES, "strategies", "Jobs to be done", "checkbox", "Research strategy"],
+  ["Explore", EXPLORE_DIALOGS_CONFIG, TECHNIQUE_CATALOG, "techniques", "Shape Up proposal", "radio", "Technique"],
 ]) {
   test(`${name} creation renders the real catalog`, () => {
     renderDialogs({ catalog, config });
@@ -66,9 +72,9 @@ for (const [name, config, catalog, noun, firstLabel] of [
       `${name} shows the catalog entry "${firstLabel}" in the picker`,
     );
     assert.equal(
-      screen.getAllByRole("radio").length,
+      within(screen.getByRole("group", { name: legend })).getAllByRole(role).length,
       catalog.length,
-      `${name} offers every catalog entry as a choice (${catalog.length})`,
+      `${name} offers every catalog entry as a ${role} (${catalog.length})`,
     );
     assert.ok(
       screen.queryByText(new RegExp(`^${catalog.length} ${noun}$`)),
@@ -88,7 +94,11 @@ test("an empty catalog never claims to be loading", () => {
     screen.queryByText(/No strategies available/i),
     "an empty catalog says so, and the picker is not silently blank",
   );
-  assert.equal(screen.queryAllByRole("radio").length, 0, "and it offers no phantom option");
+  assert.equal(
+    screen.queryAllByRole("checkbox").length,
+    1,
+    "and it offers no phantom option (the only checkbox left is deferred start)",
+  );
   cleanup();
 });
 

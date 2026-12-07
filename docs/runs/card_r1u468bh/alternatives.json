@@ -1,0 +1,58 @@
+{
+  "alternatives": [
+    {
+      "id": "A-inline-checkbox-list",
+      "summary": "Keep the dialog's single list and turn its radio-cards into checkbox-cards. The chosen ones carry a numeral, a selection strip above the list states the plan in order, and 'Let Stelow choose' is one button in the list header.",
+      "states": [
+        "nothing picked — 0 of 3, every card enabled",
+        "one picked — Explore behaviour unchanged, the strip shows one entry",
+        "two or three picked — numerals 1..3, the fourth card disabled with the cap named",
+        "suggestion running — button shows 'Reading your request…', list stays interactive",
+        "suggestion landed — three cards ticked in rank order, strip says 'Stelow picked 3 — edit any of them'",
+        "suggestion failed — ranked shortlist ticked, strip says which path answered"
+      ]
+    },
+    {
+      "id": "B-plan-builder-pane",
+      "summary": "A dedicated 'Your plan' pane above a smaller catalog list: the plan is an ordered list with per-row up/down/remove, the catalog becomes a picker that adds to it, and the suggestion fills the plan pane.",
+      "states": [
+        "empty plan — 'Add a strategy to begin', catalog fills the space",
+        "one item — plan pane of one row, Start enabled",
+        "three items — '3 of 3', the Add action disabled",
+        "suggestion running — plan pane shows a pending row per candidate",
+        "suggestion landed — plan pane filled in rank order, badge 'from Stelow'",
+        "suggestion failed — plan pane filled from the shortlist, reason in the pane footer"
+      ]
+    },
+    {
+      "id": "C-hybrid-list-with-plan-strip",
+      "summary": "A's list and B's explicit order readout: the existing emoji cards become checkboxes, an ordered strip under the search field shows the plan with a per-item remove, and 'Let Stelow choose' sits in the strip. No second pane, no drag-and-drop, no extra dialog height when one strategy is picked.",
+      "states": [
+        "nothing picked — strip reads 'Plan 0 of 3' with the suggestion button beside it",
+        "one picked — strip reads 'Plan 1 of 3 · 1 💰 Pricing ✕'",
+        "three picked — the fourth card is disabled with 'cap reached: 3' on the card",
+        "suggestion running — button label becomes 'Reading your request…', the strip keeps the current picks",
+        "suggestion landed — picks replaced in rank order, attribution appended to the strip",
+        "suggestion failed — shortlist picks applied, attribution states the fallback"
+      ]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "alternativeId": "A-inline-checkbox-list",
+      "benefit": "Smallest change: one component, no new layout, Explore keeps its radio untouched, and the dialog grows by one strip.",
+      "cost": "Order is visible only in the numerals; a person who wants to reorder must untick and re-tick, and three ticked cards make the list's own height the plan's height."
+    },
+    {
+      "alternativeId": "B-plan-builder-pane",
+      "benefit": "Order is a first-class object with explicit move controls, and the suggestion has an obvious destination.",
+      "cost": "A second list in a full-viewport modal: the catalog shrinks to a cramped pane, the single-strategy flow (the common case) pays for a pane it does not need, and move controls add four more touch targets per row."
+    },
+    {
+      "alternativeId": "C-hybrid-list-with-plan-strip",
+      "benefit": "Order is readable at a glance and removable in one click, the common single-pick case adds exactly one thin line, and the suggestion lands where the order is shown.",
+      "cost": "Reordering means remove-and-re-pick (no drag), and the strip is one more element to keep in sync with the list's tick state."
+    }
+  ],
+  "verdict": "ready"
+}

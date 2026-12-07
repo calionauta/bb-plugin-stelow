@@ -261,7 +261,7 @@ function cardIdentity(deps: CardDetailDeps, card: WorkerCard, parts: DetailParts
     workspacePath: card.workspace_path,
     environmentLabel: card.environment_label ?? null,
     kind: normalizeKind(card.kind),
-    researchStrategy: card.research_strategy,
+    researchStrategy: card.research_strategy, researchPlan: card.research_plan,
     researchStrategies: deps.strategyList(card),
     exploreStage: card.explore_stage ?? null,
   };

@@ -1,0 +1,132 @@
+{
+  "checks": [
+    {
+      "id": "gate-typecheck",
+      "status": "passed",
+      "evidence": "npx tsc --noEmit -> exit 0, no output"
+    },
+    {
+      "id": "gate-lint",
+      "status": "passed",
+      "evidence": "npm run lint -> exit 0, 'lint ok: 39 finding(s), all inherited — 39 recorded in scripts/lint-baseline.json'"
+    },
+    {
+      "id": "gate-source-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape -> exit 0 (ceiling 99.8%), no changed-file or function budget violation"
+    },
+    {
+      "id": "gate-declaration-surface",
+      "status": "passed",
+      "evidence": "npm run test:declaration-surface -> exit 0, '323 files, no orphan declaration'; lib/research-plan.d.mts and lib/research-suggest.d.mts ship with their .mjs"
+    },
+    {
+      "id": "gates-full-suite",
+      "status": "passed",
+      "evidence": "npm test -> exit 0; 1520 tests, 1520 pass, 0 fail (tail of /tmp/v-full.log), so the whole ~90-subset chain is green with the change in the tree"
+    },
+    {
+      "id": "subset-research",
+      "status": "passed",
+      "evidence": "npm run test:research -> exit 0; includes the new tests/research-plan.test.mjs and tests/research-suggest.test.mjs"
+    },
+    {
+      "id": "subset-contracts",
+      "status": "passed",
+      "evidence": "npm run test:contracts -> exit 0 (long chain, every block '# fail 0'); includes tests/card-insert-contract.test.mjs at 26 columns"
+    },
+    {
+      "id": "subset-decision",
+      "status": "passed",
+      "evidence": "npm run test:decision -> exit 0; 7 registered decision points asserted in decision-provider-fit / decision-point-route"
+    },
+    {
+      "id": "subset-kanban-layout",
+      "status": "passed",
+      "evidence": "npm run test:kanban-layout -> exit 0; track-create-catalog asserts Research = checkbox group, Explore = radio group (AC9)"
+    },
+    {
+      "id": "subset-rendered-ui",
+      "status": "passed",
+      "evidence": "npm run test:rendered-ui -> exit 0"
+    },
+    {
+      "id": "subset-last-project",
+      "status": "passed",
+      "evidence": "npm run test:last-project -> exit 0; research dialog submit sends strategies: ['map'] and Explore sends stageId"
+    },
+    {
+      "id": "red-proof-research-plan",
+      "status": "passed",
+      "evidence": "Fail-observed on the pure module: inverting the workerLive branch of nextPlanStep -> 'not ok 4 - nextPlanStep returns exactly one verb per branch'; removing the RESEARCH_PLAN_CAP slice in planFromOrder -> 'not ok 2 - planFromOrder queues everything after the first pick, never past the cap'; file restored (md5 39e2e107df0c0e08f5ccc09d8ea14825 before and after) and the test file passes again"
+    },
+    {
+      "id": "docs-gate",
+      "status": "passed",
+      "evidence": "FEATURES.md and docs/decision-routing.md modified; the routing doc now reads 'Seven registered points', and 'grep 'one strategy per round' FEATURES.md' returns no match"
+    },
+    {
+      "id": "ac9-explore-stays-single-select",
+      "status": "passed",
+      "evidence": "tests/track-create-catalog.test.mjs asserts the Explore picker as a radio group scoped by its 'Technique' legend; tests/last-project.test.mjs submits Explore with payload.stageId"
+    },
+    {
+      "id": "ac1-rendered-multi-pick-cap",
+      "status": "failed",
+      "evidence": "No test asserts the cap in the picker: the promised tests/strategy-picker-multi.test.mjs does not exist, and 'grep -rln \"PlanStrip|StrategiesSection|use-track-picks|plan-strip|strategies-section\" tests/' returns nothing. track-create-catalog only counts checkbox group members; nothing asserts the 4th card is disabled or that the cap is named on screen. No rendered case covers the numbered rank chip's accessible name or the order surviving a filter."
+    },
+    {
+      "id": "ac1-create-contract-refusal",
+      "status": "failed",
+      "evidence": "server/lifecycle-rpc-contract.ts:163-175 implements 'Send either strategy or strategies, not both' plus the 1..3 bound, but 'grep -rn \"not both|either strategy\" tests/' returns nothing: neither the both-fields refusal, the neither-fields refusal, nor research_strategy === strategies[0] is asserted. Only tests/card-insert-contract.test.mjs pins the research_plan column value."
+    },
+    {
+      "id": "ac2-plan-chaining-integration",
+      "status": "failed",
+      "evidence": "'grep -rln \"research_plan|nextPlanStep\" tests/' -> only tests/card-insert-contract.test.mjs and tests/research-plan.test.mjs. The sweep that starts round 2 with no user action (server/runtime/research-track-sync.ts:262-288) has no test: the promised extension of tests/runtime-research-track-sync.test.mjs was not written, so chain/wait/blocked and the one-pop-per-respawn behaviour are unverified at integration level."
+    },
+    {
+      "id": "ac3-completion-guard",
+      "status": "failed",
+      "evidence": "The guard is implemented (server/runtime/cli/cli-done.ts:91 and the sweep) but no test drives it: 'grep -rn \"owes research rounds|still running its plan\" tests/' returns nothing, and no test asserts that completeCard is not called while the plan is non-empty. The 'isResearchReadyForReview unchanged' invariant is only satisfied by construction (track-sync-core.ts is not in the diff), not by a characterization pin."
+    },
+    {
+      "id": "ac4-cross-strategy-prompt-clause",
+      "status": "failed",
+      "evidence": "server/runtime/track-prompts.ts:52,143,207 carry the final-round clause, but 'grep -n \"cross-strategy|synthes\" tests/runtime-track-prompts.test.mjs' returns nothing: no test asserts the clause and the ordered strategy list on the last planned round, nor their absence on a single-strategy card."
+    },
+    {
+      "id": "ac5-ac7-let-stelow-choose-surface",
+      "status": "failed",
+      "evidence": "components/creation/use-track-picks.ts and plan-strip.tsx have no test at all. tests/research-suggest.test.mjs covers the shortlist, determinism, cap, wrapped noul and both fallbacks (9 cases), but nothing asserts the affordance itself: selection replaced in rank order, the 'Stelow picked N — edit any of them.' line, exactly one Decision call per click, or the disabled-on-empty-draft state and its reason. tests/last-project.test.mjs stubs useComposerView with an empty draft but does not assert the button's disabled state."
+    },
+    {
+      "id": "ac8-plan-pending-refusal",
+      "status": "failed",
+      "evidence": "server/runtime/research-strategy-rounds.ts:63-66 refuses a manual round while the plan owes steps, naming the remainder; 'grep -rn \"still running its plan\" tests/' matches nothing, so the refusal shape (and viaPlan bypassing it) is untested."
+    },
+    {
+      "id": "e2e-browser-pass",
+      "status": "skipped",
+      "skipReason": "No browser session was driven in this run: the picker, plan strip and affordance are exercised only through jsdom rendered tests, and this checkout has no browser harness wired for the plugin UI.",
+      "evidence": "Inspection only: no Playwright/dogfood run is referenced by package.json scripts or by execution/scope-verification.json ('No browser session was driven')."
+    },
+    {
+      "id": "live-decision-api-call",
+      "status": "skipped",
+      "skipReason": "No provider is reachable from this verification run and the suite forbids live provider calls; the seam is exercised through the rules fallback only, so provider latency and real labels remain unmeasured.",
+      "evidence": "tests/research-suggest.test.mjs exercises the fallback path only; execution/scope-verification.json records 'No live Decision API call'."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Gates: npx tsc --noEmit exit 0; npm run lint exit 0 (39 inherited findings); npm run quality:shape exit 0; npm run test:declaration-surface exit 0.",
+    "Full suite: npm test exit 0 — 1520 tests, 1520 pass, 0 fail.",
+    "Impact subsets green: test:research, test:contracts, test:decision, test:kanban-layout, test:rendered-ui, test:last-project (all exit 0).",
+    "Red-proof: two mutations of lib/research-plan.mjs (inverted workerLive branch, removed cap slice) each turned the suite red at the named case; the file was restored byte-identical (md5 39e2e107df0c0e08f5ccc09d8ea14825).",
+    "Uncovered feature code: 'grep -rln \"research_plan|nextPlanStep|planPending\" tests/' returns only tests/card-insert-contract.test.mjs and tests/research-plan.test.mjs — the chaining sweep, the completion guard, the manual-round refusal, the prompt clause and the whole 'Let Stelow choose' surface have no test.",
+    "Missing promised test file: plans/testing-strategy.md names tests/strategy-picker-multi.test.mjs for AC1 and an extension of tests/runtime-research-track-sync.test.mjs for AC2; neither exists.",
+    "Docs: FEATURES.md and docs/decision-routing.md updated ('Seven registered points', no remaining 'one strategy per round').",
+    "Verdict: the suite is green and the pure module is red-proofed, but 6 of the 9 acceptance criteria carry no automated proof, including both honesty-critical guards (early Done, plan chaining)."
+  ]
+}

@@ -212,3 +212,31 @@ test("track prompts render userInputContract from the protocols, not from the im
     "explore renders the field it was given",
   );
 });
+
+// The last planned round owns the cross-strategy Summary. The clause lives in
+// the card-values block (after the shared prefix) and appears only for the final
+// round — a single-strategy card's prompt must not carry it.
+test("the last planned round is told to rewrite the cross-strategy Summary", () => {
+  const { researchWorkerPrompt } = createTrackPrompts(PROTOCOLS);
+  const finalPrompt = researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "append", finalRound: true });
+  assert.match(finalPrompt, /final round/, "the worker is told this is the last planned round");
+  assert.match(finalPrompt, /REWRITE ## Summary/, "it owns the Summary, not only its ### section");
+  assert.match(finalPrompt, /every ### section/i, "the synthesis covers every strategy section");
+  assert.match(finalPrompt, /Touch NO other section/, "append-only sections stay append-only");
+});
+
+test("an earlier round is never told to rewrite the Summary", () => {
+  const { researchWorkerPrompt } = createTrackPrompts(PROTOCOLS);
+  const earlier = researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "append", finalRound: false });
+  assert.doesNotMatch(earlier, /final round/, "round 1 must not rewrite the Summary");
+  assert.doesNotMatch(earlier, /REWRITE ## Summary/);
+});
+
+test("the final-round clause sits after the shared, cacheable prefix", () => {
+  const { researchWorkerPrompt } = createTrackPrompts(PROTOCOLS);
+  const prompt = researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "append", finalRound: true });
+  assert.ok(
+    prompt.indexOf("final round") > prompt.indexOf("- this run:"),
+    "the per-card clause lands in the card-values block, so the memoised prefix is unchanged",
+  );
+});

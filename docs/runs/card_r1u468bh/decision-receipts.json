@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "receipts": [
+    {
+      "schemaVersion": 1,
+      "id": "dec_7j679nsp",
+      "kind": "selection",
+      "selectedId": "C-hybrid-list-with-plan-strip",
+      "rejectedOptionIds": [
+        "A-inline-checkbox-list",
+        "B-plan-builder-pane"
+      ],
+      "scopeIds": [
+        "scope-1-ordered-multi-strategy-creation",
+        "scope-2-research-plan-and-chaining",
+        "scope-5-let-stelow-choose"
+      ],
+      "authorizesVersions": {},
+      "supersedes": [],
+      "supersededBy": null,
+      "challengeId": null,
+      "reason": "Order, cap and attribution in one thin line; the single-pick case grows by one line and Explore's radio stays intact.",
+      "approvedBy": "operator",
+      "approvedAt": "2026-12-06T13:59:04.190Z"
+    }
+  ],
+  "challenges": []
+}

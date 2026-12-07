@@ -3,6 +3,7 @@ import test from "node:test";
 import { FROZEN_ACCEPTANCE_FILE } from "../lib/audit-verification.mjs";
 import {
   auditableBuildDone,
+  buildCard,
   callsNamed,
   cliHarness,
   NO_GAPS,
@@ -338,4 +339,49 @@ test("a build done with a frozen snapshot missing its baseline refuses even thou
 
   const open = cliHarness(auditableBuildDone());
   assert.equal((await open.invoke(["done"])).exitCode, 0, "no snapshot still completes (old-card fail-open)");
+});
+
+// The plan guard at completion: a research card that still owes rounds is not
+// unfinished research — its index is readable — so the refusal has to name the
+// rounds, and it has to be the plan (not a generic gate) that refuses. The
+// mutation pass found this function with no test at all.
+
+test("a research done with rounds still queued refuses and names them", async () => {
+  const { invoke, calls } = cliHarness({
+    card: buildCard({
+      kind: "research",
+      status: "in-progress",
+      stage: null,
+      research_strategy: "pricing",
+      research_strategies: ["pricing"],
+      research_plan: JSON.stringify({ steps: ["jobs", "ads"], attempts: 0 }),
+    }),
+  });
+  const result = await invoke(["done"]);
+  assert.equal(result.exitCode, 1);
+  assert.match(
+    result.stderr,
+    /still owes research rounds — 2 planned rounds left: jobs, ads/,
+    "the refusal names what is queued instead of a generic verify failure",
+  );
+  assert.deepEqual(callsNamed(calls, "updateCard"), [], "a plan-pending card never completes");
+});
+
+test("a research done with a drained plan is not refused by the plan guard", async () => {
+  const { invoke } = cliHarness({
+    card: buildCard({
+      kind: "research",
+      status: "in-progress",
+      stage: null,
+      research_strategy: "pricing",
+      research_strategies: ["pricing"],
+      research_plan: JSON.stringify({ steps: [], attempts: 0 }),
+    }),
+  });
+  const result = await invoke(["done"]);
+  assert.doesNotMatch(
+    result.stderr,
+    /owes research rounds/,
+    "the guard is about a queued plan, never about research cards in general",
+  );
 });

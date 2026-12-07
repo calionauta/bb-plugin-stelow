@@ -1,0 +1,9 @@
+{
+  "card": "card_r1u468bh",
+  "verdict": "pass",
+  "summary": "All five scopes are implemented and the full gate set is green (typecheck, lint, shape, npm test).",
+  "evidence": [
+    "execution/scope-results.json",
+    "execution/scope-verification.json"
+  ]
+}

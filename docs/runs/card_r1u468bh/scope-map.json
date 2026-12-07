@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "mapId": "card-r1u468bh-scope-map-v1",
+  "status": "approved",
+  "shapeVersion": "spec-product_v2",
+  "approval": {
+    "receiptId": "gate-approved.md",
+    "approvedBy": "llm (Review Mode=Auto, review_gates [])"
+  },
+  "provenance": [
+    "plans/spec-product_2.md (revision 2, supersedes spec-product_1.md; chosen hybrid A's execution + B's honesty about parallelism + C deferred with a written trigger)",
+    "gate-approved.md (approved: true, approved_via: auto (Review Mode = Auto), approved_at 2026-12-06T14:25:00Z)",
+    "critiques/critique-report.md (gap_verdict: revision required; the two critical findings — synthesis-round contract and the unbuildable Summary diff — plus the plan-guard seam shape scopes 3 and 4)",
+    "state.md (this card: intent feature, appetite Lean, quality production, review_gates [], scope in-progress)",
+    "runs/exec_1o0kpyyo/recon/setup.md",
+    "runs/exec_yvogrz79/strategic/context-analysis.md",
+    "skills/stelow-product-scope-mapping/SKILL.md (method, promote mode, quality checks)",
+    "lib/scope-map.mjs (validateScopeMap: canonical ids, dependency acyclicity, approval fields required when approved)",
+    "lib/advance-contracts.mjs + tests/scope-map-advance-contract.test.mjs (a valid scope-map.json is itself the Auto scope-gate receipt; no Markdown marker needed)",
+    "skills/stelow-workflow-orchestrator/stages.yaml:372-411 (scope stage: artifacts [scope-map.json], question scope-adjustment-auto kind agent-receipt, transitions next [interface])",
+    "components/creation/strategy-picker.tsx (175 lines; single-select picker with a keyword filter index over id/label/blurb)",
+    "components/creation/create-track-dialog.tsx:63,66 (research dialog draftKey 'stelow-research-create'; copy 'Pick a strategy below … One strategy per round — ')",
+    "server/contracts.ts:181 (one schema shared by createCard and createResearchCard)",
+    "server/core-migrations.ts:27 (research_strategy TEXT — the column a plan column joins)",
+    "server/runtime/track-projection.ts:44-51 (researchStrategyList already lets history pills join research_strategies; research_strategy stays the primary)",
+    "server/runtime/card-detail-presentation.ts:264 (researchStrategy projected from research_strategy)",
+    "server/runtime/research-track-sync.ts:241,313 (researchSettled at :241 and createResearchTrackSync at :313 — the sweep where chaining and the completion guard sit)",
+    "server/runtime/card-completion.ts:34 (completeCard — the single terminal writer)",
+    "server/runtime/track-prompts.ts:140,317 (## Summary inside the shared round prompt; createTrackPrompts is the builder a node test can pin)",
+    "lib/research-strategies.mjs (RESEARCH_STRATEGIES with per-strategy keywords, contract/substeps; normalizeHistory)",
+    "lib/decision-points.mjs (registry, noul question kinds at :46-49, routeAt thresholds, 'no point ships executing until calibrated')",
+    "docs/decision-routing.md:9-15 ('Six registered points … no point sits at a stage transition or artifact acceptance')",
+    "components/detail/research-detail-dialogs.tsx, components/detail/research-detail-content.tsx ('Explore another strategy' surfaces)",
+    "server/runtime/card-reseed.ts (the reseed path that must clear a plan)",
+    "FEATURES.md:3072-3077 (quoted 'one round at a time, each appending a `###` section to the index — never parallel batches to merge', and 'no preselected default — Start stays disabled until an explicit pick')",
+    "AGENTS.md (file/function size limits, prose-moves-with-code rule, FEATURES.md obligation, no-bullshit-test rule)"
+  ],
+  "openDecisions": [
+    "Approval provenance, stated so it is not read as a human sign-off: no human scope gate ran. Review Mode is Auto with review_gates [], the product gate receipt (gate-approved.md) is the Auto approval, and this map is the scope stage's own agent-receipt (stages.yaml:397-401). A later human 'approve scope' door may re-stamp it; nothing downstream should treat the Auto approval as stronger than it is.",
+    "Resuming a failed plan step: the plan survives a restart and the card resumes from it, because clearing it would silently shorten what the user asked for. Whether resumption is automatic once the inbox error is answered, or an explicit 'resume plan' action, is left to planning — the refusal must still name the blocked step either way.",
+    "Whether one action-log line per suggestion plus one per submitted set is enough evidence to promote `strategy-suggestion` from advisory to a default. Deferred to real traffic, the preset-tier precedent; this map ships the point advisory and records the signal.",
+    "The cap stays fixed at 3 with no config surface: the number is a review-load judgment (worst case ~12 files, not 30), not a file-count limit, and a knob reopens only with a measured complaint.",
+    "The user's third question — could the Decision API decide order, or whether one round's output should be the next round's input — is deliberately OUT: order is pick order and the last round's Summary is the compound. The written trigger to reopen is a raised cap or measured wall-time complaints at 2–3 strategies, and then as a research *recipe* reusing the existing renderer, never a per-card generator.",
+    "Output display depth: one status line naming the running step and what remains is this cycle's answer to 'how does a multi-strategy card look'; a per-step row list is deferred, not rejected."
+  ],
+  "scopes": [
+    {
+      "id": "scope-1-ordered-multi-strategy-creation",
+      "title": "Ordered multi-strategy creation",
+      "outcome": "A user opens New research, picks up to three strategies in a deliberate order, and the card records that order; a single pick and Explore creation behave exactly as they do today.",
+      "capabilities": [
+        "StrategyPicker multi mode (components/creation/strategy-picker.tsx, 175 lines)",
+        "ordered selection state with numbered chips",
+        "createResearchCard dual-accept schema (server/contracts.ts:181)",
+        "research_strategies ordered persistence (server/core-migrations.ts:27)",
+        "history pills over the ordered list (server/runtime/track-projection.ts:44-51)",
+        "picker rule test"
+      ],
+      "inScope": [
+        "`StrategyPicker` gains a multi mode: checkbox cards, numbered order chips — each carrying an aria-label, not a bare numeral — and a hard cap of 3, the fourth option disabled with the cap as its stated reason rather than silently ignored or refused by a toast.",
+        "`createResearchCard` accepts exactly one of `strategy` (string, legacy) or `strategies` (1..3, ordered); both or neither is refused by the schema, and `research_strategy` keeps the first pick so card-detail-presentation.ts:264 and every existing reader still resolves a primary.",
+        "Research creation opts into multi mode in its dialog config (create-track-dialog.tsx:63); Explore keeps its radio group untouched.",
+        "The dialog stops teaching the wrong model: create-track-dialog.tsx:66 'One strategy per round — ' is rewritten, and the FEATURES.md picker entry (FEATURES.md:3070-3077, 'no preselected default — Start stays disabled until an explicit pick') is re-stated for an ordered multi pick in the same commit.",
+        "Tests: a picker rule test (cap enforced, order chips labelled, fourth disabled with its reason, single mode unchanged) and a contract test for the dual-accept refusal shape (both fields / neither)."
+      ],
+      "outOfScope": [
+        "Explore multi-select or any change to the Explore radio group.",
+        "A configurable cap, a fourth or fifth strategy, or a per-board cap.",
+        "Model-decided ordering: order is pick order, no decision call.",
+        "Parallel rounds, a second live worker per card, or child cards per strategy."
+      ],
+      "dependsOn": [],
+      "status": "current"
+    },
+    {
+      "id": "scope-2-research-plan-and-chaining",
+      "title": "Persisted round plan with bounded chaining",
+      "outcome": "After a round's artifacts are ready the next planned strategy starts by itself through the same append respawn the card already uses; a card with a pending step never accepts a competing writer, never sits with nothing running and no error, and its body names the running step and what remains.",
+      "capabilities": [
+        "research_plan column (server/core-migrations.ts)",
+        "researchSettled chaining (server/runtime/research-track-sync.ts:241)",
+        "append respawn reuse (server/runtime/worker-respawn-preparation.ts)",
+        "'Explore another strategy' refusal (components/detail/research-detail-dialogs.tsx)",
+        "one status line (components/detail/research-detail-content.tsx)",
+        "plan cleared on reseed (server/runtime/card-reseed.ts)",
+        "chaining node test"
+      ],
+      "inScope": [
+        "A `research_plan` column persists the ordered remaining steps and is the single source of truth for what still has to run.",
+        "Chaining: when a recorded round's artifacts are ready and the plan is non-empty, the server starts the next planned step through the existing append respawn — only when the card has no live worker, never overlapping, retried on the next sweep up to three attempts per step, after which an inbox error names the blocked step. A pending plan with nothing running and no error is unreachable.",
+        "While a step is pending, 'Explore another strategy' is refused with the remaining steps named — the plan is the schedule.",
+        "A reseed clears the plan, because a reseed is a clean restart of the card by definition.",
+        "One status line in the research detail body names the running step and what remains, next to the existing rounds list.",
+        "FEATURES.md's quoted 'one round at a time … never parallel batches to merge' entry (FEATURES.md:3072-3077) is rewritten to the serialized-plan sentence in the same commit that introduces the plan.",
+        "Tests: a node test for chain-or-refuse and the attempt bound, plus the refused-action shape."
+      ],
+      "outOfScope": [
+        "Parallel rounds or a second live worker per card.",
+        "Editing or cancelling a half-run plan.",
+        "A per-step row list in the card body beyond the one status line.",
+        "Model-decided sequencing or pairwise Choice calls for order.",
+        "A generated per-card BB workflow or a research recipe."
+      ],
+      "dependsOn": [
+        "scope-1-ordered-multi-strategy-creation"
+      ],
+      "status": "current"
+    },
+    {
+      "id": "scope-3-plan-completion-guard",
+      "title": "Completion-path plan guard",
+      "outcome": "A multi-strategy card is never reported Done, and never reported as having an unreviewable index, while a planned strategy has not run.",
+      "capabilities": [
+        "chain-before-complete ordering (server/runtime/research-track-sync.ts:241)",
+        "plan-pending refusal (server/runtime/card-completion.ts:34)",
+        "unchanged isResearchReadyForReview (lib/research-ready.mjs)",
+        "guard node test"
+      ],
+      "inScope": [
+        "The guard lives in the completion path only: `researchSettled` chains before it considers completion, and `completeCard` refuses while the plan is non-empty, with wording that names the remaining rounds ('2 planned rounds remain') and never reads as 'index unreadable'.",
+        "The shared readiness predicate (`isResearchReadyForReview`, lib/research-ready.mjs) and its consumers — research-track-sync.ts:246, cli-done.ts:97, cli-verify.ts:361, cli-review-subject.ts:176 and the two wiring files — keep today's meaning, so a plan-pending card is never pushed into a verify-fail livelock and no worker's own `bb stelow verify` changes.",
+        "Tests: a node test that fails without the guard (plan non-empty + readiness true ⇒ not completed) and one asserting a plan-pending card's own verify output is unchanged; authored or red-teamed in a fresh context per AGENTS.md."
+      ],
+      "outOfScope": [
+        "Making readiness plan-aware.",
+        "Blocking `bb stelow verify` on a pending plan.",
+        "Any change to how a round's own artifacts are validated."
+      ],
+      "dependsOn": [
+        "scope-2-research-plan-and-chaining"
+      ],
+      "status": "current"
+    },
+    {
+      "id": "scope-4-cross-strategy-summary",
+      "title": "## Summary owned by the last planned round",
+      "outcome": "On a multi-strategy card, `## Summary` is the cross-strategy synthesis written by the last planned round, and that turn touches no other index section.",
+      "capabilities": [
+        "final-round prompt clause (server/runtime/track-prompts.ts:140,317)",
+        "card-values placement of the strategy list and plan",
+        "prompt-builder node test"
+      ],
+      "inScope": [
+        "The last planned round's prompt names the full ordered strategy list and instructs it to append its own `###` section and rewrite `## Summary` as the cross-strategy synthesis, touching no other section — no new prompt flavor, no extra worker, no history row the round-file validator would reject, no round renumbering.",
+        "The strategy list and plan live in the card-values block, after everything two cards share, so a memoised prompt prefix does not regress.",
+        "Tests: a node test on the prompt builder asserting the clause and the full list appear on the last planned round and not on earlier rounds. The before/after index diff is dropped: nothing persists a pre-synthesis index to compare against, so the rule is pinned where it is deterministic."
+      ],
+      "outOfScope": [
+        "An extra synthesis worker or a Summary-only round.",
+        "A pre-synthesis index snapshot or a section-head diff in verify.",
+        "A synthesis strategy id, a new history row kind, or round renumbering.",
+        "Per-card generated native workflows."
+      ],
+      "dependsOn": [
+        "scope-2-research-plan-and-chaining"
+      ],
+      "status": "current"
+    },
+    {
+      "id": "scope-5-let-stelow-choose",
+      "title": "\"Let Stelow choose\" suggestion",
+      "outcome": "One click asks Stelow to pick strategies from what the user actually wrote; the picks land in the editable selection in rank order with the reason named, and any failure still leaves a usable selection that says which path answered.",
+      "capabilities": [
+        "keyword shortlist module (lib/, over lib/research-strategies.mjs keywords)",
+        "live draft read (useComposer / useComposers draftKey 'stelow-research-create')",
+        "decision point registry entry (lib/decision-points.mjs, noul questions, defaultMode 'api')",
+        "shared Decision API call (lib/decision-api.mjs, one 8 s budget, rules fallback)",
+        "suggestion row in the action log (lib/action-kinds.mjs)",
+        "docs/decision-routing.md registry sentence"
+      ],
+      "inScope": [
+        "A deterministic keyword shortlist in `lib/` (3–6 candidates, reusing each strategy's keywords from lib/research-strategies.mjs) with a node test — the prefilter is rules, not a model call.",
+        "The button in the New research dialog reads the live draft through the composer handle (useComposer() for the route draft, useComposers() matched by the dialog's draftKey when the dialog owns its own) and is disabled with 'write what you want to research first' while the draft is empty.",
+        "One decision call carrying one binary (noul) question per candidate within one 8 s budget: confident candidates are picked, unconfident ones are not, the result replaces (never merges) the selection in rank order truncated to the cap, and zero confident picks fall back to the ranked shortlist with the reason on screen.",
+        "Every failure (no route, timeout, labels-only provider, malformed answer) yields that same fallback, and the result line names which path answered ('Stelow picked 3 — edit any of them' versus 'Used its built-in rules: …').",
+        "The point registers in lib/decision-points.mjs with defaultMode 'api' — user-initiated, advisory, editable, at no stage transition — and docs/decision-routing.md's 'Six registered points' sentence becomes seven.",
+        "The suggestion is recorded in the action log next to the finally submitted set; it is never submitted on the user's behalf.",
+        "Tests: the shortlist node test and a decision-point test for the fallback and refusal paths, following the decision-point-fit-refusal / decision-routers precedent."
+      ],
+      "outOfScope": [
+        "Submitting the suggestion on the user's behalf, or hiding that Stelow filled the selection.",
+        "Model-decided sequencing or pairwise Choice calls for order.",
+        "A second decision point, or an Explore-side suggestion.",
+        "Learning a user's preferences across cards (no evidence yet)."
+      ],
+      "dependsOn": [
+        "scope-1-ordered-multi-strategy-creation"
+      ],
+      "status": "current"
+    }
+  ]
+}

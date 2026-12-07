@@ -3369,15 +3369,49 @@ investigation that feeds the build board.*
   section. Like the build creation dialog, it stays a full-viewport
   modal with an explicit close on phones (`fullscreenOnMobile`).
 - **Strategy picker** (`StrategyPicker`, `researchStrategies`). Visual
-  radio-cards (emoji + name + one-line summary) with instant search over
-  label, summary, and keywords; no preselected default — Start stays
-  disabled until an explicit pick. Shared by the creation modal and
+  cards (emoji + name + one-line summary) with instant search over label,
+  summary, and keywords. Research offers an ORDERED multi pick — up to three
+  strategies, checkbox cards with a numbered rank, and the fourth option
+  disabled with the cap as its stated reason; the plan strip above the list
+  repeats the order, the remaining slots, and a per-entry remove control.
+  Explore keeps its single pick (radio cards, no preselected default, Start
+  stays disabled until an explicit pick). The same picker powers
   "Explore another strategy" (which badges already-ran playbooks).
-  Composite strategy runs on
-  the same request: one round at a time, each appending a `###` section
-  to the index — never parallel batches to merge. "Explore another
-  strategy" starts a fresh worker on a new playbook; history pills join
-  run labels (`A + B`); reseed restarts the original strategy clean.
+  A multi-strategy card runs its rounds **in the picked order, one worker at
+  a time**, each appending a `###` section to the index — never parallel
+  batches to merge. The server chains them: when a round's artifacts are
+  ready and the plan still owes steps, the next one starts through the same
+  append respawn the manual action uses; a step that will not start is
+  retried on later sweeps and then named in the inbox. The card is not Done
+  while the plan owes rounds, and the last planned round also rewrites
+  `## Summary` as the cross-strategy synthesis. "Explore another strategy"
+  starts a fresh worker on a new playbook and is refused while a plan is
+  still running; history pills join run labels (`A + B`); reseed restarts the
+  original strategy clean and clears the plan. The card repeats what is still
+  queued — `Next — 2 planned rounds left: Jobs to be done, Advertising` — with
+  the catalog's names, never the stored ids, so an in-flight multi-strategy
+  card never reads as a single-round one. The line goes away with the plan,
+  and on a settled (done or archived) card it says nothing at all: an archived
+  card must not promise a round that the round itself refuses to start.
+- **Let Stelow choose** (`suggestResearchStrategies`, decision point
+  `strategy-suggestion`). One click in the plan strip asks Stelow which
+  playbooks fit the draft: a deterministic keyword shortlist picks 3-6
+  candidates, then one decision call asks one yes/no per candidate (an 8 s
+  budget, one call) and the picks land in the same editable selection, in
+  rank order, truncated to the cap. The result line names the path that
+  answered — "Stelow picked 3 — edit any of them" versus "Stelow used its
+  built-in rules: <reason>" — and every failure (no route, timeout,
+  labels-only provider, low confidence) falls back to the shortlist. The
+  button is disabled, with the reason on screen, until the draft has text; it
+  reads the draft the dialog itself renders, because the host mounts
+  `experimental_NewThreadComposer` with no plugin composer binding (the
+  ambient composer view resolves the surface's root draft, which is empty
+  here — that is what once made this button dead in the primary flow). The
+  picks replace the selection instead of merging into it, the note goes away
+  with the first pick you edit by hand, and manual picks are refused while a
+  suggestion is in flight (the answer would silently replace one you just
+  made). The suggestion is never
+  submitted on the person's behalf.
 - **Research index** (`researchIndex`, `parseResearchIndex`,
   `lib/research-index-sections.mjs`). The worker writes `research-index.md`
   (Summary + Outputs table + `## Opportunities` checkboxes) into its own

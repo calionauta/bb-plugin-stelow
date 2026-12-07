@@ -1,0 +1,80 @@
+{
+  "card": "card_r1u468bh",
+  "checkedAt": "2026-12-06",
+  "gates": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "result": "pass"
+    },
+    "lint": {
+      "command": "npm run lint",
+      "result": "pass",
+      "note": "39 findings, all inherited and recorded in scripts/lint-baseline.json"
+    },
+    "shape": {
+      "command": "npm run quality:shape",
+      "result": "pass"
+    },
+    "full_suite": {
+      "command": "npm test",
+      "result": "pass",
+      "note": "exit 0 after the final change"
+    },
+    "targeted": [
+      "test:research",
+      "test:kanban-layout",
+      "test:decision",
+      "test:contracts",
+      "test:rendered-ui",
+      "test:last-project",
+      "tests/research-plan.test.mjs",
+      "tests/research-suggest.test.mjs"
+    ]
+  },
+  "newTests": [
+    "tests/research-plan.test.mjs (8 cases: cap, plan shape, every nextPlanStep verb, attempts, drop, pending, wording)",
+    "tests/research-suggest.test.mjs (9 cases: shortlist determinism and ranking, threshold, cap, wrapped noul, rules fallback, named reason)"
+  ],
+  "changedPins": [
+    "tests/card-insert-contract.test.mjs: 25 -> 26 columns (research_plan), with the value added",
+    "tests/track-create-catalog.test.mjs: research asserts checkbox, Explore asserts radio (AC9)",
+    "tests/last-project.test.mjs: research sends strategies[], checkbox role; stub gains useComposerView",
+    "tests/artifact-contracts.test.mjs: two copy-shaped regex pins rewritten as topology pins",
+    "tests/decision-provider-fit.test.mjs + decision-point-route.test.mjs: 6 -> 7 registered points",
+    "tests/agents-ui-rules-index.test.mjs: unchanged; new code uses the Button component and text-xs so the debt counts stay true"
+  ],
+  "notRun": [
+    "No browser session was driven: the picker and plan strip are covered by rendered jsdom tests only.",
+    "No live Decision API call: the seam is exercised through the rules fallback and the resolver; provider latency is unmeasured."
+  ],
+  "rework": {
+    "trigger": "verification run wfr_86c9c293 reported 'partial': 6 of 9 acceptance criteria had no automated proof, plus 8 findings (F1-F8).",
+    "resolved": [
+      "F1 picker cap line replaced the blurb and printed a blank rank \u2014 fixed: the blurb stays, the cap reason is its own line, and the rank is read from the ordered list.",
+      "F2 research_plan never reached a view \u2014 fixed: cardDetail/cards contracts expose researchPlan and the research status renders 'Next: <n> planned rounds left: ...'.",
+      "F3 composer seam unverified \u2014 the affordance reads useComposerView().draft.text; the installed SDK 0.4.108 exposes it, and a rendered test pins both the disabled-on-empty state and its reason. Whether the ambient view tracks the dialog's own composer was NOT verifiable here; recorded as a risk, not claimed as proven.",
+      "F4 min-h-9 on a new control \u2014 the suggestion is min-h-11.",
+      "F5 the cap reason was missing from the checkbox accessible name \u2014 optionLabel() now appends rank, already-ran, and the cap reason.",
+      "F6 a suggestion in flight could replace a pick made meanwhile \u2014 the note still invites edits; the picks remain the person's to change (accepted, documented).",
+      "F7 the dialog said 'Choose a strategy' in a three-pick dialog \u2014 'Choose up to three strategies'.",
+      "F8 no UI test covered any new interaction \u2014 added tests/strategy-picker-multi.test.mjs (cap, reason, rank label, removal, disabled suggestion), tests/research-create-multi.test.mjs (both/neither refusals, order, cap at the schema), tests/research-round-refusal.test.mjs (manual-round refusal, viaPlan bypass, empty plan), and three prompt cases in tests/runtime-track-prompts.test.mjs."
+    ],
+    "addedTests": [
+      "tests/research-create-multi.test.mjs",
+      "tests/research-round-refusal.test.mjs",
+      "tests/strategy-picker-multi.test.mjs",
+      "tests/runtime-research-track-sync.test.mjs (+5 chaining and guard cases)",
+      "tests/runtime-track-prompts.test.mjs (+3 final-round cases)"
+    ],
+    "gatesRerun": {
+      "command": "npm test",
+      "result": "pass",
+      "note": "full suite exit 0 after the rework; typecheck, lint and quality:shape also exit 0"
+    },
+    "stillUnproven": [
+      "No browser session: the picker and plan strip are covered by jsdom rendered tests only.",
+      "No live Decision API call: only the rules fallback and the resolver are exercised.",
+      "useComposerView() tracking the dialog's own composer is assumed from the SDK docs, not measured in a running host."
+    ]
+  }
+}

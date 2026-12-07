@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsCompactViewport } from "@/components/ui/hooks/use-compact-viewport.js";
 import type { ResearchStrategyOption } from "./creation-settings";
+import { RESEARCH_PLAN_CAP } from "../../lib/research-plan.mjs";
 
 // Visual strategy picker shared by the creation modal and the follow-up
 // round dialog: search field over emoji radio-cards, single select, no
@@ -65,39 +66,51 @@ function StrategyEmptyState({ noun, query, onClear }: { noun: string; query: str
 
 // One strategy as an emoji radio-card: single select, already-ran badge,
 // blurb truncated with full text on hover.
-function StrategyOptionRow({ entry, selected, ran, disabled, groupName, onPick }: {
-  entry: ResearchStrategyOption; selected: boolean; ran: boolean; disabled?: boolean; groupName: string; onPick: (id: string) => void;
+function StrategyOptionRow({ entry, selected, ran, disabled, groupName, onPick, multiple = false, order = null, capped = false }: {
+  entry: ResearchStrategyOption; selected: boolean; ran: boolean; disabled?: boolean; groupName: string;
+  onPick: (id: string) => void; multiple?: boolean; order?: number | null; capped?: boolean;
 }) {
   return (
     <label
       className={`flex min-w-0 items-start gap-2.5 rounded-md border p-3 focus-within:outline focus-within:outline-2 focus-within:outline-primary ${disabled ? "opacity-60" : "cursor-pointer"} ${selected ? "border-primary bg-primary/5" : disabled ? "" : "hover:bg-muted/50"}`}
     >
       <input
-        type="radio"
+        type={multiple ? "checkbox" : "radio"}
         name={groupName}
         checked={selected}
         onChange={() => onPick(entry.id)}
         disabled={disabled}
         className="sr-only"
-        aria-label={`${entry.label}${ran ? " (already ran)" : ""}`}
+        aria-label={optionLabel(entry.label, { ran, order, capped: capped && !selected })}
       />
       <span aria-hidden className="text-xl leading-none">{entry.emoji}</span>
       <span className="min-w-0 flex-1">
         <span className={`flex flex-wrap items-center gap-2 text-sm ${selected ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
           {entry.label}
           {ran ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">already ran — runs again</span> : null}
-          {selected ? <span aria-hidden className="text-primary">✓</span> : null}
+          {multiple && order ? (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{order}</span>
+          ) : null}
+          {selected && !multiple ? <span aria-hidden className="text-primary">✓</span> : null}
         </span>
         <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={entry.blurb}>{entry.blurb}</span>
+        {capped && !selected ? (
+          <span className="mt-0.5 block text-xs text-muted-foreground">cap reached — remove one to swap</span>
+        ) : null}
       </span>
     </label>
   );
 }
 
 // Results: the empty state, or the capped scroll list of radio-cards.
-function StrategyResults({ visible, strategies, noun, query, legend, flash, value, runIds, disabled, groupName, onPick, onClearSearch }: {
-  visible: ResearchStrategyOption[]; strategies: ResearchStrategyOption[]; noun: string; query: string; legend: string; flash: boolean;
-  value: string | null; runIds: string[]; disabled?: boolean; groupName: string; onPick: (id: string) => void; onClearSearch: () => void;
+function StrategyResults({
+  visible, strategies, noun, query, legend, flash, value, values = [], multiple = false,
+  runIds, disabled, groupName, onPick, onClearSearch, cappedAll = false,
+}: {
+  visible: ResearchStrategyOption[]; strategies: ResearchStrategyOption[]; noun: string;
+  query: string; legend: string; flash: boolean; value: string | null; values?: string[];
+  multiple?: boolean; runIds: string[]; disabled?: boolean; groupName: string;
+  onPick: (id: string) => void; onClearSearch: () => void; cappedAll?: boolean;
 }) {
   if (visible.length === 0 && strategies.length > 0) {
     return <StrategyEmptyState noun={noun} query={query} onClear={onClearSearch} />;
@@ -107,11 +120,56 @@ function StrategyResults({ visible, strategies, noun, query, legend, flash, valu
       <fieldset className="grid gap-2">
       <legend className="sr-only">{legend}</legend>
       {visible.map((entry) => (
-        <StrategyOptionRow key={entry.id} entry={entry} selected={value === entry.id} ran={runIds.includes(entry.id)} disabled={disabled} groupName={groupName} onPick={onPick} />
+        <StrategyOptionRow
+          key={entry.id}
+          entry={entry}
+          selected={multiple ? values.includes(entry.id) : value === entry.id}
+          order={multiple ? (values.indexOf(entry.id) + 1 || null) : null}
+          ran={runIds.includes(entry.id)}
+          disabled={disabled || (cappedAll && !values.includes(entry.id))}
+          capped={cappedAll && !values.includes(entry.id)}
+          groupName={groupName}
+          onPick={onPick}
+          multiple={multiple}
+        />
       ))}
       </fieldset>
     </div>
   );
+}
+
+/**
+ * The row's accessible name: the label, then the state a sighted reader gets
+ * from a badge or a dimmed row — rank, already-ran, and the cap reason.
+ */
+function optionLabel(label: string, state: { ran: boolean; order?: number | null; capped?: boolean }): string {
+  const parts = [label];
+  if (state.ran) parts.push("already ran");
+  if (state.order) parts.push(`${state.order} in the plan`);
+  if (state.capped) parts.push("cap reached — remove one to swap");
+  return parts.join(", ");
+}
+
+/** The catalog filtered by the search field: identity, label, blurb, keywords. */
+function filterStrategies(strategies: ResearchStrategyOption[], query: string) {
+  const needle = query.trim().toLowerCase();
+  const visible = needle.length === 0
+    ? strategies
+    : strategies.filter((entry) =>
+      [entry.id, entry.label, entry.blurb, ...entry.keywords].join(" ").toLowerCase().includes(needle));
+  return { needle, visible };
+}
+
+/** "/" focuses the search field — never from inside another field. */
+function focusSearchOnSlash(
+  event: React.KeyboardEvent<HTMLDivElement>,
+  searchRef: React.RefObject<HTMLInputElement | null>,
+): void {
+  const target = event.target as HTMLElement | null;
+  if (event.key !== "/" || !target) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+  event.preventDefault();
+  searchRef.current?.focus();
 }
 
 // Attention flash: search focus plus a transient ring when the caller
@@ -128,10 +186,15 @@ function useAttentionFlash(signal: number, searchRef: React.RefObject<HTMLInputE
   return flash;
 }
 
-export function StrategyPicker({ strategies, value, onChange, runIds = [], groupName, disabled = false, attentionSignal = 0, noun = "strategies", legend = "Research strategy" }: {
+type StrategyPickerProps = {
   strategies: ResearchStrategyOption[];
   value: string | null;
   onChange: (id: string) => void;
+  /** Multi mode: ordered ids, and the toggle the row calls instead. */
+  values?: string[];
+  multiple?: boolean;
+  onToggle?: (id: string) => void;
+  cap?: number;
   runIds?: string[];
   groupName: string;
   disabled?: boolean;
@@ -139,8 +202,13 @@ export function StrategyPicker({ strategies, value, onChange, runIds = [], group
   // ring). Used when submit is blocked for want of a selection.
   attentionSignal?: number;
   noun?: string;
-  legend?: string;
-}) {
+  legend?: string;};
+
+export function StrategyPicker({
+  strategies, value, onChange, values = [], multiple = false, onToggle,
+  cap = RESEARCH_PLAN_CAP, runIds = [], groupName, disabled = false,
+  attentionSignal = 0, noun = "strategies", legend = "Research strategy",
+}: StrategyPickerProps) {
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement | null>(null);
   // Compact (mobile): the list keeps its ~4-row cap with inner scroll on
@@ -148,28 +216,32 @@ export function StrategyPicker({ strategies, value, onChange, runIds = [], group
   // Autofocus is desktop-only so the keyboard doesn't cover the list on open.
   const compact = useIsCompactViewport();
   const flash = useAttentionFlash(attentionSignal, searchRef);
-  const needle = query.trim().toLowerCase();
-  const visible = needle.length === 0
-    ? strategies
-    : strategies.filter((entry) => [entry.id, entry.label, entry.blurb, ...entry.keywords].join(" ").toLowerCase().includes(needle));
+  const { needle, visible } = filterStrategies(strategies, query);
   function clearSearch() {
     setQuery("");
     searchRef.current?.focus();
   }
   return (
-    <div
-      className="grid gap-2"
-      onKeyDown={(event) => {
-        const target = event.target as HTMLElement | null;
-        if (event.key === "/" && target && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
-          event.preventDefault();
-          searchRef.current?.focus();
-        }
-      }}
-    >
+    <div className="grid gap-2" onKeyDown={(event) => focusSearchOnSlash(event, searchRef)}>
       <StrategySearchField query={query} onQuery={setQuery} onClear={clearSearch} searchRef={searchRef} noun={noun} disabled={disabled} compact={compact} />
       <StrategyCountLine strategies={strategies} visible={visible} needle={needle} noun={noun} />
-      <StrategyResults visible={visible} strategies={strategies} noun={noun} query={query} legend={legend} flash={flash} value={value} runIds={runIds} disabled={disabled} groupName={groupName} onPick={onChange} onClearSearch={clearSearch} />
+      <StrategyResults
+        visible={visible}
+        strategies={strategies}
+        noun={noun}
+        query={query}
+        legend={legend}
+        flash={flash}
+        value={value}
+        values={values}
+        multiple={multiple}
+        runIds={runIds}
+        disabled={disabled}
+        groupName={groupName}
+        onPick={multiple ? (onToggle ?? onChange) : onChange}
+        onClearSearch={clearSearch}
+        cappedAll={multiple && values.length >= cap}
+      />
     </div>
   );
 }
