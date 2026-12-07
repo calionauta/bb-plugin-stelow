@@ -26,8 +26,10 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   philosophies per letter.
   Review gates are a pure multi-select (product spec, interface
   direction, build scopes, technical plan, code diff) with Select all /
-  Clear and one-click preset templates; nothing picked means Auto and the
-  composer remembers the last used selection.
+  Clear and no templates — a person picks each gate; nothing picked means
+  Auto and the composer remembers the last used selection. A card whose
+  stored mode is a legacy ladder name still resolves through the map in
+  `lib/review-gates.mjs`.
   The fixed-height dialog with inner scroll never jumps. Bordered
   settings sections visibly contain the controls. BB's own Project, Environment,
   branch, and provider/model controls are authoritative: the Project picker
