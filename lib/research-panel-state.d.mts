@@ -23,7 +23,7 @@ export function researchCardMatches(
 export function filterAndGroupResearchCards<T extends ResearchCard>(
   cards: T[],
   filters: ResearchFilters,
-): Record<string, T[]>;
+): Record<string, Array<T & { title: string; titleAbsent: boolean }>>;
 
 export function strategyLabelsById<T extends { id: string; label: string }>(
   strategies: T[],

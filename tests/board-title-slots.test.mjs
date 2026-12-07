@@ -2,15 +2,18 @@
  * The two board views that name a card in a list: the throughput rows and the
  * review queue.
  *
- * Both have the prompt in hand — the board's card payload carries it — so both
- * ask `cardTitle`, the same decision the tile asks. Rendered rather than pinned
- * as source text, because the defect was never a missing call: it was the
+ * Neither asks `cardTitle`: a list row prints the name its payload carries, and
+ * the payload was built where the card still had its prompt (the panel grouping
+ * for a list, `rowOf` for the queue). The rows are rendered here rather than
+ * pinned as source text, because the defect was never a missing call: it was the
  * heuristic printed in a title's weight, which only the output shows.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadComponent, renderTree, treeText, walk } from "./helpers/render-component.mjs";
 import * as cardNaming from "../lib/card-naming.mjs";
+import * as detailPresentation from "../lib/detail-presentation.mjs";
+import { filterAndGroupBuildCards } from "../lib/build-panel-state.mjs";
 import { reviewQueueRows, REVIEW_QUEUE_GATES } from "../lib/review-queue.mjs";
 
 const PROMPT = "# Bucket: select many cards, act on them, filter them, and share them";
@@ -61,26 +64,34 @@ const BuildList = loadComponent("components/board/track-lists.tsx", "BuildList",
     showScopeStrip: () => false,
   },
   "../../lib/workflow-vocabulary.mjs": {
-    BUILD_BOARD_COLUMN_LABELS: { in_progress: "In progress" },
-    BUILD_BOARD_VISIBLE_COLUMNS: ["in_progress"],
+    BUILD_BOARD_COLUMN_LABELS: { analysis: "Analysis" },
+    BUILD_BOARD_VISIBLE_COLUMNS: ["analysis"],
   },
   "../../lib/tracks.mjs": {
     LIGHTWEIGHT_COLUMN_LABELS: { open: "Open" },
     LIGHTWEIGHT_VISIBLE_COLUMNS: ["open"],
   },
-  "../../lib/detail-presentation.mjs": {
-    errorActivityLabel: () => "",
-    idleDurationLabel: () => "",
-    pausedActivityLabel: () => "",
-    pausedCardLabel: () => "",
-  },
+  "../../lib/detail-presentation.mjs": detailPresentation,
 });
 
-function listRows() {
+/** The groups a panel hands a list, built the way the panel builds them. */
+function groups(cards) {
+  return filterAndGroupBuildCards(cards, {
+    columns: ["analysis"],
+    projectIds: [],
+    intents: [],
+    statuses: [],
+    activities: [],
+    stages: [],
+    attention: false,
+  });
+}
+
+function listRows(cards = [card()]) {
   const tree = renderTree({
     type: BuildList,
     props: {
-      groups: { in_progress: [card()] },
+      groups: groups(cards),
       collapsed: {},
       onToggle: () => {},
       onOpenCard: () => {},
@@ -110,11 +121,10 @@ test("a throughput row shows the title, not the heuristic, and marks the absence
   assert.equal(row?.props["aria-label"], `Open card ${cardNaming.NO_TITLE_LABEL}.`,
     "and the row's accessible name carries the same decision");
 
-  const titled = card({ displayName: "Bucket modal alignment" });
   const tree = renderTree({
     type: BuildList,
     props: {
-      groups: { in_progress: [titled] },
+      groups: groups([card({ displayName: "Bucket modal alignment" })]),
       collapsed: {},
       onToggle: () => {},
       onOpenCard: () => {},
@@ -126,10 +136,11 @@ test("a throughput row shows the title, not the heuristic, and marks the absence
   assert.ok(!treeText(tree).includes(HEURISTIC), "and still no part of the description");
 });
 
-test("a review-queue row names the title, and falls back to the id", () => {
+test("a review-queue row names the title, and marks the absence", () => {
   const gate = REVIEW_QUEUE_GATES[0].id;
   const [untitled] = reviewQueueRows({ cards: [card({ stage: gate })], notifications: [], ledgerOk: false });
-  assert.equal(untitled.name, "card_uq739fxn", "an untitled card is named by its id, a reference");
+  assert.equal(untitled.name, cardNaming.NO_TITLE_LABEL, "an untitled card carries the board's marker");
+  assert.equal(untitled.titleAbsent, true, "and says the name is an absence, so the rail can mute it");
   assert.notEqual(untitled.name, HEURISTIC, "never the description's opening");
 
   const named = card({ displayName: "Bucket modal alignment", stage: gate });

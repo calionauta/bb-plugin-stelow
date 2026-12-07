@@ -20,6 +20,7 @@ import {
   openLedger,
   reset,
   stubRpc,
+  unsettledCard,
 } from "./helpers/review-queue-fixture.mjs";
 
 /**
@@ -381,6 +382,18 @@ const rowCell = (index) => rows()[index].querySelectorAll("span")[2].textContent
   fireEvent.click(trigger());
   assert.equal(rows().length, 3, "and the rail behind the chip lists all three");
   assert.equal(document.querySelector("[data-review-queue-unowned]").textContent.trim(), "+3 without an owner");
+  reset();
+}
+
+// --- 10. An unsettled title is an absence, printed and announced as one ----
+{
+  render(h(ReviewQueue, { rpc: stubRpc([]), cards: [unsettledCard], onOpenCard: () => {} }));
+  await waitFor(() => assert.match(trigger().textContent, /0 \+1/));
+  fireEvent.click(trigger());
+  const name = rows()[0].querySelector("span");
+  assert.equal(name.textContent, "No title yet", "the board's marker, never the description's opening");
+  assert.ok(name.className.includes("text-muted-foreground"), "in the muted tone of a value the card lacks");
+  assert.ok(rows()[0].getAttribute("aria-label").startsWith("No title yet, "), "and announced as an absence");
   reset();
 }
 
