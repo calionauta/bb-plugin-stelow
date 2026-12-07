@@ -9,6 +9,7 @@ import { advanceExecutionGates } from "../lib/build-gates.mjs";
 import { blockingFailedRun, failedRunRefusal } from "../lib/failed-run-gate.mjs";
 import { isDoneStatus } from "../lib/trackables.mjs";
 import { buildRegistry, canStart, dependencyCycles } from "../lib/trackable-relations.mjs";
+import { cardTaskReconciliationRefusal } from "./scope-batch-gates.js";
 import { latestSpecTech, loadCardScopes } from "./scopes.js";
 import type {
   AdvanceDeps,
@@ -67,6 +68,14 @@ export async function prepareAdvance(
   // to the work that was lost, not to the work that is next.
   const failed = blockingFailedRun(deps.db, input.card.id, input.card.stage);
   if (failed) return { error: failedRunRefusal(failed) };
+  // A build leaving execution closes the stage that owns its scopes, and the
+  // spec's task table rides along: a row no worker claimed is work nobody did,
+  // so the stage cannot close over it. Entering execution is the opposite case —
+  // unclaimed rows are what a scope starts with, and refusing there would block
+  // the card that is about to seed them. Read-only, so a `--dry-run` gets the
+  // same answer the real advance would.
+  const stale = stageCloseRefusal(input);
+  if (stale) return { error: stale };
   if (input.dryRun) return { route: null, note: "", evidence: "" };
   if (input.stage !== "execution") return routePreflight(deps, input, "", null);
   const loopNote = input.includeRework ? await deps.reworkNote(input.card) : "";
@@ -92,6 +101,19 @@ async function routePreflight(
     ? `${syncedCount ?? 0} synced scope(s)`
     : "execution preflight passed";
   return { route, note, evidence };
+}
+
+/**
+ * The stage that owns the scopes, closing. `bb stelow advance audit` is the
+ * other door out of execution from `done`: both end the work the scopes
+ * describe, so both refuse over the same rows.
+ */
+function stageCloseRefusal(input: PreflightInput): string | null {
+  if (input.card.kind !== "build" || input.stage !== "audit") return null;
+  return cardTaskReconciliationRefusal({
+    trackedScopes: loadCardScopes(input.rootPath, input.card.id, { mergePlanned: false }),
+    specContent: latestSpecTech(input.rootPath, input.card.id)?.content ?? null,
+  });
 }
 
 /**

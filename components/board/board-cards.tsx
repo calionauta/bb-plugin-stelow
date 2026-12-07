@@ -319,17 +319,19 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
  * with the scopes, and this never duplicates them elsewhere on the tile.
  */
 function BoardCardProgress({ card }: { card: BoardCardItem }) {
-  if (card.scopeSummary.scopesTotal === 0) return null;
-  const title =
-    `${card.scopeSummary.scopesDone} of ${card.scopeSummary.scopesTotal} scopes done · `
-    + `${card.scopeSummary.tasksDone} of ${card.scopeSummary.tasksTotal} tasks done`
-    + (card.scopeSummary.elapsedMs != null ? ` · ${formatDuration(card.scopeSummary.elapsedMs)} elapsed` : "");
+  const { scopesDone, scopesTotal, tasksDone, tasksTotal, elapsedMs } = card.scopeSummary;
+  if (scopesTotal === 0) return null;
+  // A tracker with no task status gets no task figure: `0/0` claims the same
+  // thing `0/N` did, and the card page suppresses it for the same reason.
+  const tasks = tasksTotal > 0 ? ` · ${tasksDone}/${tasksTotal} tasks` : "";
+  const tasksTitle = tasksTotal > 0 ? ` · ${tasksDone} of ${tasksTotal} tasks done` : "";
+  const elapsed = elapsedMs != null ? ` · ${formatDuration(elapsedMs)} elapsed` : "";
+  const title = `${scopesDone} of ${scopesTotal} scopes done${tasksTitle}${elapsed}`;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-      <ScopeStrip done={card.scopeSummary.scopesDone} total={card.scopeSummary.scopesTotal} />
+      <ScopeStrip done={scopesDone} total={scopesTotal} />
       <span className="whitespace-nowrap text-muted-foreground" title={title}>
-        ✓ {card.scopeSummary.scopesDone}/{card.scopeSummary.scopesTotal} scopes · {card.scopeSummary.tasksDone}/{card.scopeSummary.tasksTotal} tasks
-        {card.scopeSummary.elapsedMs != null ? ` · ${formatDuration(card.scopeSummary.elapsedMs)} elapsed` : ""}
+        ✓ {scopesDone}/{scopesTotal} scopes{tasks}{elapsed}
       </span>
     </div>
   );

@@ -1,5 +1,6 @@
 /**
- * The two scope-batch gates the `bb stelow scope` CLI path reads.
+ * The two scope-batch gates the `bb stelow scope` CLI path reads, and the task
+ * reconciliation gate both that path and `done` read before either may finish.
  *
  * A card running a batch is a card with N scopes in flight, so the single-scope
  * command can no longer trust "this scope is mine" to mean "this scope is
@@ -13,6 +14,8 @@
  * retry, merge, cancel) lives in `scope-batch.ts`, and this module only decides
  * whether one CLI call may proceed.
  */
+import { isDoneStatus, isSkippedStatus } from "../lib/trackables.mjs";
+import { plannedTaskGhosts } from "../lib/spec-scope-reader.mjs";
 import {
   admitScopeBatchRun,
   batchIdsForCard,
@@ -28,6 +31,82 @@ import {
 function scopeIdOf(scope: BatchScope): string | null {
   const id = scope?.scopeId ?? scope?.id;
   return typeof id === "string" && id ? id : null;
+}
+
+/**
+ * The reconciliation gate: nothing finishes while its tasks are unresolved.
+ *
+ * Two halves, one rule. A tracked task still `in-progress` is work a worker
+ * started and nobody finished; a row the technical spec's task table declares
+ * and no worker ever seeded or claimed is work nobody did, and a scope closing
+ * over it certifies a plan as if it were the work. Excluding those rows from
+ * the card's counts is a display decision — this is the half that stops a
+ * scope, a stage or a card completing while they stand unaccounted for.
+ *
+ * Both exits are named, because a refusal with no door is a deadlock with a good
+ * error message: claim the row, or remove/adapt it with a recorded reason.
+ */
+export function taskReconciliationRefusal(
+  subject: string,
+  open: Array<{ id?: unknown; name?: unknown }>,
+  unclaimed: Array<{ id?: unknown; name?: unknown; scopeId?: unknown }>,
+): string | null {
+  const lines: string[] = [];
+  const openRows = open.map((task) => taskLabel(task));
+  if (openRows.length > 0) {
+    lines.push(
+      `${subject} cannot complete: ${openRows.length} tracked task(s) are still open — work a worker started `
+      + `and nobody finished: ${openRows.join(", ")}. Mark each one done or skipped before finishing.`,
+    );
+  }
+  const unclaimedRows = unclaimed.map((task) => taskLabel(task, task.scopeId));
+  if (unclaimedRows.length > 0) {
+    lines.push(
+      `${subject} cannot complete: ${unclaimedRows.length} task(s) the technical spec declares were never `
+      + "claimed by any worker. A spec row is a projection of a document, not work somebody did:",
+      ...unclaimedRows.map((row) => `  - ${row}`),
+      "Two exits, either one: claim the row (`bb stelow scope seed-tasks --scope <id> --tasks '<json array>'`,"
+      + " then mark it done or skipped), or remove/adapt it in the plan, record why, and run the transition again.",
+    );
+  }
+  return lines.length === 0 ? null : lines.join("\n");
+}
+
+function taskLabel(task: { id?: unknown; name?: unknown }, scopeId?: unknown): string {
+  const id = typeof task?.id === "string" && task.id ? task.id : "(unnamed task)";
+  const label = typeof task?.name === "string" && task.name ? `${id} ${task.name}` : id;
+  return typeof scopeId === "string" && scopeId ? `${scopeId}: ${label}` : label;
+}
+
+/** A scope's own rows, for the `scope done` path: its tracked tasks still open,
+ * and the spec rows nobody claimed for it. */
+export function scopeTaskReconciliationRefusal(args: {
+  scopeId: string;
+  trackedScopes: unknown;
+  specContent: unknown;
+}): string | null {
+  const scopes = Array.isArray(args.trackedScopes) ? args.trackedScopes as Array<{ id?: string; tasks?: unknown }> : [];
+  const scope = scopes.find((candidate) => candidate?.id === args.scopeId);
+  return taskReconciliationRefusal(
+    `Scope ${args.scopeId}`,
+    openTasksOf(scope?.tasks),
+    plannedTaskGhosts(scopes, args.specContent).filter((row) => row.scopeId === args.scopeId),
+  );
+}
+
+/** The card's side of the same rule, for `done`: tracked work is already refused
+ * by the scope-status and containment gates above it, each naming its own exit,
+ * so this half adds only the rows nobody claimed. */
+export function cardTaskReconciliationRefusal(args: {
+  trackedScopes: unknown;
+  specContent: unknown;
+}): string | null {
+  return taskReconciliationRefusal("This card", [], plannedTaskGhosts(args.trackedScopes, args.specContent));
+}
+
+function openTasksOf(tasks: unknown): Array<{ id?: unknown; name?: unknown }> {
+  const rows = Array.isArray(tasks) ? tasks as Array<{ id?: unknown; name?: unknown; status?: string }> : [];
+  return rows.filter((task) => task && !isDoneStatus(task.status) && !isSkippedStatus(task.status));
 }
 
 /**

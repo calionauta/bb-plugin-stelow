@@ -98,12 +98,23 @@ assert.deepEqual(diagnoseScopeSync({ specContent: null, syncedCount: 0 }).state,
 // Entry/done refusals live in lib/build-gates.mjs (order-tested there);
 // this file pins the reader behavior they build on.
 
-// Planned tasks enrich synced scopes only: tracked tasks win on conflict,
-// blocks without a synced scope invent nothing.
+// Planned rows never join the tasks: a task is a claim by a worker, a spec row
+// is a projection of a document, and storing them as one list is how a card read
+// "12/12 scopes complete" beside a task total nobody could account for. They
+// land in `unclaimedTasks` — displayed, never counted.
 const tracked = [{ id: "scope-1", name: "Overlay split", status: "pending", tasks: [{ id: "scope-1-t1", name: "Split overlay root", status: "done" }] }];
 const merged = mergePlannedTasks(tracked, HUMAN_SPEC);
-assert.equal(merged[0].tasks.length, 2, "planned task joins the synced scope");
+assert.equal(merged[0].tasks.length, 1, "the claimed task is the whole task list");
 assert.equal(merged[0].tasks[0].status, "done", "tracked status wins on id conflict");
+assert.deepEqual(
+  merged[0].unclaimedTasks.map((task) => task.id),
+  ["1.2"],
+  "the spec row nobody claimed is named apart, so the card can show it without counting it",
+);
+assert.equal(merged[0].unclaimedTasks[0].status, undefined, "and it carries no status: `pending` is the lie that made a document count as work");
+assert.equal(merged[0].unclaimedTasks[0].note, "Done: Trigger opens overlay", "its done criterion still reaches the card");
+const named = merged[0].tasks.concat(merged[0].unclaimedTasks).map((task) => task.id);
+assert.deepEqual([...new Set(named)], named, "a row claimed by name (1.1) is not repeated as unclaimed");
 assert.deepEqual(mergePlannedTasks([], HUMAN_SPEC), [], "no synced scope means nothing invented");
 assert.deepEqual(mergePlannedTasks(tracked, null), tracked, "missing spec returns tracking untouched");
 
@@ -115,8 +126,9 @@ const seeded = [{ id: "scope-1", name: "Overlay split", status: "in-progress", t
   { id: "scope-9-t9", name: "Unrelated", status: "pending", source: "discovered" },
 ] }];
 const reseeded = mergePlannedTasks(seeded, HUMAN_SPEC);
-assert.equal(reseeded[0].tasks.length, 3, "same-name planned task dedupes across id schemes, the rest unions");
+assert.equal(reseeded[0].tasks.length, 2, "same-name planned task dedupes across id schemes, the rest unions");
 assert.equal(reseeded[0].tasks[0].status, "done", "seeded status survives the merge");
+assert.deepEqual(reseeded[0].unclaimedTasks.map((task) => task.id), ["1.2"], "and the unclaimed half is still separated");
 
 console.log("scope sync guard test ok: dialects, task extraction, merge, ghosts");
 
