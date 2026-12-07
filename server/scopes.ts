@@ -14,20 +14,14 @@ import { isSpecTechFile, plansRelDir } from "../lib/tracking-paths.mjs";
 import { mergePlannedTasks } from "../lib/spec-scope-reader.mjs";
 import { workflowEntryForOwner, workflowStateRelativeDir } from "../lib/workflow-state-identity.mjs";
 import { array, record, text, type LooseRecord } from "./runtime/values.js";
-import { scopeDoneGate, scopeStartGate } from "./scope-batch-gates.js";
+import { scopeDoneGate, scopeStartGate, scopeTaskReconciliationRefusal } from "./scope-batch-gates.js";
 import type { ScopeBatchDb } from "./scope-batch.js";
 import { trailScopeSteals } from "../lib/lock-blocked.mjs";
 
-export type ScopeStatus =
-  | "pending"
-  | "in-progress"
-  | "blocked"
-  | "done"
-  | "completed"
-  | "skipped"
-  | "failed"
-  | "escalated";
+// One list, two uses: the union type and the membership set cannot drift apart.
+const SCOPE_STATUSES = ["pending", "in-progress", "blocked", "done", "completed", "skipped", "failed", "escalated"] as const;
 
+export type ScopeStatus = (typeof SCOPE_STATUSES)[number];
 
 export interface ScopeTask {
   id: string;
@@ -61,16 +55,7 @@ export interface WorkflowScope {
   tasks: ScopeTask[];
 }
 
-const STATUSES: ReadonlySet<string> = new Set<string>([
-  "pending",
-  "in-progress",
-  "blocked",
-  "done",
-  "completed",
-  "skipped",
-  "failed",
-  "escalated",
-]);
+const STATUSES: ReadonlySet<string> = new Set(SCOPE_STATUSES);
 
 function strings(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -298,7 +283,7 @@ async function resolveScopeContext<TCard extends ScopeCliCard>(
 /**
  * A start-gate refusal, formatted once.
  *
- * The `done` gate's refusal is deliberately not folded in: it carries the
+ * The batch `done` gate's refusal is deliberately not folded in: it carries the
  * helper's stdout forward, and a formatter that could produce either shape
  * would be the thing it replaced. The conflicts slice is bounded because a
  * refusal is read on one screen, and the alternative to a bound is a wall.
@@ -324,6 +309,14 @@ export async function runScopeCommand<TCard extends ScopeCliCard>(
   }
   if (context.guard) return { exitCode: 1, stderr: context.guard };
   const { card, rootPath, stateDir } = context;
+  // Task reconciliation, BEFORE the helper writes: a refusal after the write is
+  // a report, not a gate. Open tracked tasks and unclaimed spec rows both block.
+  if (card && parsed.op === "done") {
+    const trackedScopes = loadCardScopes(rootPath, card.id, { mergePlanned: false });
+    const specContent = latestSpecTech(rootPath, card.id)?.content ?? null;
+    const refusal = scopeTaskReconciliationRefusal({ scopeId: parsed.scopeId!, trackedScopes, specContent });
+    if (refusal) return { exitCode: 1, stderr: refusal };
+  }
   // Scope-batch start gate (admission + spawn): dormant unless the card
   // holds batch-namespaced claims. A refused batch never reaches the
   // helper, so no partial dispatch can happen.
@@ -371,24 +364,25 @@ export async function runScopeCommand<TCard extends ScopeCliCard>(
       // Release failures never undo a committed helper transition.
     }
   }
-  if (card) {
-    try {
-      deps.recordTrackableEvent({
-        cardId: card.id,
-        kind: "scope",
-        trackableId: parsed.scopeId!,
-        transition: SCOPE_TRANSITIONS[
-          parsed.op as keyof typeof SCOPE_TRANSITIONS
-        ] ?? "completed",
-        actor: "worker",
-        evidence: result.stdout.slice(0, 200),
-      });
-    } catch {
-      // The trail is durable evidence, but it must not undo a committed transition.
-    }
-    deps.bb.realtime.publish("card-state", { cardId: card.id });
-    deps.bb.realtime.publish("board-changed", { cardId: card.id });
-  }
+  if (card) trailScopeTransition(deps, card, parsed, result.stdout);
   return { exitCode: 0, stdout: result.stdout };
+}
+
+/** The card's record of a scope transition: one trail entry and the two publishes
+ * the board listens to. Extracted from `runScopeCommand`, which had no room left. */
+function trailScopeTransition<TCard extends ScopeCliCard>(
+  deps: ScopeCommandDeps<TCard>, card: TCard, parsed: { op?: string; scopeId?: string | null }, stdout: string,
+) {
+  try {
+    deps.recordTrackableEvent({
+      cardId: card.id, kind: "scope", trackableId: parsed.scopeId!, actor: "worker",
+      transition: SCOPE_TRANSITIONS[parsed.op as keyof typeof SCOPE_TRANSITIONS] ?? "completed",
+      evidence: stdout.slice(0, 200),
+    });
+  } catch {
+    // The trail is durable evidence, but it must not undo a committed transition.
+  }
+  deps.bb.realtime.publish("card-state", { cardId: card.id });
+  deps.bb.realtime.publish("board-changed", { cardId: card.id });
 }
 

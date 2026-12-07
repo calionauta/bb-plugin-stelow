@@ -5,6 +5,7 @@ import { DisclosureChevron, SUMMARY_BASE, SUMMARY_LINK } from "../disclosure";
 import { Pill } from "../dashboard/build-status-pills";
 
 import { scopeClaimLines, type ScopeClaimTone } from "../../lib/lock-blocked.mjs";
+import { isDoneStatus } from "../../lib/trackables.mjs";
 import { orderScopes, statusRank } from "../../lib/scope-order.mjs";
 import { ScopeConditions, ScopeDependencies, sharedConditionTypesFor } from "./scope-relations";
 import { TEXT_META, TEXT_SECTION } from "../../lib/design-tokens";
@@ -18,9 +19,10 @@ import type {
   ScopeBlockedFile,
   ScopeListScope,
   ScopeListTask,
+  ScopeUnclaimedTask,
 } from "./scope-types";
 
-export type { ScopeBlockedFile, ScopeListScope, ScopeListTask };
+export type { ScopeBlockedFile, ScopeListScope, ScopeListTask, ScopeUnclaimedTask };
 
 /**
  * A condition is a fault the reader has to act on, so it is named once here
@@ -43,16 +45,52 @@ export type ScopeStatusFns = {
   statusLabel: (status: string) => string;
 };
 
-function ScopeTasks({ tasks, fns }: { tasks: ScopeListTask[]; fns: ScopeStatusFns }) {
-  if (tasks.length === 0) {
-    return <p className={TEXT_META}>No tasks tracked for this scope.</p>;
+function unclaimedRows(scope: ScopeListScope): ScopeUnclaimedTask[] {
+  return scope.unclaimedTasks ?? [];
+}
+
+/** Why a scope has no tasks: a spec nobody claimed, a scope that closed on its
+ * record, and a plain rework scope read identically before — actionable for two
+ * of the three. */
+function noTasksExplanation(scope: ScopeListScope, unclaimedCount: number): string {
+  if (unclaimedCount > 0) {
+    return `${unclaimedCount} row(s) the technical spec declares for this scope, none claimed by a worker — `
+      + "a plan is a projection, so nothing here is work yet. Seed them "
+      + "(`bb stelow scope seed-tasks`) and mark each done or skipped, or drop them from the plan.";
   }
-  const tasksSorted = [...tasks].sort((a, b) => statusRank(a.status) - statusRank(b.status));
+  if (isDoneStatus(scope.status)) return "The tracker recorded no task status for this scope — it closed on its record, not on a task list.";
+  if (scope.source === "audit-gap") return "Rework scope: it was opened for an escalated gap and carries no task list of its own.";
+  return "No tasks tracked for this scope.";
+}
+
+/** The spec rows, named so a refusal can point at them. */
+function UnclaimedTasks({ tasks }: { tasks: ScopeUnclaimedTask[] }) {
+  return (
+    <div className="space-y-1.5">
+      <h5 className={TEXT_SECTION}>Unclaimed ({tasks.length})</h5>
+      <ul className="space-y-1.5">
+        {tasks.map((task) => (
+          <li key={task.id} className="text-sm">
+            <span className="font-mono">{task.id}</span> {task.name}
+            {task.note ? <div className={TEXT_META}>{task.note}</div> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ScopeTasks({ scope, fns }: { scope: ScopeListScope; fns: ScopeStatusFns }) {
+  const unclaimed = unclaimedRows(scope);
+  const tasksSorted = [...scope.tasks].sort((a, b) => statusRank(a.status) - statusRank(b.status));
   const done = tasksSorted.filter((task) => statusRank(task.status) === 4).length;
+  const tone = unclaimed.length > 0 ? CONDITION_TEXT : TEXT_META;
+  const none = <p className={tone} role={unclaimed.length > 0 ? "note" : undefined}>{noTasksExplanation(scope, unclaimed.length)}</p>;
   return (
     <div className="space-y-2">
-      <h5 className={TEXT_SECTION}>Tasks ({done}/{tasksSorted.length})</h5>
-      <ul className="space-y-1.5">
+      {tasksSorted.length > 0 ? <h5 className={TEXT_SECTION}>Tasks ({done}/{tasksSorted.length})</h5> : none}
+      {tasksSorted.length > 0 ? (
+        <ul className="space-y-1.5">
         {tasksSorted.map((task) => (
           <li key={task.id} className="flex items-start gap-2 text-sm">
             <span className="mt-0.5 font-mono" aria-hidden>{fns.statusGlyph(task.status)}</span>
@@ -82,6 +120,8 @@ function ScopeTasks({ tasks, fns }: { tasks: ScopeListTask[]; fns: ScopeStatusFn
           </li>
         ))}
       </ul>
+      ) : null}
+      {unclaimed.length > 0 ? <UnclaimedTasks tasks={unclaimed} /> : null}
     </div>
   );
 }
@@ -169,7 +209,7 @@ function ScopeBody({ scope, fns, sharedTypes }: {
           last — under three evidence lines — so a scope with real work in it
           looked identical to one with none. */}
       <div className="mt-3">
-        <ScopeTasks tasks={scope.tasks} fns={fns} />
+        <ScopeTasks scope={scope} fns={fns} />
       </div>
     </>
   );
@@ -270,6 +310,7 @@ function ScopeSummaryRow({
   elapsedMs: number | null;
   fns: ScopeStatusFns;
 }) {
+  const unclaimedCount = unclaimedRows(scope).length;
   return (
     <div className="flex flex-wrap items-center gap-1">
       <DisclosureChevron open={isOpen} />
@@ -293,6 +334,8 @@ function ScopeSummaryRow({
       <ScopeMeasures
         taskCount={scope.tasks.length}
         tasksDone={tasksDone}
+        unclaimedCount={unclaimedCount}
+        status={scope.status}
         elapsedMs={elapsedMs}
         blockedNow={blockedNow}
         waitCount={waitCount}
@@ -313,12 +356,16 @@ function ScopeSummaryRow({
 function ScopeMeasures({
   taskCount,
   tasksDone,
+  unclaimedCount,
+  status,
   elapsedMs,
   blockedNow,
   waitCount,
 }: {
   taskCount: number;
   tasksDone: number;
+  unclaimedCount: number;
+  status: string;
   elapsedMs: number | null;
   blockedNow: boolean;
   waitCount: number;
@@ -326,8 +373,18 @@ function ScopeMeasures({
   return (
     <>
       {taskCount > 0 ? (
-        <span className={TEXT_META} title={`${tasksDone} of ${taskCount} tasks done`}>
+        <span className={TEXT_META} title={`${tasksDone} of ${taskCount} claimed tasks done`}>
           {tasksDone}/{taskCount} tasks
+        </span>
+      ) : null}
+      {taskCount === 0 && isDoneStatus(status) ? (
+        <span className={TEXT_META} title="This scope closed on its record — the tracker holds no task status for it">
+          · no task status recorded
+        </span>
+      ) : null}
+      {unclaimedCount > 0 ? (
+        <span className={TEXT_META} title={"Rows the technical spec declares that no worker claimed — they are not work until they are seeded"}>
+          · {unclaimedCount} unclaimed
         </span>
       ) : null}
       {elapsedMs != null ? <span className={TEXT_META}>· {formatDuration(elapsedMs)}</span> : null}
