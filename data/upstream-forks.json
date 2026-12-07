@@ -1,8 +1,69 @@
 {
   "$comment": "Versioned upstream-first allowlist. Every vendored path that differs from the pinned upstream commit must be named here with its reason, or scripts/check-upstream-drift.mjs (CI) fails. Behavioral entries document standing host policy divergences from upstream playbook defaults. A fork healed by an upstream sync goes stale (warned, then dropped) — never widened silently.",
-  "pin": "dee1ac4eed24a011e5426d7f11d661fbcf063def",
+  "pin": "1c2c042213da38237582d79579205f908eb89fe8",
   "upstream_version": "0.88.12-alpha",
   "forks": [
+    {
+      "path": "scripts/stelow",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync",
+      "local": "data/stelow"
+    },
+    {
+      "path": "skills/stelow-workflow-execution-critique/references/workflow-audit.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/references/cli-tools/goals.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/references/cli-tools/read-config.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/references/cli-tools/read-config.sh",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/references/state-contract.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/stages.schema.json",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/stages.yaml",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-orchestrator/stages/execution-critique.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-scope-executor/references/records-and-tasks.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-scope-executor/references/step-3-feature.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
+    {
+      "path": "skills/stelow-workflow-tech-planning/references/tech-output.md",
+      "reason": "Deferred sweep: still the previous pin's copy. Upstream #136/#137 rewrote it, unrelated to the answered-by-config rule this pin is for, so the file waits for the next full sync — drop this entry then.",
+      "status": "deferred-sync"
+    },
     {
       "area": "fail-observed-vs-tdd",
       "reason": "Upstream testing guidance prescribes fail-observed guards and in-loop TDD red-green; the host forbids agent self-certification in-loop (measured harm: ProgramBench 2026 -3.6pp at +55% cost, DeepSWE 2026 zero gain). New-behavior tests are human-described or fresh-context authored/red-teamed instead. Standing policy, not a file diff.",

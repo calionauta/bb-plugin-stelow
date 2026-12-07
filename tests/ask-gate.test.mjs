@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { requiredForStage, validateAskContracts } from "../lib/question-contracts.mjs";
 import { decideAskGate } from "../lib/question-gate.mjs";
+import { declaredWorkflowConfig, parseWorkflowConfig } from "../lib/workflow-config.mjs";
 
 // The dispatcher fixes pipeline order once: duplicate, then intent, then
 // evidence. Every matrix row below pins which refusal wins when several
@@ -139,4 +141,40 @@ assert.equal(
   "--force bypasses malformed shape too, like the rest of the intent family",
 );
 
-console.log("ask gate test ok: duplicate, intent, evidence precedence pinned");
+/* ---- an ask the card's configuration already answered is refused ---- */
+// Same rule as the stage checklist (lib/question-contracts): the catalog names
+// the configuration key, so declaring a configured contract is refused with the
+// reason instead of interrupting the human with a decision already made.
+// Built the way the host's call sites build it — gate set plus mode label, from
+// a real state.md — because that is the shape a card actually reaches.
+function setupChecklistFor(state) {
+  const { explorationCount, reviewMode, reviewGates } = parseWorkflowConfig(state, { strict: true });
+  return requiredForStage({
+    stage: "setup",
+    explorationCount: explorationCount ?? undefined,
+    reviewMode: reviewGates ?? reviewMode ?? [],
+    mode: reviewMode ?? undefined,
+    config: declaredWorkflowConfig(state),
+  });
+}
+const configuredChecklist = setupChecklistFor("---\nquality: production\nexploration_count: 3\nreview_mode: Auto\n---\n");
+assert.match(
+  validateAskContracts([{ contractId: "quality-declaration" }], configuredChecklist).error ?? "",
+  /Answered by the card's configuration: quality = production/,
+  "asking a configured question is refused, naming the configuration that answered it",
+);
+assert.equal(
+  validateAskContracts([{ contractId: "review-mode-declaration" }], configuredChecklist).ok,
+  false,
+  "every configured setup row is refused, not just the two the card reported",
+);
+assert.equal(
+  validateAskContracts(
+    [{ contractId: "review-mode-declaration" }],
+    setupChecklistFor("---\nquality: production\n---\n"),
+  ).ok,
+  true,
+  "a question the card did not configure is still askable",
+);
+
+console.log("ask gate test ok: duplicate, intent, evidence precedence pinned; configured questions refused on the way in");

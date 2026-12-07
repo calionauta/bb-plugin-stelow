@@ -17,7 +17,7 @@ import {
 } from "../../lib/artifact-manifest.mjs";
 import { buildDocDepths } from "../../lib/artifact-validation.mjs";
 import { reviewCoversFingerprint } from "../../lib/review-verdict.mjs";
-import { parseWorkflowConfig } from "../../lib/workflow-config.mjs";
+import { declaredWorkflowConfig, parseWorkflowConfig } from "../../lib/workflow-config.mjs";
 import { requiredForStage } from "../../lib/question-contracts.mjs";
 import { publicationSource } from "../../lib/vcs-publication.mjs";
 import { ROUNDS_DIR } from "../../lib/research-rounds.mjs";
@@ -277,5 +277,7 @@ async function checklistFor(
     stage,
     explorationCount: explorationCount ?? undefined,
     reviewMode: reviewGates ?? reviewMode ?? [],
+    mode: reviewMode ?? undefined,
+    config: declaredWorkflowConfig(state),
   });
 }

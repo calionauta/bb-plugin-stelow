@@ -9,10 +9,12 @@ export type QuestionContract = {
   appetite?: string[];
   exploration_min_count?: number;
   evidence?: string;
+  /** The configuration key that answers this question, when the catalog has one. */
+  answered_by_config?: string;
   receipt: string;
 };
 
-export function requiredForStage(input?: { stage?: string; reviewMode?: string | string[]; appetite?: string; explorationCount?: number; kind?: QuestionContract["kind"] }): Array<Pick<QuestionContract, "id" | "kind" | "receipt">>;
+export function requiredForStage(input?: { stage?: string; reviewMode?: string | string[]; mode?: string; appetite?: string; explorationCount?: number; config?: Record<string, unknown>; kind?: QuestionContract["kind"] }): Array<Pick<QuestionContract, "id" | "kind" | "receipt"> & { reason?: string }>;
 
 /* merged from lib/ask-contracts.d.mts */
 type RunResult = { changes: number };

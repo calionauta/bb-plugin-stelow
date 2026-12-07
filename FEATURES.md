@@ -1369,6 +1369,29 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   Marking only the first fixed nothing: on a real card the worker attached no
   document, the host injected the stage's own `interfaces.md` into all four
   options, and every row claimed it as its own evidence.
+- **A question the card already answered is never asked again**
+  (`lib/question-contracts.mjs`, `lib/workflow-config.mjs`). Reported from
+  `card_kgbgdckt`: card_r1u468bh asked for **Rigor** (production versus
+  experimental) and for **how many design directions to compare** (`2 + hybrid`,
+  `3 + hybrid`, `1 single`), both of which had been chosen when the card was
+  created. The catalog, not the host, decides which questions those are: an
+  entry declares the configuration key that answers it (`answered_by_config`:
+  `quality`, `exploration_count`, `review_mode` today) and
+  `requiredForStage({ config })` reads that key off the card's declared
+  configuration, so the row comes back as `kind: "skip"` carrying the reason
+  (`Answered by the card's configuration: quality = production.`) instead of a
+  question — the trail says why nobody was asked. An ask that declares such a
+  contract is refused with the same sentence rather than reaching a person, and
+  a skip never blocks its stage. Only what the card *declared* counts (either
+  spelling of one decision: a declared `review_gates` reports its
+  `review_mode` label and vice versa), so a question no configuration answers
+  is still asked and still gates the stage: setup's review-mode declaration on
+  a card that set neither, `assumptions-confirmed` at shape. Rows that declare
+  no `gate` are owed on the gate-set path too — the card's mode label decides —
+  because that is the path every real card advances on, and every row comes back
+  with a receipt string so `checkAdvanceContracts` refuses on an unanswered
+  question instead of failing open. Adding the key upstream is enough to skip a
+  new question here — no host id list, no second mapping of the field.
 - **A card question is this plugin's own** (`pendingAsks`, `lib/ask-timeout.mjs`).
   The host returns every pending interaction on a worker thread, including the
   built-in `ask-user-question` tool's, and both are `origin.kind: "plugin"`. The

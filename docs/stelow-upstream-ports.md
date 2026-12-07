@@ -318,3 +318,108 @@ Audited and **not** portable, with the reason for each:
   on English status vocabulary. A host localising its messages needs its own
   cue list, and copying the regex without the rule is how a portable module goes
   wrong.
+
+# A question the card already answered is never asked again
+
+Card `card_r1u468bh` asked for **Rigor** (production versus experimental) and for
+**how many design directions to compare** (`2 + hybrid`, `3 + hybrid`,
+`1 single`), and both had been chosen when the card was created. The defect was
+reported against this plugin (`card_kgbgdckt`), and only part of the fix is
+upstream: the generated catalog gained one field, `answered_by_config`, on a
+question entry (upstream #138, carried by this plugin's pin `1c2c0422`). What the
+host does with that field is the rule below.
+
+## 1. The catalog names the key, the host reads only that key
+
+Which questions a card's configuration answers is data, not host code.
+`lib/question-contracts.mjs#requiredForStage({ config })` resolves every catalog
+row through `contractEntry`: when the row declares an `answered_by_config` key
+and the card's configuration holds a value under that key, the row comes back as
+`kind: "skip"` with the reason a reader needs —
+
+```
+{ "id": "quality-declaration", "kind": "skip",
+  "reason": "Answered by the card's configuration: quality = production." }
+```
+
+The configuration keys are the ones `state.md` already writes
+(`quality`, `exploration_count`, `exploration_hybrid`, `review_mode`,
+`review_gates`, `red_first`), read by
+`lib/workflow-config.mjs#declaredWorkflowConfig`. There is no id list and no
+second mapping of the field anywhere in the host: declaring the key upstream is
+enough to skip a new question here, which is why the same rule covers
+`review-mode-declaration` without being written for it.
+
+Only what the card **declared** counts. `declaredWorkflowConfig` reads in strict
+mode, so an undeclared knob stays absent instead of falling back to its default
+— a default is this host's guess, and a guess that silenced a question would be
+the bug this rule exists to fix. The legacy `appetite:` ladder counts as
+declared, because its knobs were chosen at creation too. One decision has two
+spellings and either answers: a card that declared `review_gates` reports the
+matching `review_mode` label, and one that declared `review_mode` reports its
+gate set — `parseWorkflowConfig` resolves them as one value, so
+`declaredWorkflowConfig` does not invent a second opinion about which was
+written.
+
+**The gate-set path has to reach these rows.** Upstream's note on the field says
+a host is unaffected until it consumes the field, because the gate-set path
+ignores a contract with no `gate`. Consuming it makes that path the one that
+matters: every real card advances on a gate set (`reviewGates ?? reviewMode ??
+[]`, and `reviewGates` is `[]` for `review_mode: Auto`), so a row that declares
+`modes` and no `gate` was dropped there and the skip never happened — the
+checklist came back `[]` on exactly the card this section is about. A row with
+no `gate` is now not a gate decision at all: it is owed in every mode the
+catalog names for it, and `requiredForStage` takes the card's mode label
+(`mode`) for that test. Dropping a question loses a gate, so a caller that
+passes no label keeps the row.
+
+## 2. A skip neither asks nor gates, and the reason travels
+
+- `lib/advance-contracts.mjs#checkAdvanceContracts` continues over a `skip` row,
+  so a configured question cannot block the stage that would have asked it.
+- Every row `requiredForStage` returns carries a `receipt` string, `""` when the
+  catalog row names no receipt file — which is every question row. That is not
+  cosmetic: advance-contracts abandons the whole check on a non-string receipt,
+  so an absent field would leave an asked-and-unconfigured question ungated (and
+every other contract of that stage unenforced with it) instead of refusing the
+  advance.
+- `validateAskContracts` refuses an ask that declares a configured contract,
+  with the same sentence and the exit it needs ("change that configuration if a
+  different answer is wanted"). Declared skips therefore never reach a person.
+- `server/runtime/card-seams.ts` (the ask-time checklist) and
+  `server/runtime/question-contracts-gate.ts` (the advance guard) are the two
+  places `requiredForStage` is called; both pass the card's own configuration,
+  so the skip is decided from the card, not from the caller's guess.
+
+## 3. The honest half: an unanswered question is still asked and still gates
+
+Narrowing what is asked is not silencing the gate. Measured through the call-site
+shape (`reviewGates ?? reviewMode ?? []` plus the mode label from
+`parseWorkflowConfig({ strict: true })`), at the same pin:
+
+- a card that declares everything still owes `assumptions-confirmed` at `shape`
+  under the interface gate, and `checkAdvanceContracts` refuses on silence and
+  releases only on an answer;
+- setup's `review-mode-declaration` is still asked on a card that configured
+  only `quality` and `exploration_count`, and the advance is refused with
+  ``Refused: answer the required `review-mode-declaration` question for
+  `setup` `` until it is answered;
+- a card that configured nothing is asked all three setup questions, exactly as
+  before.
+
+Both halves are pinned in `tests/question-contracts.test.mjs` — through the same
+argument shape the two call sites build, because the legacy ladder string alone
+is what let the round-one defects through green — and the ask-door refusal in
+`tests/ask-gate.test.mjs`.
+
+## Not upstream
+
+- **The host-side reader.** `declaredWorkflowConfig` and `contractEntry` are this
+  plugin's consumers of the field; another host reads its own configuration
+  under the same declared keys. Only the field itself is portable.
+- **The vendored tree between the two pins.** Bringing the catalog in moved the
+  pin to `1c2c0422`, which also carries upstream #136/#137. Those two rewrote
+  skills and `scripts/stelow` for unrelated reasons, so they are recorded in
+  `data/upstream-forks.json` as deferred (`status: "deferred-sync"`) and wait
+  for the next full sweep — the drift gate names them on every run and flags
+  each one stale once healed, so the debt cannot be forgotten silently.
