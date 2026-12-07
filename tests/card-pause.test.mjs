@@ -158,7 +158,6 @@ test("a paused card's hero offers Resume and nothing else", () => {
     "DetailHeroActions",
     {
       "@/components/ui/button": { Button: (props) => ({ type: "button", props, children: props.children }) },
-      "../graph/agent-graph-action": { GraphNudge: () => null },
       "../worker-history/worker-history": { OpenThreadButton: () => null },
       "./detail-hero": { HeroErrorNote: () => null },
     },
