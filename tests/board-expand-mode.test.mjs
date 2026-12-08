@@ -16,10 +16,8 @@
  */
 import assert from "node:assert/strict";
 
-import { boardBottomPadding } from "../lib/bulk-bar-placement.mjs";
-import * as kanban from "../lib/kanban-layout.mjs";
-import * as vocabulary from "../lib/workflow-vocabulary.mjs";
 import { STORAGE_KEYS } from "../lib/panel-storage.mjs";
+import * as vocabulary from "../lib/workflow-vocabulary.mjs";
 import {
   classesOf,
   loadComponent,
@@ -27,85 +25,32 @@ import {
   treeText,
   walk,
 } from "./helpers/render-component.mjs";
-import { panelHeaderStub } from "./helpers/panel-header-stub.mjs";
-
-/** A stub that keeps its props, so ORDER can be asked of the tree it lands in. */
-const asNode = (type) => (props) => ({ type, props: props ?? {}, children: [] });
-const marker = (name) => {
-  const fn = () => null;
-  fn.displayName = name;
-  return fn;
-};
-/** A `<button>` that keeps what the component handed it: the strip is only buttons. */
-const Button = (props) => ({ type: "button", props, children: props.children ?? [] });
-
-const buildState = (overrides = {}) => ({
-  cards: [],
-  grouped: Object.fromEntries(vocabulary.BUILD_BOARD_VISIBLE_COLUMNS.map((column) => [column, []])),
-  githubAutomationEnabled: false,
-  githubAuthMissing: false,
-  loading: false,
-  selectMode: false,
-  viewMode: "board",
-  projectIds: [],
-  projects: [],
-  stageOptions: [],
-  stages: [],
-  intents: [],
-  statuses: [],
-  activities: [],
-  collapsedColumns: {},
-  collapsedListGroups: {},
-  selectedIds: new Set(),
-  attention: false,
-  rpc: {},
-  setAttention() {},
-  toggleProject() {},
-  toggleStage() {},
-  toggleIntent() {},
-  toggleStatus() {},
-  toggleActivity() {},
-  reset() {},
-  toggleColumn() {},
-  toggleListGroup() {},
-  setViewMode() {},
-  enterSelectMode() {},
-  exitSelectMode() {},
-  ...overrides,
-});
+import {
+  asNode,
+  buildPanelStubs,
+  buildState,
+  Button,
+  marker,
+} from "./helpers/build-panel-stubs.mjs";
 
 // --- 1. The strip renders below the usage lines, directly above the columns. ---
 // The regression this refuses: the strip drifting back into the header block, where a
 // reader looking at the board has to travel up to reach the filters that narrow it.
 
-const OrderPanel = loadComponent("components/panels/build-panel-view.tsx", "BuildPanelView", {
-  react: { useState: (initial) => [initial, () => {}], useEffect: () => {}, useMemo: (fn) => fn(), useCallback: (fn) => fn },
-  "@get-bb/plugin-sdk/app": { UrlLink: marker("UrlLink") },
-  "../detail/card-detail-route": { INTENT_LABEL: {} },
-  "../../lib/kanban-layout.mjs": kanban,
-  "../../lib/workflow-vocabulary.mjs": vocabulary,
-  "../../lib/bulk-bar-placement.mjs": { boardBottomPadding },
-  "../board/board-filters": { FiltersBar: marker("FiltersBar") },
-  "../board/board-view-toggle": { ViewToggle: marker("ViewToggle") },
-  "../board/select-mode-toggle": { SelectModeToggle: marker("SelectModeToggle") },
-  "./build-control-strip": { BuildControlStrip: asNode("BuildControlStrip") },
-  "./build-header-actions": { BuildHeaderActions: marker("BuildHeaderActions") },
-  "../board/track-lists": { BuildList: marker("BuildList") },
-  "../board/board-column": { BoardColumn: marker("BoardColumn") },
-  "./panel-header": panelHeaderStub(),
-  "../board/archived-delete-props": { archivedDeleteProps: () => undefined },
-  "../board/use-delete-archived-cards": { useDeleteArchivedCards: () => async () => {} },
-  "../board/board-cards": { BoardCard: marker("BoardCard") },
-  "../board/flow-strip": { FlowStrip: asNode("FlowStrip") },
-  "../board/review-queue": { ReviewQueue: asNode("ReviewQueue") },
-  "../board/release-chip": { ReleaseChip: asNode("ReleaseChip") },
-  "../board/hill-board": { HillBoard: marker("HillBoard") },
-  "../board/card-gallery": { BucketGalleryButton: marker("BucketGalleryButton") },
-  "../board/build-bulk-bar": { BulkBarSlot: marker("BulkBarSlot") },
-  "../ui/button": { Button: marker("Button") },
-  "../ui/icon": { Icon: marker("Icon") },
-  "../../lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
-});
+const OrderPanel = loadComponent(
+  "components/panels/build-panel-view.tsx",
+  "BuildPanelView",
+  buildPanelStubs({
+    // Collapsed and inert: this section asks where things render, not what state does.
+    react: {
+      useState: (initial) => [initial, () => {}],
+      useEffect: () => {},
+      useMemo: (fn) => fn(),
+      useCallback: (fn) => fn,
+    },
+    asNodes: ["BuildControlStrip", "ReleaseChip", "FlowStrip", "ReviewQueue"],
+  }),
+);
 
 const ordered = renderTree(OrderPanel({
   state: buildState(),
@@ -274,34 +219,11 @@ const liveHooks = {
   useCallback: (fn) => fn,
 };
 
-const LivePanel = loadComponent("components/panels/build-panel-view.tsx", "BuildPanelView", {
-  react: liveHooks,
-  "@get-bb/plugin-sdk/app": { UrlLink: marker("UrlLink") },
-  "../detail/card-detail-route": { INTENT_LABEL: {} },
-  "../../lib/kanban-layout.mjs": kanban,
-  "../../lib/workflow-vocabulary.mjs": vocabulary,
-  "../../lib/bulk-bar-placement.mjs": { boardBottomPadding },
-  "../board/board-filters": { FiltersBar: marker("FiltersBar") },
-  "../board/board-view-toggle": { ViewToggle: marker("ViewToggle") },
-  "../board/select-mode-toggle": { SelectModeToggle: marker("SelectModeToggle") },
-  "./build-control-strip": { BuildControlStrip: asNode("BuildControlStrip") },
-  "./build-header-actions": { BuildHeaderActions: marker("BuildHeaderActions") },
-  "../board/track-lists": { BuildList: marker("BuildList") },
-  "../board/board-column": { BoardColumn: marker("BoardColumn") },
-  "./panel-header": panelHeaderStub(),
-  "../board/archived-delete-props": { archivedDeleteProps: () => undefined },
-  "../board/use-delete-archived-cards": { useDeleteArchivedCards: () => async () => {} },
-  "../board/board-cards": { BoardCard: marker("BoardCard") },
-  "../board/flow-strip": { FlowStrip: marker("FlowStrip") },
-  "../board/review-queue": { ReviewQueue: marker("ReviewQueue") },
-  "../board/release-chip": { ReleaseChip: asNode("ReleaseChip") },
-  "../board/hill-board": { HillBoard: marker("HillBoard") },
-  "../board/card-gallery": { BucketGalleryButton: marker("BucketGalleryButton") },
-  "../board/build-bulk-bar": { BulkBarSlot: marker("BulkBarSlot") },
-  "../ui/button": { Button: marker("Button") },
-  "../ui/icon": { Icon: marker("Icon") },
-  "../../lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
-});
+const LivePanel = loadComponent(
+  "components/panels/build-panel-view.tsx",
+  "BuildPanelView",
+  buildPanelStubs({ react: liveHooks, asNodes: ["BuildControlStrip"] }),
+);
 
 let cleanups = [];
 /** One render, then the effects that render registered — the commit React would do. */
