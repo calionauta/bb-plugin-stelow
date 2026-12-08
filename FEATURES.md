@@ -737,6 +737,24 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   on the needs-attention filter. One shared bar: project + attention are the
   common facets, build adds the rest by config — Research renders the
   identical popover, pills, and checkbox, never a forked row.
+- **Review queue** (`components/board/review-queue.tsx`, `lib/review-queue.mjs`).
+  A trigger on the board's chrome — a count and the oldest wait (`4 · 6d`, or
+  `0 +3` when some cards in a gate are nobody's) — opens a fixed rail beside the
+  board, so no column narrows and no scroll position is lost. A row states four
+  facts and nothing else: the card (title, or the board's `No title yet` marker,
+  muted), its gate and who owes the move (`Code Review · nobody`, `Product
+  Review · you`), and the wait in the column the eye runs down (`6d`, `3h`). What
+  the data cannot support is not printed at all: no `—` standing in for a number,
+  no `in gate` or `no owner named` explaining an absence, and no legend, because a
+  legend printed under a list of rows reads as more rows — which is exactly what
+  made this surface unreadable. An empty queue is one line, `Nothing is waiting on
+  you.`, with no example row behind it. The wait comes off the card's own gate
+  entry (`stageEnteredAt`), never off an inbox event, so a card that finished
+  review eight days ago and entered code review an hour ago reads `1h`; a card
+  with no recorded entry gets no wait cell rather than a claim about its age. The
+  count is the cards that are the reader's: a card in a gate with no owner is
+  listed and counted nowhere, and a failed read is a dash on the chip plus one
+  `Could not check what is waiting` line with a retry — never an empty queue.
 - **First-visit setup, not tours** (`components/settings/preset-onboarding.tsx`). No stepper onboarding: Build, Research,
   and Explore each open a setup dialog once (localStorage) about agent
   presets — what they decide, band defaults, per-card pins. Build adds a

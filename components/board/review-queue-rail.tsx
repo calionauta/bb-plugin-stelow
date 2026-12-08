@@ -2,23 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { TEXT_META } from "../../lib/design-tokens";
 import {
-  REVIEW_QUEUE_AGE_LEGEND,
-  REVIEW_QUEUE_GATES,
   REVIEW_QUEUE_RAIL_STYLE,
   REVIEW_QUEUE_ROW_PX,
   queueAgeCell,
+  queueOwnerCell,
 } from "../../lib/review-queue.mjs";
-import type {
-  ReviewQueueBadge,
-  ReviewQueueRow,
-} from "../../lib/review-queue.mjs";
+import type { ReviewQueueRow } from "../../lib/review-queue.mjs";
 import { Button } from "../ui/button";
 
 type RailProps = {
   id: string;
   open: boolean;
   rows: ReviewQueueRow[];
-  badge: ReviewQueueBadge;
   nowMs: number;
   checking: boolean;
   ledgerOk: boolean;
@@ -36,9 +31,16 @@ const ROW_CLASS = "h-auto w-full justify-start gap-2 whitespace-normal px-1 py-1
  * blocks a click, because the queue is read beside the work rather than instead
  * of it — a reader comparing a row against a column must be able to touch the
  * column.
+ *
+ * It states four facts per row — the card, its gate, how long it has waited and
+ * who it waits on — and states nothing else. A missing fact is a cell that is not
+ * there: no `—` standing in for a number, no sentence explaining why a number is
+ * absent, and no legend teaching the glyphs, because there are no glyphs left to
+ * teach. A legend under a list of rows reads as more rows, which is what made
+ * this surface unreadable.
  */
 export function ReviewQueueRail(props: RailProps) {
-  const { id, open, rows, badge, nowMs, checking, ledgerOk, onRetry, onClose, onOpenCard } = props;
+  const { id, open, rows, nowMs, checking, ledgerOk, onRetry, onClose, onOpenCard } = props;
   const roving = useRovingRows(rows, onClose, open);
 
   if (!open) return null;
@@ -54,8 +56,18 @@ export function ReviewQueueRail(props: RailProps) {
       className="flex flex-col gap-2 overflow-y-auto border-l border-border bg-card p-3 shadow-lg"
       onKeyDown={roving.onKeyDown}
     >
-      <RailHeader rows={rows} badge={badge} onClose={onClose} />
-      <AgeLegend />
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">Review queue</h2>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 shrink-0"
+          onClick={onClose}
+        >
+          Close
+        </Button>
+      </div>
       {checking ? (
         <p className={TEXT_META} data-review-queue-checking>
           Checking what is waiting…
@@ -64,7 +76,7 @@ export function ReviewQueueRail(props: RailProps) {
       {checking ? null : (
         <RailRows rows={rows} nowMs={nowMs} ledgerOk={ledgerOk} roving={roving} onOpenCard={onOpenCard} />
       )}
-      {checking ? null : <GateFailures ledgerOk={ledgerOk} onRetry={onRetry} />}
+      {checking ? null : <ReadFailure ledgerOk={ledgerOk} onRetry={onRetry} />}
     </aside>
   );
 }
@@ -116,59 +128,13 @@ function useRovingRows(rows: ReviewQueueRow[], onClose: () => void, open: boolea
 
 type Roving = ReturnType<typeof useRovingRows>;
 
-function RailHeader({
-  rows,
-  badge,
-  onClose,
-}: {
-  rows: ReviewQueueRow[];
-  badge: ReviewQueueBadge;
-  onClose: () => void;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-2">
-      <div>
-        <h2 className="text-sm font-semibold text-foreground">Review queue</h2>
-        <p className={TEXT_META} data-review-queue-count>
-          {rows.length === 1 ? "1 card in a gate" : `${rows.length} cards in gates`}
-          {badge.oldest === null ? "" : ` · oldest ${badge.oldest}`}
-        </p>
-        {/* Named, not hidden and not counted: the badge says how many are the
-            reader's, and this says how many are in a gate with nobody on them.
-            Without it the list and the number would disagree with no reason
-            given, which reads as a bug rather than as a fact about the board. */}
-        {badge.unowned > 0 ? (
-          <p className={TEXT_META} data-review-queue-unowned>
-            {`+${badge.unowned} without an owner`}
-          </p>
-        ) : null}
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="min-h-11 shrink-0"
-        onClick={onClose}
-      >
-        Close
-      </Button>
-    </div>
-  );
-}
-
-/** The three age states, in the reader's words. Visible in every state of the rail. */
-function AgeLegend() {
-  return (
-    <dl data-review-queue-legend className={`flex flex-col gap-0.5 ${TEXT_META}`}>
-      {REVIEW_QUEUE_AGE_LEGEND.map((entry) => (
-        <div key={entry.cell} className="flex gap-1.5">
-          <dt className="w-6 shrink-0 text-right font-mono tabular-nums">{entry.cell}</dt>
-          <dd className="min-w-0">{entry.meaning}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+type QueueRowProps = {
+  row: ReviewQueueRow;
+  index: number;
+  nowMs: number;
+  roving: Roving;
+  onOpenCard: (cardId: string) => void;
+};
 
 type RowsProps = {
   rows: ReviewQueueRow[];
@@ -190,33 +156,7 @@ function RailRows({ rows, nowMs, ledgerOk, roving, onOpenCard }: RowsProps) {
     <ul role="list" className="flex flex-col">
       {rows.map((row, index) => (
         <li key={row.id} role="listitem">
-          <Button
-            ref={(element) => {
-              roving.rowRefs.current[index] = element;
-            }}
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={ROW_CLASS}
-            style={{ minHeight: REVIEW_QUEUE_ROW_PX }}
-            tabIndex={index === roving.active ? 0 : -1}
-            aria-label={`${row.name}, ${row.gate}, waiting ${queueAgeCell(row, nowMs)}`}
-            data-review-queue-row={row.id}
-            data-waiting-on={row.waitingOn}
-            data-age-source={row.ageSource}
-            onClick={() => onOpenCard(row.id)}
-          >
-            <span className={`min-w-0 flex-1 truncate ${row.titleAbsent ? "text-muted-foreground" : "text-foreground"}`}>
-              {row.name}
-            </span>
-            <span className="shrink-0 text-muted-foreground">{row.gate}</span>
-            {/* `min-w-8`, not `w-8`: the cell is a number most of the time and a
-                phrase (`no owner named`) the rest of it, and a fixed two rems
-                wrapped the phrase into three lines. */}
-            <span className="min-w-8 shrink-0 whitespace-nowrap text-right font-mono tabular-nums text-muted-foreground">
-              {queueAgeCell(row, nowMs)}
-            </span>
-          </Button>
+          <QueueRow row={row} index={index} nowMs={nowMs} roving={roving} onOpenCard={onOpenCard} />
         </li>
       ))}
     </ul>
@@ -224,35 +164,82 @@ function RailRows({ rows, nowMs, ledgerOk, roving, onOpenCard }: RowsProps) {
 }
 
 /**
- * What could not be checked, per gate, with a retry that re-issues the read.
+ * One row, scannable in one pass: the card over its gate and who owes the move,
+ * with the wait in the column the eye runs down. Its only action is the row
+ * itself — a queue made of two-line facts and one button per row is the whole
+ * design, and every control added here costs the scan it exists for.
+ */
+function QueueRow({ row, index, nowMs, roving, onOpenCard }: QueueRowProps) {
+  const wait = queueAgeCell(row, nowMs);
+  const owner = queueOwnerCell(row);
+  const spoken = [row.name, row.gate, wait && `${wait} in gate`, owner && `waiting on ${owner}`]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <Button
+      ref={(element) => {
+        roving.rowRefs.current[index] = element;
+      }}
+      type="button"
+      variant="ghost"
+      size="sm"
+      className={ROW_CLASS}
+      style={{ minHeight: REVIEW_QUEUE_ROW_PX }}
+      tabIndex={index === roving.active ? 0 : -1}
+      aria-label={spoken}
+      data-review-queue-row={row.id}
+      data-waiting-on={row.waitingOn}
+      data-age-source={row.ageSource}
+      onClick={() => onOpenCard(row.id)}
+    >
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+        <span
+          data-review-queue-title
+          className={`w-full truncate ${row.titleAbsent ? "text-muted-foreground" : "text-foreground"}`}
+        >
+          {row.name}
+        </span>
+        <span className="w-full truncate text-muted-foreground">
+          {owner ? `${row.gate} · ${owner}` : row.gate}
+        </span>
+      </span>
+      {wait ? (
+        <span
+          data-review-queue-wait
+          className="shrink-0 font-mono tabular-nums text-muted-foreground"
+        >
+          {wait}
+        </span>
+      ) : null}
+    </Button>
+  );
+}
+
+/**
+ * The one thing a failed read took, and the retry that re-issues it.
  *
  * A failed read is never an empty queue: the rows that came from the board are
  * still here and still carry their gate ages, because the clock comes from the
  * card. What the failure took is the ownership, so that is what this line says
  * was not checked. Silence would be a lie with the shape of good news.
+ *
+ * One line, not one per gate — there is a single ledger read behind this rail, so
+ * four lines described a failure that never happened per gate.
  */
-function GateFailures({ ledgerOk, onRetry }: { ledgerOk: boolean; onRetry: () => void }) {
+function ReadFailure({ ledgerOk, onRetry }: { ledgerOk: boolean; onRetry: () => void }) {
   if (ledgerOk) return null;
   return (
-    <div className="flex flex-col gap-1">
-      {REVIEW_QUEUE_GATES.map((gate) => (
-        <p
-          key={gate.id}
-          data-review-queue-failure={gate.id}
-          className={`flex items-center gap-2 ${TEXT_META}`}
-        >
-          <span className="min-w-0">could not check {gate.label}</span>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto min-h-11 shrink-0 p-0"
-            onClick={onRetry}
-          >
-            Retry
-          </Button>
-        </p>
-      ))}
-    </div>
+    <p data-review-queue-failure="ledger" className={`flex items-center gap-2 ${TEXT_META}`}>
+      <span className="min-w-0">Could not check what is waiting</span>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        className="h-auto min-h-11 shrink-0 p-0"
+        onClick={onRetry}
+      >
+        Retry
+      </Button>
+    </p>
   );
 }

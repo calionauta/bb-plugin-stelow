@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import {
   REVIEW_QUEUE_GATES,
-  REVIEW_QUEUE_IN_GATE_CELL,
-  REVIEW_QUEUE_UNOWNED_CELL,
   attributionOf,
   gateClockOf,
   isHumanWait,
@@ -11,6 +9,7 @@ import {
   orderQueueRows,
   queueAgeCell,
   queueBadgeAria,
+  queueOwnerCell,
   reviewGateLabel,
   reviewQueueBadge,
   reviewQueueRows,
@@ -24,15 +23,16 @@ import {
  *
  *  - the AGE comes off the card's own gate entry (`stageEnteredAt`), never off an
  *    inbox event: a ledger row has no stage on it, so the newest human event can
- *    belong to a gate the card left days ago. The fallback is `createdAt`, and it
- *    prints a word (`in gate`), never a number the data cannot support;
+ *    belong to a gate the card left days ago. The fallback is `createdAt`, which
+ *    bounds a wait rather than measuring one, and neither it nor a card with no
+ *    clock at all prints a number: those cells are empty;
  *  - the ORDER is oldest-first and survives a tie without falling back to
  *    whatever order the RPC happened to return;
  *  - WHO IS WAITING comes off the inbox ledger, so a card a worker is holding —
  *    or one whose failure a worker owes — is not counted as the reader's turn;
- *  - a card nobody owns is LISTED with the words `no owner named` and counted
- *    nowhere, because hiding it takes a card in a gate off the only surface that
- *    lists gates, and counting it makes the badge mean "cards in gates".
+ *  - a card nobody owns is LISTED under the word `nobody` and counted nowhere,
+ *    because hiding it takes a card in a gate off the only surface that lists
+ *    gates, and counting it makes the badge mean "cards in gates".
  *
  * The whole file is pure: no DOM, no clock, no database. `nowMs` is an argument
  * everywhere, which is what lets "drive the clock three days" be one line.
@@ -159,11 +159,11 @@ assert.equal(
 assert.equal(clockedById.no_entry.ageSource, "created", "no entry falls back to the card's creation");
 assert.equal(
   queueAgeCell(clockedById.no_entry, T),
-  REVIEW_QUEUE_IN_GATE_CELL,
-  "and prints a word, not a number it cannot stand behind",
+  "",
+  "and prints nothing: a creation time bounds a wait, it does not measure one, so there is no number to claim",
 );
 assert.equal(clockedById.no_clock.ageSource, "unknown", "neither clock is unknown, not creation by default");
-assert.equal(queueAgeCell(clockedById.no_clock, T), "\u2014", "an unknown age prints a dash, never 0d");
+assert.equal(queueAgeCell(clockedById.no_clock, T), "", "and no clock means no cell, not a dash to go and look up");
 
 // A future timestamp (a clock skew, a ledger row from another machine) clamps
 // to zero rather than printing a negative wait.
@@ -207,10 +207,13 @@ assert.deepEqual(
   { count: 1, unowned: 1, oldest: "5h", label: "1 · 5h +1" },
   "an unowned card is not in the count, and it is not silently dropped either: `unowned` carries it",
 );
+assert.equal(queueOwnerCell(oneHumanOneOrphan.find((entry) => entry.id === "everyones")), "nobody",
+  "and the row says, in one word, that this wait is nobody's turn",
+);
 assert.equal(
   queueAgeCell(oneHumanOneOrphan.find((entry) => entry.id === "everyones"), T),
-  REVIEW_QUEUE_UNOWNED_CELL,
-  "and where its age would be, the row says who is not on it",
+  "9d",
+  "while its own wait still prints: nobody owning it does not make the clock unreadable",
 );
 assert.equal(
   reviewQueueBadge([{ enteredAt: T - 5 * HOUR, ageSource: "stage", waitingOn: "human", id: "x" }], {
@@ -303,7 +306,34 @@ assert.deepEqual(
 const orphan = reviewQueueRows({ cards: [card("orphan", "gate", { stageEnteredAt: null })], notifications: [] });
 assert.equal(orphan.length, 1, "a gate card nobody owns is listed, not dropped");
 assert.equal(orphan[0].waitingOn, "unattributed");
-assert.equal(queueAgeCell(orphan[0], T), REVIEW_QUEUE_UNOWNED_CELL, "the cell names the problem, not a dash");
+assert.equal(queueOwnerCell(orphan[0]), "nobody", "the owner cell names the problem, in one word");
+assert.equal(queueAgeCell(orphan[0], T), "", "and the age cell stays empty rather than borrowing the words");
+
+// --- 9c. A cell is a fact or nothing: no cell explains an absence ---------
+// The regression this replaces: `in gate`, `no owner named` and an em dash stood
+// where a number goes, each of them a sentence about why it was not a number. A
+// reader scanning a column of durations cannot scan a column of apologies, and a
+// `—` row is also indistinguishable from a queue entry. Every cell is now either
+// a duration or empty, and the two facts a row can state are its own.
+{
+  const cells = [
+    card("stage", "gate", { stageEnteredAt: T - 3 * HOUR }),
+    card("created", "gate", { stageEnteredAt: null, createdAt: T - 3 * DAY }),
+    card("unknown", "gate", { stageEnteredAt: null, createdAt: null }),
+  ];
+  const orphans = reviewQueueRows({ cards: cells, notifications: [] });
+  for (const entry of orphans) {
+    assert.match(queueAgeCell(entry, T), /^(\d+[mhd])?$/, `${entry.id}: a duration or an empty cell, nothing else`);
+    assert.match(queueOwnerCell(entry), /^(you|nobody)?$/, `${entry.id}: an owner word or an empty cell, nothing else`);
+  }
+  const attributed = reviewQueueRows({
+    cards: [card("mine", "gate", { stageEnteredAt: T - HOUR })],
+    notifications: [event("mine", "completed", T - HOUR)],
+  });
+  assert.equal(queueOwnerCell(attributed[0]), "you", "a row the reader owes says `you`, so `nobody` has a meaning next to it");
+  const failed = reviewQueueRows({ cards: [card("free", "gate")], notifications: [], ledgerOk: false });
+  assert.equal(queueOwnerCell(failed[0]), "", "and a failed read claims no owner at all, in either direction");
+}
 
 // --- 10. The gate clock, alone --------------------------------------------
 assert.deepEqual(gateClockOf(card("x", "gate", { stageEnteredAt: 5, createdAt: 1 })), {

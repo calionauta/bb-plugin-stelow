@@ -124,12 +124,14 @@ cleanup();
   cleanup();
 }
 
-// --- the two cells the queue grew, rendered and audited --------------------
+// --- the cells the queue stopped explaining, rendered and audited ----------
 //
-// `no owner named` and `in gate` are prose standing where a number usually is.
-// Prose in a numeric column is exactly where a reader loses the plot, so the
-// audit renders them and puts the same lens on the rail: if the marker is
-// unreadable or unnamed, this fails here rather than in someone's morning.
+// The queue used to print a sentence where a number goes (`no owner named`,
+// `in gate`) and a line under the list counting out the cards its badge excluded.
+// Both are gone: a row states the wait it can measure and the owner in one word,
+// and states nothing at all when it has neither. This renders all three states at
+// once and puts the same lens on the rail, so an absent cell is checked for being
+// readable rather than for being explained.
 {
   const HOUR = 3_600_000;
   const cards = [
@@ -170,9 +172,19 @@ cleanup();
   const trigger = () => document.getElementById(REVIEW_QUEUE_TRIGGER_ID);
   await waitFor(() => assert.equal(trigger().getAttribute("aria-expanded"), "false"));
   fireEvent.click(trigger());
-  assert.ok(screen.getAllByText(/no owner named/).length > 0, "the unowned marker renders as text a reader can hear");
-  assert.ok(screen.getAllByText(/in gate/).length > 0, "the fallback clock says what it is instead of printing a wait");
-  assert.ok(screen.getByText(/\+1 without an owner/), "and the count line names the card it excludes");
+  assert.ok(
+    screen.getAllByText(/Technical Review · nobody/).length > 0,
+    "a wait nobody owns is one word in the row, beside its gate",
+  );
+  assert.ok(
+    screen.getAllByText(/Product Review · you/).length > 0,
+    "and the reader's own turn says `you` in the same place",
+  );
+  assert.equal(
+    screen.queryByText(/no owner named|in gate|without an owner/),
+    null,
+    "no cell and no count line explains an absence: the missing fact is simply not claimed",
+  );
   const audit = await axe.run(queue.container, {
     resultTypes: ["violations"],
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
@@ -180,7 +192,7 @@ cleanup();
   assert.deepEqual(
     audit.violations.map((violation) => violation.id),
     [],
-    "the rail stays clean under the same lens with prose in the age column",
+    "the rail stays clean under the same lens with cells that are not there",
   );
   window.localStorage.clear();
   cleanup();
