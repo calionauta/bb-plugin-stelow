@@ -36,6 +36,8 @@ export type OnboardingProps = {
 type Props = {
   active: boolean;
   createOpen: boolean;
+  /** Opened from the empty Bucket: the card parks instead of starting. */
+  createParked: boolean;
   githubOpen: boolean;
   presetsOpen: boolean;
   onCreateOpenChange: (open: boolean) => void;
@@ -87,6 +89,7 @@ export function BuildPanelDialogs(props: Props) {
       <BuildOnboarding {...props} />
       <CreateBuildDialog
         open={props.createOpen}
+        defaultStartImmediately={!props.createParked}
         onOpenChange={props.onCreateOpenChange}
         activeProjectId={props.projectId}
         validProjectIds={(props.data.projects ?? []).map((project) => project.id)}

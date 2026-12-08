@@ -1,10 +1,18 @@
+<<<<<<< HEAD
 import { useMemo, useState } from "react";
 import { STORAGE_KEYS } from "../../lib/panel-storage.mjs";
 import {
   bucketReasonLine,
   bucketValueSignals,
+=======
+import { useState } from "react";
+import { TEXT_META } from "../../lib/design-tokens";
+import { STORAGE_KEYS } from "../../lib/panel-storage.mjs";
+import {
+  BUCKET_SORT_OPTIONS,
+  bucketSortOption,
+>>>>>>> 30701004 (feat: compose the Bucket's empty state and give it a way out)
   normalizeBucketSort,
-  orderBucketCards,
   type BucketSort,
 } from "../../lib/bucket-order.mjs";
 import type { TriageRunState } from "../../lib/bucket-triage-run.mjs";
@@ -12,10 +20,15 @@ import { useBucketTriage, type BucketTriageState } from "./bucket-check-control"
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+<<<<<<< HEAD
 import { BoardCard, type BoardCardItem } from "./board-cards";
 import { BucketGalleryHeader } from "./bucket-gallery-header";
+=======
+import type { BoardCardItem } from "./board-cards";
+>>>>>>> 30701004 (feat: compose the Bucket's empty state and give it a way out)
 import type { BucketTriageView } from "./bucket-triage-flags";
-import { ReasonLine } from "./bucket-reason-line";
+import { GalleryEmpty } from "./gallery-empty";
+import { GalleryTiles } from "./gallery-tiles";
 
 type OpenCard = (card: BoardCardItem) => void;
 
@@ -39,6 +52,16 @@ type CardGalleryDialogProps = {
    * cycle, so the check's result belongs beside them.
    */
   triage?: BucketTriageState;
+  /**
+   * What the empty state offers, supplied by the host that can actually open a
+   * composer. One object, so the label and the action can never disagree.
+   *
+   * Absent means the empty state renders no action at all: hill piles cannot create
+   * a card in their own position, and the copy mounted inside the composer would
+   * open the dialog it already sits in. A disabled button here would be a promise
+   * the dialog cannot keep.
+   */
+  action?: { label: string; run: () => void };
 };
 
 // The reader's chosen order, remembered the way the board remembers a view.
@@ -78,6 +101,7 @@ function useBucketSort() {
 }
 
 /**
+<<<<<<< HEAD
  * The tiles, in the reader's chosen order, each with the reason behind its place
  * and the bucket check's verdict when one has run.
  *
@@ -136,6 +160,76 @@ function GalleryTiles({
   );
 }
 
+=======
+ * The order control, in the modal's own header.
+ *
+ * It is a labelled `<select>` rather than a row of buttons because the four
+ * orders are alternatives, not toggles, and the chosen one has to read as a
+ * sentence. The hint under it says what the chosen order means, which is where
+ * the value order earns its trust: a reader can see what "worth doing first"
+ * weighs before trusting the order it produced.
+ */
+function BucketSortControl({ sort, onChange }: { sort: BucketSort; onChange: (next: string) => void }) {
+  const current = bucketSortOption(sort);
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label className="flex min-w-0 items-center gap-2">
+        <span className={TEXT_META}>Sort</span>
+        <select
+          value={current.id}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 min-w-0 cursor-pointer rounded-md border bg-background px-2 text-sm font-normal text-foreground"
+        >
+          {BUCKET_SORT_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>{option.label}</option>
+          ))}
+        </select>
+      </label>
+      <p className={TEXT_META}>{current.hint}</p>
+    </div>
+  );
+}
+
+
+/**
+ * The gallery's header: what this pile is, and the two controls that read it.
+ *
+ * The order control and the check share this header on purpose — it is the one
+ * surface the sort work already established, and a second toolbar for the check
+ * would be a second place to look for the same pile's controls. The check is
+ * Bucket-only (`sortable`): a hill pile is a position, not a backlog, so
+ * comparing its cards with each other would be advice about a pile that is not
+ * waiting on anything.
+ *
+ * Split out of the dialog body so neither grows past what one function can say.
+ */
+function GalleryHeader({ title, description, sortable, empty, sort, onSort, run, onRun }: {
+  title: string;
+  description: string;
+  sortable: boolean;
+  empty: boolean;
+  sort: BucketSort;
+  onSort: (sort: string) => void;
+  run: TriageRunState;
+  onRun: () => void;
+}) {
+  return (
+    <DialogHeader>
+      <DialogTitle>{title}</DialogTitle>
+      {empty
+        ? null
+        : <DialogDescription>{description}</DialogDescription>}
+      {sortable && !empty ? (
+        <div className="flex min-w-0 flex-wrap items-start gap-4">
+          <BucketSortControl sort={sort} onChange={onSort} />
+          <BucketCheckControl run={run} onRun={onRun} />
+        </div>
+      ) : null}
+    </DialogHeader>
+  );
+}
+
+>>>>>>> 30701004 (feat: compose the Bucket's empty state and give it a way out)
 /** The check's opening state, for the piles that render the gallery without one. */
 const NO_CHECK: TriageRunState = { state: "never" };
 
@@ -161,6 +255,7 @@ export function CardGalleryDialog({
   onClose,
   sortable = false,
   triage,
+  action,
 }: CardGalleryDialogProps) {
   const [sort, setSort] = useBucketSort();
   return (
@@ -191,6 +286,7 @@ export function CardGalleryDialog({
           onOpenCard={onOpenCard}
           emptyText={emptyText}
           verdicts={triage?.verdicts ?? {}}
+          action={action}
         />
       </DialogContent>
     </Dialog>
@@ -211,6 +307,7 @@ function GalleryBody({
   onOpenCard,
   emptyText,
   verdicts,
+  action,
 }: {
   cards: BoardCardItem[];
   sortable: boolean;
@@ -218,8 +315,9 @@ function GalleryBody({
   onOpenCard: (card: BoardCardItem) => void;
   emptyText: string;
   verdicts: Record<string, BucketTriageView>;
+  action?: { label: string; run: () => void };
 }) {
-  if (cards.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  if (cards.length === 0) return <GalleryEmpty text={emptyText} action={action} />;
   return (
     <GalleryTiles
       cards={cards}
@@ -230,6 +328,7 @@ function GalleryBody({
     />
   );
 }
+
 
 function bucketGalleryCopy(cardCount: number) {
   return {
@@ -243,7 +342,11 @@ function bucketGalleryCopy(cardCount: number) {
   };
 }
 
-export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
+export function useBucketGallery(
+  cards: BoardCardItem[],
+  onOpenCard: OpenCard,
+  createAction?: { label: string; run: () => void },
+) {
   const [open, setOpen] = useState(false);
   // Beside `open`, not inside the dialog: following a flag into a card closes the
   // dialog, and a result that does not survive that cycle is a result the reader
@@ -254,6 +357,12 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
   function openCard(card: BoardCardItem) {
     setOpen(false);
     onOpenCard(card);
+  }
+
+  // Same shape as openCard: this hook owns `open`, so a caller cannot close it.
+  function createFromEmpty() {
+    setOpen(false);
+    createAction?.run();
   }
 
   const bucketGallery = (
@@ -267,6 +376,7 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
       onClose={() => setOpen(false)}
       sortable
       triage={triage}
+      action={createAction ? { label: createAction.label, run: createFromEmpty } : undefined}
     />
   );
 
@@ -279,11 +389,13 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
 export function BucketGalleryButton({
   cards,
   onOpenCard,
+  createAction,
 }: {
   cards: BoardCardItem[];
   onOpenCard: OpenCard;
+  createAction?: { label: string; run: () => void };
 }) {
-  const gallery = useBucketGallery(cards, onOpenCard);
+  const gallery = useBucketGallery(cards, onOpenCard, createAction);
   return (
     <>
       <Button
@@ -303,3 +415,4 @@ export function BucketGalleryButton({
     </>
   );
 }
+
