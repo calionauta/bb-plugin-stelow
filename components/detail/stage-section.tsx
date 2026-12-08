@@ -116,7 +116,6 @@ function StageReference({ open, onToggle }: { open: boolean; onToggle: (open: bo
   return (
     <DisclosureSection
       title="Stage reference"
-      subtitle="what each of the 17 stages produces, and what defines it"
       open={open}
       onToggle={onToggle}
     >

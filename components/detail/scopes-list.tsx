@@ -267,7 +267,9 @@ export function ScopesList({ scopes, statusTone, statusGlyph, statusLabel }: {
   };
   return (
     <section className="space-y-2">
-      <h3 className={TEXT_SECTION}>Scopes ({scopes.length})</h3>
+      {/* The region that holds this list already names it, and the progress
+          disclosure's hint already carries the count — a heading here was the
+          same name one line lower, with the same number. */}
       {scopes.length > 1 ? <p className={TEXT_META}>Ordered by dependency — ⛔ waits on unfinished work.</p> : null}
       <ScopeConditions scopes={scopes} />
       {ordered.map((scope) => (

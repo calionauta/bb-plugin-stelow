@@ -171,4 +171,178 @@ test("a region is a region, not a section surface", () => {
   assert.doesNotMatch(regionSource, /rounded-lg border bg-muted/, "a region must not draw a section surface");
   assert.match(regionSource, /aria-label=\{title\}/, "a region is labelled for assistive tech");
   assert.match(regionSource, /TEXT_SECTION/, "a region heading uses the named type scale");
+  // The heading's second slot is gone, not just empty: every caller filled it
+  // with a sentence explaining the name beside it. An unused optional prop is
+  // invisible to lint and is exactly how the duplication comes back.
+  assert.doesNotMatch(codeLinesOf("components/detail/progress/progress-region.tsx").join("\n"), /hint/,
+    "a region's heading is its name, with no second slot for a sentence about the name");
+});
+
+// ---------------------------------------------------------------------------
+// ONE NAME PER SECTION.
+//
+// Five items from one conversation with the human, who read a Done card's page
+// and wrote down the noise. They are one defect wearing different clothes: the
+// page says the same thing twice, in a wrapper and again in the body, or offers
+// the same action twice.
+//
+//   1. Every section was titled twice. `ProgressRegion` rendered a title and a
+//      hint sentence, and the component inside it drew its own heading with the
+//      same name — `Approved scope map` over `what the card agreed to do` over an
+//      inner `Scope map`; `Activity` over `what the plugin recorded doing on this
+//      card` over the disclosure's own `Activity / what the plugin recorded doing
+//      on this card`. The five sections the human named were the visible
+//      instances; the rule is the page's, not the five.
+//   2. `Accept result` was mounted twice on one card: inside the hero's own
+//      section and again in the sibling below, so a Done card showed two
+//      identical blocks with the same copy and two buttons accepting the same
+//      result. A second acceptance rewrites the first one's date, which the
+//      server already refuses — the page must not offer a door the server closes.
+//   3. An empty `Settled decisions` read rendered a whole section whose body was
+//      its own emptiness: `0 settled` over `No settled decision is committed for
+//      this project` over a note about what a branch view omits. Three sentences
+//      about one absence, none of them actionable. Its guard is rendered, not
+//      pinned here: tests/settled-decisions-section.test.mjs, "zero records
+//      renders no section at all".
+//
+// These tests are the rule, because this repo's rule is that a rule with no test
+// is not a rule. Each was verified red against the card that had the defect.
+// ---------------------------------------------------------------------------
+
+/** Every card-detail file that draws a section. Add one when it starts drawing. */
+const NAMED_SECTION_FILES = [
+  "components/detail/build-detail-hero.tsx",
+  "components/detail/build-detail-progress.tsx",
+  "components/detail/build-diff.tsx",
+  "components/detail/build-progress.tsx",
+  "components/detail/build-publication.tsx",
+  "components/detail/card-activity.tsx",
+  "components/detail/card-ask-body.tsx",
+  "components/detail/catch-up-section.tsx",
+  "components/detail/detail-question-sections.tsx",
+  "components/detail/execution-runs-section.tsx",
+  "components/detail/explore-detail-content.tsx",
+  "components/detail/explore-quality-section.tsx",
+  "components/detail/file-occupancy.tsx",
+  "components/detail/inbox-event-banner.tsx",
+  "components/detail/input-files.tsx",
+  "components/detail/preview-section.tsx",
+  "components/detail/progress/build-gaps.tsx",
+  "components/detail/research-detail-content.tsx",
+  "components/detail/research-quality-section.tsx",
+  "components/detail/settled-decisions-section.tsx",
+  "components/detail/stage-section.tsx",
+];
+
+/**
+ * The glosses this ticket removed, verbatim and case-insensitively. They are
+ * listed rather than pattern-matched because the rule they break is not
+ * grammatical: "checking the stage deliverable" is a state and belongs in a
+ * header, "what each run did" is the section saying its own name again.
+ *
+ * Scanned over the whole comment-stripped file, never over one attribute
+ * spelling: a gloss is a sentence a reader meets, and it reaches them the same
+ * way as `subtitle="…"` whether it arrives as a `subtitle={cond ? "…" : …}`
+ * branch or as a <p> under the heading. Reading code rather than prose is what
+ * keeps the docstrings that quote these sentences — while explaining the
+ * removal — from counting as the defect.
+ *
+ * "Where this card is" is deliberately absent: it is the stage section's own
+ * title, which a whole-file ban cannot express. Its half of the rule is pinned
+ * where the gloss must NOT appear — `terminality-contracts.test.mjs` asserts
+ * `doesNotMatch(buildProgress, /where this card is/)`.
+ */
+const REMOVED_GLOSSES = [
+  "what this card still owes",
+  "files this card holds, and files it waits on",
+  "what the plugin recorded doing on this card",
+  "what the card agreed to do",
+  "preview for the gate review — not approved",
+  "each unit of work, in dependency order",
+  "spelled out by you, never inferred",
+  "who else is in the files this card holds",
+  "what each run did",
+  "what the critique found",
+  "what each of the 17 stages produces",
+  "What changed since you last looked",
+  "named in the request",
+];
+
+test("a card section's header is its name plus a fact, never a sentence about its own name", () => {
+  const offenders = NAMED_SECTION_FILES.flatMap((file) => {
+    const code = codeLinesOf(file).join("\n");
+    assert.match(code, /<DisclosureSection\b|<ProgressRegion\b|<section\b|<h[1-6]\b/,
+      `${file} is on this list because it draws a section; the list must not outlive that`);
+    const literal = [...code.matchAll(/\b(?:subtitle|hint)="([^"]*)"/g)].map((match) => `${file} · "${match[1]}"`);
+    const glosses = REMOVED_GLOSSES
+      .filter((gloss) => code.toLowerCase().includes(gloss.toLowerCase()))
+      .map((gloss) => `${file} · ${gloss}`);
+    return [...literal, ...glosses];
+  });
+  assert.deepEqual(
+    offenders,
+    [],
+    "A header's second element is for a DERIVED fact — a count, a commit, a stage, a state — written as an "
+    + "expression (`subtitle={settledSubtitle(read)}`). A written sentence there can only gloss the title beside "
+    + "it, which is how 'Approved scope map / what the card agreed to do / Scope map' said one thing three times. "
+    + "Put the fact in the section that owns it, or drop the sentence: do not explain the title. Drop the gloss "
+    + "from REMOVED_GLOSSES only when nothing can render it again.",
+  );
+});
+
+test("a region never wraps a component that names its own section", () => {
+  const regions = [...read("components/detail/build-progress.tsx")
+    .matchAll(/<ProgressRegion\b([\s\S]*?)<\/ProgressRegion>/g)].map((match) => match[1]);
+  assert.ok(regions.length >= 4, `build-progress.tsx still declares its regions; found ${regions.length}`);
+
+  // Each of these owns a disclosure header because it owns what the region
+  // cannot carry: an on-demand read, its own action, its own live count.
+  for (const [component, file] of [
+    ["CardActivity", "components/detail/card-activity.tsx"],
+    ["FileOccupancy", "components/detail/file-occupancy.tsx"],
+  ]) {
+    assert.match(
+      codeLinesOf(file).join("\n"),
+      /<DisclosureSection\b/,
+      `${component} is a section in its own right — it owns an on-demand read, an action and a live count`,
+    );
+    const wrapped = regions.filter((region) => new RegExp(`<${component}\\b`).test(region));
+    assert.deepEqual(
+      wrapped,
+      [],
+      `${component} draws its own header, so wrapping it in a ProgressRegion gives one section two — which is `
+      + "what put 'Activity / what the plugin recorded doing on this card' under 'Activity', and 'Shared files / "
+      + "who else is in the files this card holds' under 'File claims'",
+    );
+  }
+
+  // The other direction: a component that does NOT name itself must not draw a
+  // heading either, or the region's title and its first line are the same fact.
+  for (const [component, file] of [
+    ["ScopeXray", "components/detail/scope-xray.tsx"],
+    ["ScopesProgress", "components/detail/scopes-list.tsx"],
+  ]) {
+    assert.ok(
+      regions.some((region) => new RegExp(`<${component}\\b`).test(region)),
+      `${component} is still a region on the card, so the rule below still covers something`,
+    );
+    assert.doesNotMatch(
+      codeLinesOf(file).join("\n"),
+      /<h[1-4]\b/,
+      `${component} renders inside a region titled for it, so its own h3 was a second title for one section — `
+      + "and an outline level ABOVE the h4 that named it. Its headings start at h5, inside a scope row.",
+    );
+  }
+});
+
+test("a Done card offers Accept result exactly once", () => {
+  const hero = codeLinesOf("components/detail/build-detail-hero.tsx").join("\n");
+  const mounts = hero.match(/<AcceptanceRow\b/g) ?? [];
+  assert.equal(
+    mounts.length,
+    1,
+    "one acceptance per card. It was mounted inside the hero's own section AND again in QuestionsAndSplit, so a "
+    + "Done card showed two identical blocks with the same copy and two buttons accepting the same result. Only a "
+    + "completed card can be accepted, and one of them already is.",
+  );
 });

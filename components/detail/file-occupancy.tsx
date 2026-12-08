@@ -101,7 +101,6 @@ export function FileOccupancy({ occupancy, cardId }: {
   return (
     <DisclosureSection
       title="Shared files"
-      subtitle="who else is in the files this card holds"
       hint={hint}
       action={<CheckButton report={report} checking={checking} check={check} />}
     >

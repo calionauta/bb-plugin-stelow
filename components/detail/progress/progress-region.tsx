@@ -16,14 +16,17 @@ import { TEXT_SECTION } from "../../../lib/design-tokens";
  * and `card-surface-consistency.test.mjs` deliberately excludes nested content
  * for that reason. Differing by tone, never by a new border, is the rule the
  * card already follows.
+ *
+ * The heading is the region's name and nothing else. There used to be a `hint`
+ * slot beside it, and every caller filled it with a sentence explaining the name
+ * it had just written — the same fact twice on one line. It is gone rather than
+ * merely unused: a slot with no caller is an invitation for the next region to
+ * reintroduce what this card spent a ticket removing.
  */
-export function ProgressRegion({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function ProgressRegion({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2 border-t pt-3" aria-label={title}>
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <h4 className={TEXT_SECTION}>{title}</h4>
-        {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
-      </div>
+      <h4 className={TEXT_SECTION}>{title}</h4>
       {children}
     </section>
   );

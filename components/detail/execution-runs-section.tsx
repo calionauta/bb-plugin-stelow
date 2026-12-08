@@ -281,7 +281,6 @@ export function ExecutionRunsSection({ card, runs, focusRunId, stoppingRunId, re
   return (
     <DisclosureSection
       title="Execution runs"
-      subtitle="what each run did"
       hint={runOutcomeHint(runs, active)}
       open={open}
       onToggle={setOpen}

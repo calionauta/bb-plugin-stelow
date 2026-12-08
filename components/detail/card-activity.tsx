@@ -31,7 +31,6 @@ export function CardActivity({ cardId }: { cardId: string }) {
   return (
     <DisclosureSection
       title="Activity"
-      subtitle="what the plugin recorded doing on this card"
       hint={activity ? `${activity.events} recorded ${activity.events === 1 ? "event" : "events"}` : undefined}
       action={
         activity ? null : (

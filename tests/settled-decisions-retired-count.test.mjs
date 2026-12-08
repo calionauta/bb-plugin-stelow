@@ -62,14 +62,14 @@ test("AC-2: an all-retired corpus does NOT claim nothing is committed", async ()
   await mount(empty(3));
   assert.match(textOf(details()), /3 committed decisions are retired/, "the plural reads as plural");
 
-  // The guard is the contrast: with nothing committed the original copy is true
-  // and must survive, or the fix would trade one false statement for another.
+  // The guard is the contrast: with nothing committed and nothing retired there
+  // is no section at all, so neither statement can be made wrongly.
   cleanup();
   await mount(empty());
-  const trulyEmpty = textOf(details());
-  assert.match(trulyEmpty, /No settled decision is committed for this project\./);
-  assert.doesNotMatch(trulyEmpty, /retired/, "an empty repository says nothing about a retirement that never happened");
-  assert.match(trulyEmpty, /docs\/settled\//, "and still names the folder a record would live in");
+  // `assert.ok(...)` rather than `assert.equal(...)`: a failing equal() formats the
+  // live jsdom element and node:test hangs instead of reporting (see the same note
+  // in settled-decisions-section.test.mjs).
+  assert.ok(details() === null, "an empty repository gets no section to explain its emptiness in");
 });
 
 test("AC-2: a refused corpus does not claim its retired records were refused", async () => {
