@@ -253,9 +253,14 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   below it. The rule now asks the **map**: an approved map with nothing tracked
   says the map is approved and tracking starts at execution, and only a card
   with no map at all says it is still shaping. Freshness is said **once**, in
-  the header, as a sentence a reader can act on — it used to appear in the
+  the header, and only where the reader can act on it: the stale case carries
+  the sentence that explains why every scope in it is a starting point, while
+  `In sync` and `Freshness unknown` are the pill alone — a staleness nobody can
+  act on is one muted mark, not a paragraph, and the receipt line drops its
+  `N of unknown freshness` clause when the shape version itself could not be
+  read, because the pill beside it already said so. (It used to appear in the
   header *and* on all seven nodes, from the same variable, which is how a
-  one-word fact became the most-repeated line on the card. A scope is labelled
+  one-word fact became the most-repeated line on the card.) A scope is labelled
   only when it **deviates** from the map's baseline; a stale map is one header
   fact, not seven. The raw contract words (`current`, `stale`, `blocked`,
   `unknown`) never reach the card: `current` is a *staleness* value meaning
@@ -317,12 +322,14 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   decision is provably gone rather than merely unrendered — it is COUNTED, not
   only dropped: the summary reads "2 settled · 1 retired", so a corpus whose
   every record has been retired is distinguishable from a project that never
-  wrote one. That distinction decides the empty state's sentence: with nothing
-  committed the section says "No settled decision is committed for this
-  project." and names `docs/settled/`; with records committed and all retired it
-  says "N committed decisions are retired, so none is in force here." instead,
-  because the first sentence is false about a repository that does hold a
-  record. Defects render as
+  wrote one. That distinction decides what the section does at all: a project
+  whose commit carries **no record and nothing retired** renders no section —
+  `0 settled` over `No settled decision is committed for this project` over a
+  note about what a branch view omits was one absence stated three times, with
+  nothing to act on — while a corpus whose records were all retired still
+  renders, because "N committed decisions are retired, so none is in force
+  here." is a fact about files that exist. The 'nothing is committed' sentence
+  is never used to describe a repository that does hold a record. Defects render as
   refusal rows above the list, each naming file, field, value and the fix;
   the closed summary shows the active count (including `0`), appends the refusal
   count, and shows no number at all when the read could not happen, so a failed
@@ -958,7 +965,13 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   failures, completions — anchored on the newest read the card recorded, or on
   its creation when it has never been opened (the surface says which, rather than
   implying "caught up" for a card nobody has looked at). Empty is a real answer
-  — "nothing changed" — and is rendered as one. Loads on demand because a
+  — "nothing changed" — and is rendered as ONE sentence: the server's summary,
+  without the model's narration of an empty list and without an empty-list line
+  under it, which said the same thing a second and third time. Before the button
+  is pressed the section shows no body at all — an explanation of what pressing
+  would do, under a button named after the section, made an unread section look
+  like an answered one — and the button names the action ("Show changes")
+  instead of repeating the title. Loads on demand because a
   briefing costs a spawn and most card opens are not a return after a gap; the
   facts always render, and a generation-tier model may only REPHRASE them
   (`lib/card-briefing.mjs`, the `card-briefing` delegation site). The model is
@@ -1596,17 +1609,27 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
 - **Workflow progress** (`ScopeProgress`, `ScopesList`) sits beside the stage
   section, never pretending to be the same thing: progress is where this card
   is, the stage section is which stage it is on and what that stage produces.
-  Its regions — checks, file claims, the approved scope map, scopes, and the
+  Its regions — checks, the approved scope map (or its draft), scopes, and the
   files named in your request — each carry their own heading
   (`ProgressRegion`), because one label over six unrelated things described
-  none of them. A **scope draft preview** renders in the same place while no
+  none of them. Two things inside it are sections in their own right, not
+  regions: **shared files** (`FileOccupancy`, filed with its own check action and
+  live count) and **activity** (`CardActivity`, an on-demand read). Each owns what
+  a region heading cannot carry, and wrapping either in a region gave one box two
+  headers. A heading is a name plus a derived fact — a count, a stage, a commit, a
+  state — never a written sentence glossing the name beside it, which is why the
+  regions lost their hint sentences and why the workflow disclosure's subtitle is
+  the stage pill alone.
+  A **scope draft preview** renders in the same place while no
   approved map exists: same graph, draft tone, "not approved" said out loud,
   never competing with the real map once it lands. Regions are named, not boxed: `SECTION_SURFACE` is reserved for
   card-level sections, and a nested surface is the "eight different shapes"
   defect one level down.
-  Before scopes exist the live checkpoint pill rides the subtitle line
-  (`where this card is · ● Product Review`), never a detached floating hint —
-  element hints render without truncation so the pill ring is never clipped.
+  Before scopes exist the live checkpoint pill IS the subtitle line
+  (`● Product Review`), never a detached floating hint — element hints render
+  without truncation so the pill ring is never clipped. The gloss that used to
+  precede it also named the stage section two boxes down, so one phrase titled
+  two sections.
   A progress hero shows scope/task bars with counts (never percentages), what is doing
   now, and what is blocked — above the per-scope detail. "Which scope is
   running" is named once, as "Doing now"; it previously also appeared as
@@ -2641,6 +2664,20 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   closed, rotates down when open); native details/summary keeps the
   accessible state, the chevron mirrors it visually. `SettingsSection`
   visibly groups any revealed configuration controls with their heading.
+  A section is **named once**: its title, plus at most one *derived* fact (a
+  count, a commit, a stage) written as an expression. A written sentence under a
+  title can only gloss it, and a wrapper title over a child that drew its own
+  heading said the same name twice — `Approved scope map` over `what the card
+  agreed to do` over an inner `Scope map`; `Activity` over the activity
+  disclosure's own `Activity`. Enforced by
+  `tests/card-surface-consistency.test.mjs`, which fails a plain
+  `subtitle="…"`/`hint="…"`, scans each section file's *code* for the sentences
+  this rule removed — so a gloss cannot return as an attribute, a ternary branch
+  or a `<p>` under the heading, and the docstrings that quote those sentences
+  while explaining them do not count — and fails a region that wraps a component
+  naming itself. (One removed phrase is another section's legitimate title, so it
+  is pinned where it must *not* appear instead:
+  `tests/terminality-contracts.test.mjs`.)
 
 ## 7. Command and embed
 *When I am an agent, CLI, or another surface, I want the same power.*
@@ -3152,7 +3189,12 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   can also carry an unmerged pull request with nothing linking the two halves,
   so while the button is still offered the row names it (`PR #N still needs
   merging in Publication below — this only records your review`, via
-  `unmergedPrNumber`): approving otherwise reads as finishing.
+  `unmergedPrNumber`): approving otherwise reads as finishing. The row renders
+  **once** per card, in the hero that decides its state — it used to mount there
+  *and* again in the sibling below, so a Done card showed two identical blocks
+  and two buttons accepting the same result, when a second acceptance can only
+  rewrite the first one's date (which `acceptCard` refuses anyway:
+  `tests/card-surface-consistency.test.mjs` fails on a second mount).
 - **Stelow identity prefix** (`sw-`). Per-workflow state dirs, cardless
   workflow ids, and both generators (owner-derived here, random upstream)
   share one prefix.

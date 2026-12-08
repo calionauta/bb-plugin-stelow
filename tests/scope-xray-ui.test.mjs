@@ -180,7 +180,9 @@ for (const word of ["current", "stale", "blocked", "unknown"]) {
 // renders must say draft. A "Scope map · approved" framing on a preview would
 // teach the reader that drafts are decisions.
 const draft = draw({ ...xray(), draft: true });
-assert.match(draft, /Scope draft/, "draft heading names itself a draft");
+assert.doesNotMatch(draft, /Scope map/,
+  "the draft draws no heading of its own: the region above it already names it 'Scope draft', and an inner <h3> "
+  + "was the same section title twice");
 assert.match(draft, /not approved/, "draft says it is not approved");
 assert.match(draft, /Draft preview/, "draft pill names the preview");
 assert.match(draft, /still has to approve/, "draft names who still has to decide");
@@ -193,3 +195,19 @@ assert.match(
   "the header carries the decisions sentence once",
 );
 assert.doesNotMatch(draw(xray()), /Decisions:/, "no receipts means no sentence");
+
+// An unreadable shape version is ONE fact, and it belongs to the pill: every
+// receipt's freshness is unknown for that same reason, so the receipt line used
+// to state it a second time ("1 decision · 1 of unknown freshness") beside the
+// pill that already said so.
+const unreadableShape = draw(xray({
+  freshness: "unknown",
+  decisions: { live: 1, stale: 0, unknown: 1, conflicts: [] },
+}));
+assert.match(unreadableShape, /Freshness unknown/, "the pill names the unreadable shape, once");
+assert.match(unreadableShape, /1 decision\b/, "the receipt count is still worth saying");
+assert.doesNotMatch(
+  unreadableShape,
+  /of unknown freshness/,
+  "and the freshness is not restated in the line beside the pill that just named it",
+);

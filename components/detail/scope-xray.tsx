@@ -1,7 +1,8 @@
 import { scopeXrayPresentation } from "../../lib/scope-xray-presentation.mjs";
+import { formatDecisionNote } from "../../lib/decision-xray.mjs";
 import { Pill } from "../dashboard/build-status-pills";
 import { SUMMARY_BASE } from "../disclosure";
-import { TEXT_META, TEXT_SECTION } from "../../lib/design-tokens";
+import { TEXT_META } from "../../lib/design-tokens";
 
 export type ScopeXrayView = {
   source: "server-projection";
@@ -51,15 +52,27 @@ const QUIET = "bg-muted text-muted-foreground";
  * because seven identical "in sync" lines are the header's job done seven more
  * times. The dependency graph — ten arrows on one line, none of which a reader
  * scans — sits behind a disclosure instead of above the fold.
+ *
+ * It opens on facts, not on a heading: the region that holds it already names it
+ * ("Approved scope map", "Scope draft"), and an h3 saying the same thing one
+ * line lower put a heading inside a heading. The receipt line loses its
+ * freshness clause when the SHAPE version could not be read, because the pill
+ * beside it already says so — one fact, one mark.
  */
 export function ScopeXray({ xray }: { xray: ScopeXrayView }) {
   const view = scopeXrayPresentation(xray);
   if (!view) return null;
   const draft = xray.draft === true;
+  // Every receipt's freshness is unknown for the same reason the map's is, so
+  // repeating it here would state one unreadable shape twice. Any value that is
+  // not `current` or `stale` is drawn as unknown by the projection.
+  const unreadableShape = xray.freshness !== "current" && xray.freshness !== "stale";
+  const receipts = unreadableShape && xray.decisions
+    ? formatDecisionNote({ ...xray.decisions, unknown: 0 })
+    : view.decisions;
   return (
     <section className="space-y-2" aria-label={draft ? "Scope draft preview" : "Scope map"}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className={TEXT_SECTION}>{draft ? "Scope draft" : "Scope map"}</h3>
         {draft ? (
           <Pill tone={QUIET}>Draft preview</Pill>
         ) : (
@@ -69,34 +82,46 @@ export function ScopeXray({ xray }: { xray: ScopeXrayView }) {
           {view.scopeCount} scope{view.scopeCount === 1 ? "" : "s"} · {draft ? "not approved" : "approved"}
         </span>
       </div>
-      <p className={TEXT_META}>
-        {draft
-          ? "Preview for the gate review — the scope stage still has to approve it. Nobody edits this here."
-          : view.freshness.note}
-      </p>
-      {draft || !view.decisions ? null : (
-        <p className={TEXT_META}>Decision receipts: {view.decisions}</p>
+      {/* Only where the reader can act on it: a stale map needs the sentence that
+          explains why every scope in it is a starting point. "In sync" and
+          "unknown" are the pill's whole answer. */}
+      {draft ? (
+        <p className={TEXT_META}>
+          Preview for the gate review — the scope stage still has to approve it. Nobody edits this here.
+        </p>
+      ) : view.freshness.tone === "warn" ? (
+        <p className={TEXT_META}>{view.freshness.note}</p>
+      ) : null}
+      {draft || !receipts ? null : (
+        <p className={TEXT_META}>Decision receipts: {receipts}</p>
       )}
-      <ul className="space-y-1.5">
-        {view.nodes.map((node) => (
-          <li key={node.id} className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono text-xs text-muted-foreground">{node.id}</span>
-              <span className="text-sm text-foreground">{node.title}</span>
-              {node.state ? (
-                <Pill tone={node.state.tone === "warn" ? WARN : QUIET}>{node.state.label}</Pill>
-              ) : null}
-            </div>
-            {node.capabilities.length > 0 ? (
-              <p className={`${TEXT_META} break-words`}>
-                Covers: {node.capabilities.join(", ")}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <ScopeNodeList nodes={view.nodes} />
       {view.dependencies.length > 0 ? <ScopeDependencies view={view} /> : null}
     </section>
+  );
+}
+
+/** One row per scope. A node speaks only when it deviates from the map's baseline. */
+function ScopeNodeList({ nodes }: { nodes: NonNullable<ReturnType<typeof scopeXrayPresentation>>["nodes"] }) {
+  return (
+    <ul className="space-y-1.5">
+      {nodes.map((node) => (
+        <li key={node.id} className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-mono text-xs text-muted-foreground">{node.id}</span>
+            <span className="text-sm text-foreground">{node.title}</span>
+            {node.state ? (
+              <Pill tone={node.state.tone === "warn" ? WARN : QUIET}>{node.state.label}</Pill>
+            ) : null}
+          </div>
+          {node.capabilities.length > 0 ? (
+            <p className={`${TEXT_META} break-words`}>
+              Covers: {node.capabilities.join(", ")}
+            </p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 

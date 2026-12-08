@@ -229,4 +229,33 @@ test("the section renders the module's line and keeps no copy of its own", async
   assert.doesNotMatch(source, /function factLine/, "and defines no second copy of it");
 });
 
+test("nothing changed is one sentence, and before the press the section is only its button", async () => {
+  const source = await import("node:fs").then((fs) => fs.readFileSync(
+    new URL("../components/detail/catch-up-section.tsx", import.meta.url),
+    "utf8",
+  ));
+
+  // "Nothing changed" used to be said three times on one almost-empty card: the
+  // server's summary ("Nothing changed since you last looked"), the model's
+  // narration of an empty list, then a "Nothing to list" line beneath it. One
+  // sentence, in one place.
+  assert.match(
+    source,
+    /if \(result\.facts\.length === 0\) \{\s*return <p className="[^"]+">\{result\.summary\}<\/p>;/,
+    "with no facts the section returns the summary ALONE — the narration and the empty-list line each said "
+    + "the same sentence a second and third time",
+  );
+  assert.doesNotMatch(source, /Nothing to list/,
+    "the empty-list line is gone, not restyled: one sentence is the whole answer");
+
+  // Before the button is pressed there is no result, so there is no body. An
+  // explanation of what the section would do, under a button labelled with the
+  // section's own title, made an unpressed section look like an answered one.
+  assert.match(source, /if \(state\.phase !== "error"\) return null;/,
+    "the body before a read is nothing, not an explanation of what pressing would do");
+  assert.match(source, /"Show changes"/, "the button names the action it performs");
+  assert.doesNotMatch(source, /:\s*"Catch up"/,
+    "and does not repeat the section title it sits inside — 'Catch up' over 'Catch up' was the same name twice");
+});
+
 console.log("card catch-up test ok: read anchor, delta, kind mapping, honest empty, fact lines, determinism");

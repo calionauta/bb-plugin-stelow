@@ -115,6 +115,12 @@ export function BuildReviewHero({ view, presetStale }: BuildReviewHeroProps) {
  * (detail-question-sections), and the gap between them is the card's own
  * section rhythm. The gold moved down with the questions on 2026-10-27; the
  * hero no longer competes with the thing it points at.
+ *
+ * It does NOT repeat the acceptance row. `Accept result` was mounted here as well
+ * as inside the hero, so a Done card offered the same button twice, in two boxes,
+ * with the same copy — and a second acceptance would rewrite the first one's date,
+ * which the server already refuses. One home: the hero, which is where the card's
+ * state is read.
  */
 function QuestionsAndSplit({ card, detail, view }: { card: BuildCard; detail: BuildDetailView["detail"]; view: BuildDetailView }) {
   return (
@@ -130,12 +136,6 @@ function QuestionsAndSplit({ card, detail, view }: { card: BuildCard; detail: Bu
           />
         )
         : null}
-      <AcceptanceRow
-        cardId={card.id}
-        status={card.status}
-        acceptanceLine={detail?.card.acceptanceLine}
-        onChanged={view.load}
-      />
       {/* Frozen technical acceptance beside the human receipt, never inside
           it: one row per fact. Null-safe — renders nothing until a gate
           (Fase 4) supplies test_map/freeze data. The cast is the seam: the

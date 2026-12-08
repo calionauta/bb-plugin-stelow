@@ -193,11 +193,16 @@ assert.match(
   /const positioned = progress\.scopes\.total > 0 \|\| card\.status === "completed"/,
   "completed cards carry no stale stage hint",
 );
+// Only a card with no terminal or scoped position shows the live checkpoint
+// pill, and it shows it alone: the subtitle is a derived fact, never a sentence
+// glossing the title beside it (the gloss "where this card is" also named the
+// stage section two boxes down, so one phrase titled two sections).
 assert.match(
   buildProgress,
-  /positioned \? "where this card is" : <>where this card is · <CurrentStagePill/,
+  /subtitle=\{archivedPresentation \|\| positioned \? undefined : <CurrentStagePill stage=\{card\.stage\} \/>\}/,
   "only cards without a terminal or scoped position show the live checkpoint pill",
 );
+assert.doesNotMatch(buildProgress, /where this card is/, "the subtitle is the pill, not a gloss of its own title");
 // This pin used to require the identifier `isTerminalCheckpoint`, which was declared and
 // never read — so it asserted the NAME of a dead local rather than any behaviour, and it
 // stayed green while the variable did nothing. What the rule actually needs is that a

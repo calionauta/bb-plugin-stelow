@@ -41,7 +41,6 @@ export function CatchUpSection({ cardId }: { cardId: string }) {
   return (
     <DisclosureSection
       title="Catch up"
-      subtitle="What changed since you last looked"
       hint={state.phase === "ready" ? `${state.result.facts.length}` : undefined}
       action={
         <Button
@@ -51,11 +50,11 @@ export function CatchUpSection({ cardId }: { cardId: string }) {
           disabled={state.phase === "loading"}
           onClick={() => void load()}
         >
-          {state.phase === "loading" ? "Reading…" : "Catch up"}
+          {state.phase === "loading" ? "Reading…" : "Show changes"}
         </Button>
       }
     >
-      <CatchUpIntro state={state} />
+      <CatchUpError state={state} />
       {state.phase === "ready" ? <CatchUpBody result={state.result} /> : null}
     </DisclosureSection>
   );
@@ -69,20 +68,18 @@ type CatchUpState =
   | { phase: "error"; message: string }
   | { phase: "ready"; result: CatchUpPayload };
 
-/** The section's own words before anything is read, or the reason it failed. */
-function CatchUpIntro({ state }: { state: CatchUpState }) {
-  if (state.phase === "idle") {
-    return (
-      <p className="text-xs leading-5 text-muted-foreground">
-        Reads this card&apos;s own record — stage moves, questions, stalls and
-        completions — and reports only what happened since your last read.
-      </p>
-    );
-  }
-  if (state.phase === "error") {
-    return <p className="text-xs leading-5 text-destructive">{state.message}</p>;
-  }
-  return null;
+/**
+ * The reason the read failed, and nothing else.
+ *
+ * Before the button is pressed the section has no result, so it shows no body at
+ * all: an explanation of what a section WOULD do, under a button that says the
+ * same thing, made the section look like it had already answered. The affordance
+ * is the whole section until something has been read, and the result is the only
+ * thing after.
+ */
+function CatchUpError({ state }: { state: CatchUpState }) {
+  if (state.phase !== "error") return null;
+  return <p className="text-xs leading-5 text-destructive">{state.message}</p>;
 }
 
 type CatchUpPayload = {
@@ -99,6 +96,12 @@ type CatchUpPayload = {
 };
 
 function CatchUpBody({ result }: { result: CatchUpPayload }) {
+  // Nothing changed is ONE sentence. The server's summary already says it, and
+  // the model's narration and an "empty list" line each said it again — three
+  // statements of one fact, on the card where there was nothing else to read.
+  if (result.facts.length === 0) {
+    return <p className="text-xs font-medium text-foreground">{result.summary}</p>;
+  }
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-foreground">{result.summary}</p>
@@ -108,28 +111,22 @@ function CatchUpBody({ result }: { result: CatchUpPayload }) {
       {result.prose ? (
         <p className="text-xs leading-5 text-muted-foreground">{result.prose}</p>
       ) : null}
-      {result.facts.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Nothing to list — this card has not moved since then.
-        </p>
-      ) : (
-        <ul className="space-y-0.5">
-          {result.facts.map((fact, index) => (
-            <li
-              key={`${fact.kind}-${fact.at}-${index}`}
-              className="flex items-baseline gap-2 text-xs text-muted-foreground"
-            >
-              <span className="shrink-0 tabular-nums">{formatWhen(fact.at)}</span>
-              <span className="min-w-0 text-foreground">{catchUpFactLine(fact)}</span>
-              {fact.open ? (
-                <span className="shrink-0 font-medium text-amber-700 dark:text-amber-300">
-                  waiting on you
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="space-y-0.5">
+        {result.facts.map((fact, index) => (
+          <li
+            key={`${fact.kind}-${fact.at}-${index}`}
+            className="flex items-baseline gap-2 text-xs text-muted-foreground"
+          >
+            <span className="shrink-0 tabular-nums">{formatWhen(fact.at)}</span>
+            <span className="min-w-0 text-foreground">{catchUpFactLine(fact)}</span>
+            {fact.open ? (
+              <span className="shrink-0 font-medium text-amber-700 dark:text-amber-300">
+                waiting on you
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

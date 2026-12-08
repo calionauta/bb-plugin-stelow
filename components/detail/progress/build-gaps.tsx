@@ -106,7 +106,6 @@ export function BuildGaps({ summary }: { summary: GapSummary | null }) {
   return (
     <DisclosureSection
       title="Gaps and rework"
-      subtitle="what the critique found"
       hint={tally}
       defaultOpen={summary.escalated > 0}
     >

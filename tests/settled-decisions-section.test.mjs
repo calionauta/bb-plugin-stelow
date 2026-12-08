@@ -51,7 +51,7 @@ afterEach(cleanup);
 /* --------------------------------------- one closed section, no bespoke UI --- */
 
 test("a build card gets one closed Settled decisions section built on DisclosureSection, not a hand-rolled details", async () => {
-  await mount(empty());
+  await mount(populated([newest]));
 
   const sections = document.querySelectorAll("details");
   assert.equal(sections.length, 1, "exactly one settled section on the card");
@@ -132,27 +132,32 @@ test("a retired record is absent from the parsed rendering, not merely hidden", 
 
 /* ------------------------------------------------------- empty vs refused --- */
 
-test("zero records renders the empty copy, visibly different from the refused rendering", async () => {
+test("zero records renders no section at all, and a refused corpus still renders its own", async () => {
+  // An empty corpus used to render a section whose whole body was its own
+  // emptiness: "No settled decision is committed for this project" over a note
+  // about what a branch view omits. The read was right and the section was not,
+  // so there is no section to read. A refusal is a different fact and still
+  // renders, because its rows name a fix.
   await mount(empty());
-  const DISCLAIMER = /Decision receipts counted elsewhere/;
-  const emptyParagraphs = [...document.querySelectorAll("details p")].map(textOf).filter((text) => !DISCLAIMER.test(text));
-  const emptyDom = textOf(details());
-  assert.ok(emptyParagraphs.length > 0, "the empty state renders reading copy, not a bare box");
+  // `assert.ok(details() === null)`, never `assert.equal(details(), null)`: on
+  // failure the latter formats a live jsdom element into the AssertionError and
+  // node:test hangs building it — measured against the pre-BBP-8 component, where
+  // the file printed tests 1-4 and then stopped with no `not ok` for 280s. A pin
+  // that cannot report is not a rule; this one fails in milliseconds with the
+  // message below.
+  assert.ok(details() === null,
+    "an empty corpus renders nothing: one absence is not a section with a two-line explanation of itself");
 
   cleanup();
   await mount(refused([{ ...refusal, kind: "file", files: ["docs/settled/broken.md"] }]));
-  const refusedParagraphs = [...document.querySelectorAll("details p")].map(textOf).filter((text) => !DISCLAIMER.test(text));
   const refusedDom = textOf(details());
 
-  assert.notEqual(emptyDom, refusedDom,
-    "an empty corpus and a refused corpus are two different facts, so they cannot render the same section");
-  assert.deepEqual(emptyParagraphs.filter((paragraph) => refusedParagraphs.includes(paragraph)), [],
-    "no sentence of the empty rendering survives into the refused one — 'nothing is committed' beside a refusal "
-    + "row is two contradictory claims at once");
-  assert.doesNotMatch(emptyDom, /refus/i, "the empty rendering never mentions a refusal — there was nothing to refuse");
   assert.match(refusedDom, /refus/i, "the refused rendering names what happened to the records");
   assert.match(refusedDom, /names its own fix/i,
     "and points at the fix each refusal row carries, instead of leaving a dead end");
+  assert.doesNotMatch(refusedDom, /No settled decision is committed/,
+    "a refusal is not an empty corpus, and 'nothing is committed' beside a refusal row is two contradictory "
+    + "claims at once");
 });
 
 /* ----------------------------------------------------------- the refusals --- */
@@ -211,12 +216,7 @@ test("above the cap the summary counts the corpus, not the visible page", async 
 
 /* ------------------------------------------------------------ the summary --- */
 
-test("the closed summary counts the active records, including zero", async () => {
-  await mount(empty());
-  assert.match(summaryText(), /0 settled/,
-    `an empty corpus says zero — "no number" and "zero" are different claims. Actual: "${summaryText()}"`);
-
-  cleanup();
+test("the closed summary counts the active records", async () => {
   await mount(populated([newest, older]));
   assert.match(summaryText(), /2 settled/, `two active records read as two. Actual: "${summaryText()}"`);
   assert.doesNotMatch(summaryText(), /refused/, "with no refusals the summary appends nothing about them");

@@ -23,6 +23,27 @@ const RECEIPTS_NOTE = "Decision receipts counted elsewhere on this card are a di
 // it is a section and not a modal. Its one non-negotiable is that the reader can
 // see WHERE each decision came from: the commit is on the row, never behind a
 // click, and the subtitle states the commit the whole set was read at.
+//
+// A project whose commit carries no record gets no section at all: "0 settled"
+// over "No settled decision is committed for this project" over a two-line note
+// about what a branch view omits was one absence, said three times, with nothing
+// the reader could act on. An all-retired corpus still renders — its files exist,
+// and "0 settled · 1 retired" is a fact about them, not about emptiness.
+//
+// That guard runs AFTER the first paint, on purpose. The section has to be in the
+// tree before the read lands, because the closed summary's count lives in a live
+// region and a region created together with its text is not announced
+// (settled-decisions-a11y.test.mjs, "the live region exists before its text
+// arrives"). The price is a sub-second flash of "Settled decisions / Reading the
+// committed records…" on a project that turns out to have none; the alternative
+// trades an announcement every card gets for a shift nobody can act on, so the
+// flash stays, named here rather than discovered later.
+//
+// Two sentences are therefore a FLOOR, not live copy: `settledEmptyCopy`'s
+// "nothing is committed" branch and the body's matching `docs/settled/` line can
+// no longer reach a screen, because that is exactly the read this component now
+// declines to draw. They stay because the presentation module is pure and total
+// over its input; a reader finding them should not assume a renderer.
 
 export type SettledRefusal = {
   kind: "record" | "file" | "corpus";
@@ -124,7 +145,8 @@ function summaryHint(read: SettledRead | null) {
   );
 }
 
-export function SettledDecisionsSection({ cardId }: { cardId: string }) {
+/** The read, and the only refresh this section promises: reopening it. */
+function useSettledRead(cardId: string) {
   const rpc = useRpc<typeof rpcContract>();
   const [read, setRead] = useState<SettledRead | null>(null);
   const [open, setOpen] = useState(false);
@@ -158,6 +180,15 @@ export function SettledDecisionsSection({ cardId }: { cardId: string }) {
   useEffect(() => {
     if (open) void load();
   }, [open, load]);
+
+  return { read, open, setOpen };
+}
+
+export function SettledDecisionsSection({ cardId }: { cardId: string }) {
+  const { read, open, setOpen } = useSettledRead(cardId);
+
+  // Nothing to read, nothing retired: no section to read it in.
+  if (read?.state === "empty" && read.retired === 0) return null;
 
   return (
     <DisclosureSection

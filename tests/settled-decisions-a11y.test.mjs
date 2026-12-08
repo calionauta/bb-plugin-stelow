@@ -53,7 +53,7 @@ async function audit(label) {
 
 test("the closed section is clean in every state", async () => {
   for (const [label, read] of [
-    ["empty", empty()],
+    ["all-retired", empty(1)],
     ["populated", populated([older])],
     ["unreadable", unreadable("unborn-head")],
     ["refused", refused([refusal])],

@@ -146,7 +146,21 @@ function ProgressDisclosure({ card, archivedPresentation, artifactTotal, default
   const doing = progress.doingNames[0] ? ` · now: ${progress.doingNames[0]}` : "";
   const hint = progress.scopes.total > 0 ? `${progress.scopes.done}/${progress.scopes.total} scopes${doing}` : undefined;
   const action = artifactTotal > 0 ? <button type="button" onClick={onOpenArtifacts} title="Open this card's Artifacts section" className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{artifactTotal} file{artifactTotal === 1 ? "" : "s"} ↓</button> : null;
-  return <DisclosureSection title={archivedPresentation?.workflow.title ?? "Workflow progress"} subtitle={archivedPresentation ? undefined : positioned ? "where this card is" : <>where this card is · <CurrentStagePill stage={card.stage} /></>} hint={archivedPresentation?.workflow.hint ?? hint} action={action} defaultOpen={defaultOpen}>{children}</DisclosureSection>;
+  // The header's one derived fact is the stage pill; the gloss that used to sit
+  // beside it restated this title and the stage section's own title, so one
+  // phrase named two sections. The stage section is where a reader learns which
+  // stage the card sits at; here they get the pill.
+  return (
+    <DisclosureSection
+      title={archivedPresentation?.workflow.title ?? "Workflow progress"}
+      subtitle={archivedPresentation || positioned ? undefined : <CurrentStagePill stage={card.stage} />}
+      hint={archivedPresentation?.workflow.hint ?? hint}
+      action={action}
+      defaultOpen={defaultOpen}
+    >
+      {children}
+    </DisclosureSection>
+  );
 }
 
 /**
@@ -203,33 +217,31 @@ export function BuildProgress({ card, detail, archivedPresentation, artifactTota
       <ProgressDisclosure card={card} archivedPresentation={archivedPresentation} artifactTotal={artifactTotal} defaultOpen={defaultOpen} onOpenArtifacts={onOpenArtifacts} progress={progress}>
         {card.stage === "select" && !archivedPresentation ? <p className="text-xs text-muted-foreground">Item selection: pick the item in the thread — the agent advances on its own, or advance manually below.</p> : null}
         <ScopeSyncWarning card={card} detail={detail} />
-        <ProgressRegion title="Checks" hint="what this card still owes">
+        <ProgressRegion title="Checks">
           <CardChecks card={card} detail={detail} gaps={gaps} />
         </ProgressRegion>
-        {detail.fileOccupancy ? (
-          <ProgressRegion title="File claims" hint="files this card holds, and files it waits on">
-            <FileOccupancy occupancy={detail.fileOccupancy} cardId={card.id} />
-          </ProgressRegion>
-        ) : null}
-        <ProgressRegion title="Activity" hint="what the plugin recorded doing on this card">
-          <CardActivity cardId={card.id} />
-        </ProgressRegion>
+        {/* These two name themselves: each is an on-demand disclosure with its own
+            action and its own live count, so wrapping it in a region gave one box
+            two headings for one thing — the region's name above the disclosure's
+            own name and its explaining sentence. */}
+        {detail.fileOccupancy ? <FileOccupancy occupancy={detail.fileOccupancy} cardId={card.id} /> : null}
+        <CardActivity cardId={card.id} />
         {detail.scopeXray ? (
-          <ProgressRegion title="Approved scope map" hint="what the card agreed to do">
+          <ProgressRegion title="Approved scope map">
             <ScopeXray xray={detail.scopeXray} />
           </ProgressRegion>
         ) : detail.scopeDraft ? (
-          <ProgressRegion title="Scope draft" hint="preview for the gate review — not approved">
+          <ProgressRegion title="Scope draft">
             <ScopeXray xray={detail.scopeDraft} />
           </ProgressRegion>
         ) : null}
         {detail.scopes.length > 0 ? (
-          <ProgressRegion title="Scopes" hint="each unit of work, in dependency order">
+          <ProgressRegion title="Scopes">
             <ScopesProgress detail={detail} />
           </ProgressRegion>
         ) : emptyScopes ? <p className={TEXT_META}>{emptyScopes}</p> : null}
         {detail.mentionedFiles.length > 0 ? (
-          <ProgressRegion title="Files named in your request" hint="spelled out by you, never inferred">
+          <ProgressRegion title="Files named in your request">
             <MentionedFiles card={card} detail={detail} onViewFile={onViewFile} />
           </ProgressRegion>
         ) : null}
