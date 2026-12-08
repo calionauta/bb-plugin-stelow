@@ -6,7 +6,7 @@ import {
   BUILD_BOARD_COLUMN_LABELS,
   BUILD_BOARD_VISIBLE_COLUMNS,
 } from "../../lib/workflow-vocabulary.mjs";
-import { BuildControlStrip } from "./build-control-strip";
+import { BuildBoardZone, useExpandedBoard } from "./build-board-zone";
 import { BoardScrollHint, PanelHeader } from "./panel-header";
 import { BuildList } from "../board/track-lists";
 import { BoardColumn } from "../board/board-column";
@@ -117,7 +117,8 @@ function BuildBoardView({
   state,
   onOpenCard,
   onOpenThread,
-}: Omit<Props, "dialogs" | "attentionCount" | "onNewIssue">) {
+  expanded,
+}: Omit<Props, "dialogs" | "attentionCount" | "onNewIssue"> & { expanded: boolean }) {
   return (
     <>
       {/* The bar lives HERE, not inside the kanban. The select mode reaches two
@@ -126,7 +127,12 @@ function BuildBoardView({
           armed the mode with no bar, no `Done` and no `Select all`: the exit
           existed only on the one view the reader had just left. */}
       <BulkBarSlot state={state} />
-      <BuildSurface state={state} onOpenCard={onOpenCard} onOpenThread={onOpenThread} />
+      <BuildSurface
+        state={state}
+        expanded={expanded}
+        onOpenCard={onOpenCard}
+        onOpenThread={onOpenThread}
+      />
     </>
   );
 }
@@ -134,10 +140,12 @@ function BuildBoardView({
 /** Which view renders, and what it needs to reserve for the bar above. */
 function BuildSurface({
   state,
+  expanded,
   onOpenCard,
   onOpenThread,
 }: {
   state: BuildPanelState;
+  expanded: boolean;
   onOpenCard: Props["onOpenCard"];
   onOpenThread: Props["onOpenThread"];
 }) {
@@ -173,7 +181,14 @@ function BuildSurface({
       />
     );
   }
-  return <BuildBoardKanban state={state} onOpenCard={onOpenCard} />;
+  return <BuildBoardKanban state={state} expanded={expanded} onOpenCard={onOpenCard} />;
+}
+
+/** The board's height, in two branches rather than one clamp: normal, the header and the
+ * usage lines steal 17rem of the viewport; expanded, there is no header to subtract, so
+ * the board takes what the zone's flex column leaves it. */
+function boardHeightClass(expanded: boolean) {
+  return expanded ? "min-h-0 flex-1" : "lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)]";
 }
 
 /**
@@ -181,53 +196,53 @@ function BuildSurface({
  * `BuildBoardView`, because the bar belongs to the MODE and the mode reaches more
  * than this view.
  */
-function BuildBoardKanban({ state, onOpenCard }: {
+function BuildBoardKanban({ state, expanded, onOpenCard }: {
   state: BuildPanelState;
+  expanded: boolean;
   onOpenCard: (card: { kind: "build" | "research" | "explore" }, cardId: string) => void;
 }) {
   const onConfirm = useDeleteArchivedCards(state.rpc);
   return (
-    <>
-      <div
-        data-testid="kanban-board"
-        // Two layouts, chosen by breakpoint — see lib/kanban-layout.mjs for why a phone
-        // needs a second one rather than a narrower first one.
-        className={[
-          // The bottom padding reserves the strip the floating bulk bar occupies, and only
-          // while it is present: an unselected board keeps its full height.
-          `flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain ${boardBottomPadding(state.selectMode)}`,
-          // A tablet gets the grid, but not the fixed height: the header above it
-          // is stacked until `lg`, so reserving a viewport height here would make
-          // the page scroll and the board scroll at once. Natural height until
-          // `lg`, then a bounded board that scrolls — VERTICALLY, and as the only
-          // surface that does. It used to be `overflow-y-hidden` because each
-          // column scrolled its own card list to fit the bound; with the columns at
-          // natural height, hiding the overflow here would clip the last cards of a
-          // long phase. `items-start` keeps a short column its own height instead of
-          // stretching it to a tall neighbour's.
-          "md:grid md:snap-none md:items-start lg:h-[clamp(20rem,calc(100dvh-17rem),48rem)] lg:overflow-y-auto",
-        ].join(" ")}
-        style={{
-          // The mobile tracks are applied as explicit widths on the children instead of a
-          // grid template, because a snap container needs its items to be the snap points
-          // and a grid template cannot express `scroll-snap-align`.
-          gridTemplateColumns: kanbanGridColumns(
-            BUILD_BOARD_VISIBLE_COLUMNS,
-            state.collapsedColumns,
-          ),
-        }}
-      >
-        {BUILD_BOARD_VISIBLE_COLUMNS.map((column) => (
-          <BuildBoardColumn
-            key={column}
-            column={column}
-            state={state}
-            onOpenCard={onOpenCard}
-            onConfirm={onConfirm}
-          />
-        ))}
-      </div>
-    </>
+    <div
+      data-testid="kanban-board"
+      // Two layouts, chosen by breakpoint — see lib/kanban-layout.mjs for why a phone
+      // needs a second one rather than a narrower first one.
+      className={[
+        // The bottom padding reserves the strip the floating bulk bar occupies, and only
+        // while it is present: an unselected board keeps its full height.
+        `flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain ${boardBottomPadding(state.selectMode)}`,
+        // A tablet gets the grid, but not the fixed height: the header above it
+        // is stacked until `lg`, so reserving a viewport height here would make
+        // the page scroll and the board scroll at once. Natural height until
+        // `lg`, then a bounded board that scrolls — VERTICALLY, and as the only
+        // surface that does. It used to be `overflow-y-hidden` because each
+        // column scrolled its own card list to fit the bound; with the columns at
+        // natural height, hiding the overflow here would clip the last cards of a
+        // long phase. `items-start` keeps a short column its own height instead of
+        // stretching it to a tall neighbour's.
+        "md:grid md:snap-none md:items-start lg:overflow-y-auto",
+        boardHeightClass(expanded),
+      ].join(" ")}
+      style={{
+        // The mobile tracks are applied as explicit widths on the children instead of a
+        // grid template, because a snap container needs its items to be the snap points
+        // and a grid template cannot express `scroll-snap-align`.
+        gridTemplateColumns: kanbanGridColumns(
+          BUILD_BOARD_VISIBLE_COLUMNS,
+          state.collapsedColumns,
+        ),
+      }}
+    >
+      {BUILD_BOARD_VISIBLE_COLUMNS.map((column) => (
+        <BuildBoardColumn
+          key={column}
+          column={column}
+          state={state}
+          onOpenCard={onOpenCard}
+          onConfirm={onConfirm}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -275,6 +290,7 @@ function BuildBoardColumn(props: {
 
 export function BuildPanelView(props: Props) {
   const { state } = props;
+  const { expanded, toggleExpanded } = useExpandedBoard(state.selectMode);
   const attentionCount = state.cards.filter(
     (card) => card.needsAttention && card.status !== "archived",
   ).length;
@@ -292,7 +308,6 @@ export function BuildPanelView(props: Props) {
         onAttention={() => state.setAttention(true)}
       />
       <GithubAuthNotice enabled={state.githubAuthMissing} />
-      <BuildControlStrip state={state} onAttention={() => state.setAttention(true)} />
       <ReleaseChip
         rpc={state.rpc}
         projectId={state.projectIds.length === 1 ? state.projectIds[0] ?? null : null}
@@ -314,7 +329,10 @@ export function BuildPanelView(props: Props) {
         cards={state.cards}
         onOpenCard={(cardId) => props.onOpenCard({ kind: "build" }, cardId)}
       />
-      <BuildBoardView {...props} />
+      {/* The strip is the board's own row, so it lives inside the zone that expands. */}
+      <BuildBoardZone state={state} expanded={expanded} onToggleExpanded={toggleExpanded}>
+        <BuildBoardView {...props} expanded={expanded} />
+      </BuildBoardZone>
     </>
   );
 }
