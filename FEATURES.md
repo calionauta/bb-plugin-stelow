@@ -876,6 +876,76 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   pins: a fact stated at the top of the card must be stated where it is DECIDED,
   not where it is convenient, and nothing above a section may repeat what that
   section's own hint will already say.
+- **A scope row is the one place its work is read.** Tasks, the runs that
+  executed the scope, the files those runs produced and the gap the scope amends
+  were four surfaces in four places: `Scopes` listed the tasks, `Execution runs`
+  listed every run on the card, `Artifacts` listed every file, and
+  `Gaps and rework` listed every finding — so a reader asking "what happened in
+  this scope" opened the scope, scrolled to the run list, found the run, then
+  scrolled to the artifact list and found the file. On `card_r1u468bh` that
+  produced seven scopes and a gaps section that named none of them, with two
+  rework scopes carrying no tasks and no explanation.
+  A scope row now nests, closed until the scope is opened, the runs started while
+  it was open (`ExecutionRunsSection` on that scope's subset, so retry, cancel
+  and the deep link keep working), the files written while it was open as rows
+  that open in the same viewer the inventory uses, and — for a rework scope — the
+  finding it was opened for, named in full, with its disposition.
+  Which run belongs to which scope is not a foreign key: a run carries the STAGE
+  it executed, a scope carries no stage, and the RPC publishes no scope id on
+  either. The only link the two records share is *when*, so that is all the row
+  claims: **the work that happened while this scope was open**, stated once in
+  `lib/stage-summary.mjs` and applied once. It is deliberately not "the run that
+  executed it" — on `card_r1u468bh` the scopes were executed by the coordinator
+  (`mode: coordinator-sequential`, no execution run at all), and no card records
+  scope on a run. Two limits follow, both said out loud on the card instead of
+  hidden:
+  A scope's window ends at its own recorded finish when the card has one, which
+  today it never does: the methodology writes `finished_at`, but
+  `sanitizeEvidenceRecord` forwards `completed_at`, which nothing writes — 0 of
+  the 72 scope records on this host carry it, while 7 carry `finished_at`
+  (`jq '[.workflows[].scopes[]?] | length, (map(select(.record.finished_at)) |
+  length)' stelow.json` over `~/repos/bb-plugin-stelow/stelow.json`), so the end
+  in practice is always the hand-over to the next scope's start. The rule reads both, which makes publishing either one additive.
+  A scope whose own records bound no window — no `started_at`, or a closed scope
+  with no successor and no recorded finish — gets **no** window, and its row says
+  that nothing can be placed inside it. The first version of this rule ended such
+  a window at its own start, which is a zero-width window no event can fall into:
+  measured on live data, 44 of 44 scopes with a start attributed nothing, and the
+  card the ticket was written about attributed nothing at all. A **run in no
+  scope** — card-level work, a dispatch that failed before a scope opened, every
+  run on a card whose scopes record no start — is named in the stage section
+  instead of dropped, and that note says what it can prove: a clause about "the
+  other N" appears only when there is an other N.
+  The `Artifacts` inventory still lists every file on the card, and the scope row
+  names the same files. That duplication is deliberate and the two are not the
+  same surface: the scope row says *which scope was open when this file was
+  written*, and the inventory owns the review marks, the excerpt lengths and the
+  audit trail for the card as a whole. Splitting the inventory across scopes
+  would leave the card unable to answer "what did this card produce" — so the
+  scope names and opens, and the inventory remains the ledger.
+  A scope with no tracked tasks says why **on its own row** rather than in a
+  body the reader has to open: "rework only — no tasks of its own" for a scope
+  opened for an escalated gap, "closed on its record" for one that finished
+  without the tracker, "no tasks seeded" for work the map declares and nobody
+  has claimed. A scope never reads as an empty scope.
+  **`Gaps and rework` stops being a section.** A gap is read inside the rework
+  scope it amends (`ScopeGaps`), and what stays at card level is one line: the
+  tally, whether Done is still waiting on something, the critique's two readings,
+  and every finding no scope row can carry, named in full: the escalated one that
+  has no rework scope yet — the gap a reader has to act on — and the documented
+  ones, which never get a rework scope at all. A count without its sentence is the
+  regression this line exists to prevent. When the finding is named, the wait copy
+  keeps only its cause ("this card loops back"), so the same fact is not stated
+  twice in two registers.
+- **The stage reference is a dialog, not seventeen rows of page.**
+  `Stage reference` was a section holding the whole stage index, so the card's
+  first screen was the stage timeline followed by seventeen cards describing
+  stages the reader is not on. It opens from one compact control in the stage
+  section's own header — the same shape as the artifacts count in the progress
+  header — and renders in the shared `Dialog`. `stageSummary` stays its only
+  source, so the timeline chip and the dialog cannot drift into two descriptions
+  of one stage. What a reader who only wants "what is happening now" scrolls
+  past is now the timeline, which is compact by design.
 - **Finished runs are history, so they collapse.** The run list was a
   permanently-open bordered box holding one bordered row per run, which meant a
   card with a dozen finished runs pushed everything below it a dozen rows down
@@ -921,8 +991,9 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   shape, and everything that makes a section differ is its TONE — a colour the
   reader already learned from the hero — never a different border. The hero
   keeps the card's one deliberate exception, more padding and a tone, and writes
-  it as the token plus that exception. `BuildGaps` and the research and explore
-  quality panels stopped being free-standing `border p-4` boxes, and the workflow
+  it as the token plus that exception. `CardGaps` (the card-level line) and
+  `ScopeGaps` (the region inside a scope), together with the research and explore
+  quality panels, stopped being free-standing `border p-4` boxes, and the workflow
   map stopped hand-rolling its own `<details>`, chevron and background: a second
   implementation of the same pattern is correct only until one of them changes.
 - **History does not get the first screen.** Progressive disclosure only works
@@ -1606,14 +1677,15 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   interrupted turn's failure; an error arriving while a question is open is
   superseded at birth, so one card counts once.
 - **Stage section** (`StageSection` in `components/detail/stage-section.tsx`) is
-  one section with three named regions — where the card is, what ran, and a
-  stage reference behind a disclosure. It replaced three sibling sections
-  (the stage timeline, the execution-run history, and the workflow map): a
-  reader asking "where is this card and what is it doing" had to hold three
-  scroll positions to answer one question. The stage reference stays reachable
-  because it answers a different question ("what does stage 9 do"). The section
-  remains a sibling of the extracted progress section, never nested inside it
-  (`creation-contracts.test.mjs`).
+  one section — the timeline of where the card is, plus the runs that belong to
+  no scope. It replaced three sibling sections (the stage timeline, the
+  execution-run history, and the workflow map): a reader asking "where is this
+  card and what is it doing" had to hold three scroll positions to answer one
+  question. The stage reference is no longer one of its regions: it is a dialog
+  opened from the section's header, because it answers a different question
+  ("what does stage 9 do") and a full index is not a thing to push the card
+  down the page with. The section remains a sibling of the extracted progress
+  section, never nested inside it (`creation-contracts.test.mjs`).
   What a stage *means* — what it produces, and which skill defines it — is
   derived once in `lib/stage-vocabulary-surfaces.mjs`. The vocabulary had four
   render sites and no owner, so the timeline chip once told readers to find the
@@ -1627,6 +1699,9 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
 - **Workflow progress** (`ScopeProgress`, `ScopesList`) sits beside the stage
   section, never pretending to be the same thing: progress is where this card
   is, the stage section is which stage it is on and what that stage produces.
+  Its scope rows are the one place a scope's work is read — tasks, the runs that
+  executed it, the files they produced and the gap it amends — so a reader who
+  opens a scope does not have to leave it (see the scope-row entry above).
   Its regions — checks, the approved scope map (or its draft), scopes, and the
   files named in your request — each carry their own heading
   (`ProgressRegion`), because one label over six unrelated things described
@@ -3794,11 +3869,12 @@ one input, one artifact.*
   came back. `--json` also carries `reviewerCoverage` (see the
   contract-aware review entry above).
   **The card and the flow strip read the same lines the CLI does.** The
-  card's "Gaps and rework" section carries both: the hint gains the reworked
-  count (a finding that came back is a fact about that section, and it is
-  the one metric that changes what a reader concludes from the list below
-  it), and the body carries the owner's full sentences for rework and for
-  reviewer coverage. The strip's Timing tab carries the same two lines over
+  card carries both readings on its one card-level gap line: the reworked
+  count (a finding that came back is the one metric that changes what a reader
+  concludes from the findings themselves) and the owner's full sentences for
+  rework and for reviewer coverage. The findings those numbers are about are
+  read inside the rework scopes they amend, not in a section of their own. The
+  strip's Timing tab carries the same two lines over
   the fleet, beside the wait breakdown. Every string is produced by the same `lib/` owner
   the terminal calls, so the three surfaces cannot word a number
   differently — the panel prints, it does not format. The card's hint is

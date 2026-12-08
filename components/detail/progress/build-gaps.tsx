@@ -1,9 +1,9 @@
-import { isDoneStatus, trackableStatusLabel as statusLabel } from "../../../lib/trackables.mjs";
-import { statusGlyph, statusTone } from "../../../lib/detail-presentation.mjs";
 import { gapSummaryPresentation } from "../../../lib/build-progress-presentation.mjs";
 import { metricBodyLines, metricHint } from "../../metrics/metrics-lines";
-import { DisclosureSection } from "../../disclosure";
+import { scopeGapItems } from "../../../lib/stage-summary.mjs";
+import { TEXT_META } from "../../../lib/design-tokens";
 import { Pill } from "../../dashboard/build-status-pills";
+import { ProgressRegion } from "./progress-region";
 
 export type GapSummary = {
   matched: boolean; total: number; fixed: number; documented: number; escalated: number;
@@ -20,9 +20,7 @@ export type GapSummary = {
 
 /**
  * How a gap reads once the critique is over. A disposition the registry
- * recorded is a fact about the finding, so it is the primary mark; the rework
- * scope only exists for an escalation, and is what a reader is waiting on when
- * one is still open.
+ * recorded is a fact about the finding, so it is the primary mark.
  *
  * `unknown` is a real state, not a defensive branch: the registry validator
  * flags a row with a missing or unrecognised `resolution:` as a failure, but a
@@ -37,62 +35,70 @@ const GAP_RESOLUTION: Record<string, { label: string; dot: string; pill: string 
   unknown: { label: "Unclassified", dot: "bg-amber-500/60", pill: "bg-muted text-muted-foreground" },
 };
 
-function GapItems({ items }: { items: GapSummary["items"] }) {
+/**
+ * The gaps a scope amends, inside that scope.
+ *
+ * They used to be one card-level section listing every finding, next to a scope
+ * list that showed two rework scopes and named neither: the reader had to match
+ * a scope to a gap by eye, and the gap's rework scope was a status pill rather
+ * than the finding it was opened for. A gap is now read where its scope is, and
+ * the scope says which finding it was opened for.
+ *
+ * That sentence is the registry row's own description when there is one, and a
+ * `Rework for:` line only when there is not — printing both stated the same
+ * fact twice, one line apart, on the surface this section exists to fix.
+ *
+ * A region, not a section: it sits inside the scope row that is already a
+ * disclosure, so it gets a name and no border of its own.
+ */
+export function ScopeGaps({ items, scope }: {
+  items: GapSummary["items"];
+  scope: { id: string; gap?: string | null };
+}) {
+  const rows = scopeGapItems(items, scope);
+  const reworkFor = typeof scope.gap === "string" && scope.gap.length > 0 ? scope.gap : null;
+  if (rows.length === 0 && reworkFor === null) return null;
   return (
-    <ul className="space-y-1 pt-2">
-      {items.map((item) => {
-        const resolution = GAP_RESOLUTION[item.resolution] ?? GAP_RESOLUTION.unknown;
-        const scopeDone = item.scopeStatus !== null && isDoneStatus(item.scopeStatus);
-        return (
-          <li key={item.description} className="flex items-start gap-2 text-xs">
-            <span
-              aria-hidden
-              className={`mt-1.5 size-2 shrink-0 rounded-full ${scopeDone ? "bg-emerald-500" : resolution.dot}`}
-            />
-            <span className="flex-1">{item.description}</span>
-            {item.scopeStatus ? (
-              <Pill tone={statusTone(item.scopeStatus)}>
-                <span className="mr-1">{statusGlyph(item.scopeStatus)}</span>
-                {statusLabel(item.scopeStatus)}
-              </Pill>
-            ) : (
-              <Pill tone={resolution.pill}>{resolution.label}</Pill>
-            )}
-            {item.resolution === "escalate" && !item.scopeStatus ? (
-              <span className="text-amber-700 dark:text-amber-300">no scope yet</span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <ProgressRegion title="Gaps and rework">
+      {reworkFor && rows.length === 0 ? <p className={TEXT_META}>Rework for: {reworkFor}</p> : null}
+      {rows.length > 0 ? (
+        <ul className="space-y-1">
+          {rows.map((item) => {
+            const resolution = GAP_RESOLUTION[item.resolution] ?? GAP_RESOLUTION.unknown;
+            return (
+              <li key={item.description} className="flex items-start gap-2 text-xs">
+                <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${resolution.dot}`} />
+                <span className="flex-1">{item.description}</span>
+                <Pill tone={resolution.pill}>{resolution.label}</Pill>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </ProgressRegion>
   );
 }
 
 /**
- * Gaps and rework: a section like any other, not a free-standing panel.
+ * The card-level gap summary: one line, and it is the whole of what the card
+ * says about gaps outside their scopes.
  *
- * It was `rounded-lg border p-4` with its own uppercase heading — a different
- * box on a card of identical boxes, on a card whose visual hierarchy is
- * precisely "one hero, then sections of one shape". The list of gap items is
- * history — gaps a past run recorded — so it starts closed and its tally lives
- * in the header, which is the same contract every other section on the card
- * already follows.
- *
- * The list carries every gap the registry named, not only the escalated ones.
- * Gating it on `escalated > 0` made a critique of two documented gaps render a
- * header reading "2 gaps" above an empty section: the tally counted findings,
- * the body listed rework, and a reader could not reconcile them.
+ * This was a section of its own, closed on the card and listing findings the
+ * scopes below it did not name. What survives at card level is what no scope can
+ * carry: whether Done is still waiting on something, the escalated findings that
+ * have no rework scope to be read in yet — the one gap state a reader must act
+ * on, which a count alone would leave as a number with no sentence — and the two
+ * readings of the critique, which belong to no single scope.
  */
-export function BuildGaps({ summary }: { summary: GapSummary | null }) {
+export function CardGaps({ summary }: { summary: GapSummary | null }) {
   const view = gapSummaryPresentation(summary);
   if (!summary?.matched || !view) return null;
   const lead = formatGapMs(summary.leadMs);
   const cycle = formatGapMs(summary.cycleMs);
-  // Rework earns the hint because it is the fact that changes what a reader
-  // concludes from this section: "these are the same findings again" is a
-  // different situation from "these are the gaps this run found". It is the
-  // only metric offered here — the coverage line lives in the body, so a hint
-  // never becomes a second place a number is stated.
+  // The tally is the row's numbers, and `metricHint` is the rework count in that
+  // register; the sentences beside it are the same `lib/` owners' long form, as
+  // they were when the count rode a section hint. One line, one owner each.
+  const { unownedCopy, wait } = unownedGapCopy(summary, view.waitCopy);
   const rework = metricHint({ rounds: summary.rounds });
   const bodyLines = metricBodyLines({ rounds: summary.rounds, reviews: summary.reviews });
   const tally = [
@@ -104,19 +110,59 @@ export function BuildGaps({ summary }: { summary: GapSummary | null }) {
     rework,
   ].filter(Boolean).join(" · ");
   return (
-    <DisclosureSection
-      title="Gaps and rework"
-      hint={tally}
-      defaultOpen={summary.escalated > 0}
-    >
-      {summary.items.length > 0 ? <GapItems items={summary.items} /> : null}
-      {view.waitCopy ? <p className="text-xs text-amber-700 dark:text-amber-300">{view.waitCopy}</p> : null}
-      {view.resolvedCopy ? <p className="text-xs text-muted-foreground">{view.resolvedCopy}</p> : null}
-      {bodyLines.map((line) => (
-        <p key={line} className="text-xs text-muted-foreground">{line}</p>
-      ))}
-    </DisclosureSection>
+    <p className={TEXT_META}>
+      {unownedCopy ? (
+        <span className="text-amber-700 dark:text-amber-300">
+          {unownedCopy}{" "}
+        </span>
+      ) : null}
+      {wait
+        ? <span className="text-amber-700 dark:text-amber-300">{wait} </span>
+        : null}
+      {view.resolvedCopy ? <span>{view.resolvedCopy} </span> : null}
+      <span>{tally}{bodyLines.length > 0 ? ` · ${bodyLines.join(" · ")}` : ""}</span>
+    </p>
   );
+}
+
+const UNOWNED_ORDER: Record<string, number> = { escalate: 0, unknown: 1, documented: 2 };
+
+/**
+ * The findings no scope row can carry, in words, plus the wait copy that survives
+ * them.
+ *
+ * An escalated gap with no rework scope yet and a `documented` one share the only
+ * property that matters here: `scopeStatus` is null (`fixed`/`documented` never get
+ * a rework scope — server/runtime/gap-summary.ts), so no `ScopeGaps` region prints
+ * their sentence. Naming them keeps one owner each; without it their finding
+ * survives as a count, which is what the removed section was for.
+ *
+ * `fixed` is excluded on purpose, not because it has a scope row: no resolution
+ * gets one. A closed gap needs no action item, so it is read in the tally alone.
+ *
+ * Severity orders the list before it is cut, so the escalated finding — the one
+ * a reader has to act on — is never the item reduced to `+N more`.
+ *
+ * `view.waitCopy` opens with "Done waits on N escalated gaps without a rework
+ * scope — <cause>", which says the count the named clause already says better, so
+ * only the cause is printed; splitting on the dash the copy is built with keeps
+ * one owner for the sentence instead of re-spelling it in this file.
+ */
+function unownedGapCopy(summary: GapSummary, waitCopy: string | null) {
+  const unowned = (summary.items ?? [])
+    .filter((item) => item.scopeStatus === null && item.resolution !== "fixed")
+    .sort((a, b) => (UNOWNED_ORDER[a.resolution] ?? 1) - (UNOWNED_ORDER[b.resolution] ?? 1));
+  const named = unowned
+    .slice(0, 2)
+    .map((item) => `${item.resolution === "escalate" ? "No rework scope yet" : "Documented, not fixed"}: “${item.description}”`);
+  const stranded = unowned.some((item) => item.resolution === "escalate");
+  const [, ...cause] = (waitCopy ?? "").split(" — ");
+  return {
+    unownedCopy: named.length === 0
+      ? ""
+      : `${named.join(" · ")}${unowned.length > 2 ? ` · +${unowned.length - 2} more` : ""}`,
+    wait: stranded && cause.length > 0 ? cause.join(" — ") : waitCopy,
+  };
 }
 
 function formatGapMs(ms: number | null): string | null {

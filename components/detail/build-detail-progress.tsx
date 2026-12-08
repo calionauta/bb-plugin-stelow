@@ -27,9 +27,17 @@ export function BuildProgressSection({ view }: { view: BuildDetailView }) {
         detail={detail}
         archivedPresentation={archivedCardDetailPresentation(card, stageLabel)}
         artifactTotal={artifactTotal}
-        defaultOpen={startsOpen({ live: hero?.kind === "working", blocking: hero?.kind === "calm" })}
+        defaultOpen={startsOpen({ live: hero?.kind === "working", blocking: hero?.kind === "calm" })
+          // A run deep link is a door, not a suggestion: the run rows live inside
+          // this disclosure now, so a link to a failing run on a paused, held or
+          // errored card would scroll to a row inside a `display:none` subtree.
+          // The hero still decides for a plain visit; a named run opens the section.
+          || view.focusRunId !== null
+          || (detail?.card.blockingRun?.id ?? null) !== null}
         onOpenArtifacts={view.showArtifacts}
         onViewFile={view.setViewerFile}
+        execution={view.execution}
+        focusRunId={view.focusRunId}
       />
     )
     : <p className="text-xs text-muted-foreground">Loading…</p>;
