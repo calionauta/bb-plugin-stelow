@@ -77,6 +77,15 @@ function stubs(hooks) {
     "../../lib/panel-storage.mjs": { STORAGE_KEYS: { bucketSort: "stelow-bucket-sort-v1" } },
     "../../lib/bucket-order.mjs": bucketOrder,
     "./board-cards": { BoardCard: ({ card: entry }) => entry.id },
+    // The header moved out of the dialog module on master; these tests are about
+    // the empty block, so the header renders as its own two fields.
+    "./bucket-gallery-header": {
+      BucketGalleryHeader: ({ title, description, empty }) => ({
+        type: "dialog-header",
+        props: {},
+        children: empty ? [title] : [title, description],
+      }),
+    },
     "./bucket-check-control": {
       BucketCheckControl: () => ({ type: "bucket-check", props: {}, children: [] }),
       useBucketTriage: () => ({ run: { state: "never" }, verdicts: {}, runCheck: () => {} }),
