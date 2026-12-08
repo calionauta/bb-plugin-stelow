@@ -6,6 +6,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 import { CONTROL_HOVER_TRANSITION } from "./motion.js";
 
+/**
+ * The perimeter of a quietly-bordered control: one border token, one hover fill.
+ *
+ * `variant="outline"` is its owner; a non-button control that has to read as the
+ * same family (a native `<select>` painted as a control) composes this rather
+ * than re-spelling the two class names, so the family cannot drift apart.
+ */
+export const CONTROL_PERIMETER = "border border-input bg-transparent hover:bg-state-hover hover:text-foreground";
+
 const buttonVariants = cva(
   `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ${CONTROL_HOVER_TRANSITION} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
@@ -14,8 +23,7 @@ const buttonVariants = cva(
         default: "bg-foreground text-background hover:bg-foreground/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline:
-          "border border-input bg-transparent hover:bg-state-hover hover:text-foreground",
+        outline: CONTROL_PERIMETER,
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

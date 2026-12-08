@@ -118,7 +118,7 @@ test("the gallery is near-full-screen and lays its cards on one grid, wrapping l
   assert.match(gallery, /md:h-\[80dvh\]/, "the modal takes about 80% of the viewport height");
   assert.match(gallery, /md:w-\[80vw\]/, "and about 80% of its width");
   assert.match(gallery, /md:max-w-\[80vw\]/, "with the width cap agreeing with it, so it is one surface");
-  assert.match(gallery, /className="overflow-y-auto md:h-\[80dvh\]/, "and scrolls inside itself");
+  assert.match(gallery, /className="content-start overflow-y-auto md:h-\[80dvh\]/, "and scrolls inside itself");
   assert.doesNotMatch(
     gallery,
     /sm:max-w-\[min\(92vw,64rem\)\]|w-\[70vw\]|max-w-\[70vw\]/,
@@ -146,6 +146,34 @@ test("the gallery is near-full-screen and lays its cards on one grid, wrapping l
     /auto-fit|auto-fill|grid-template-columns/,
     "no content-fitted tracks: the columns are the structure, so no two rows disagree",
   );
+});
+
+/**
+ * The other half of the placement, and the one BBP-12 left alone.
+ *
+ * The tile list has carried `content-start` since that card, and the modal still
+ * read centred because the surface AROUND it was the thing placing the box:
+ * `DialogContent` is a grid of auto rows, and a grid's default `align-content`
+ * is `normal` -> `stretch`, so at a pinned height each auto row grows to share
+ * the free space and the tile row starts halfway down. Pinned on all three
+ * branches, because the compact fullscreen branch is `h-[100dvh]` for every
+ * caller and reproduces the same defect at a narrow window where the desktop
+ * `md:` classes never apply. The regression this catches is a future edit that
+ * drops `content-start` from one branch while the others keep it — a surface
+ * that looks fixed wide and centred narrow, which is how this card was born.
+ */
+test("the dialog surface packs its rows at the top, in every branch", () => {
+  const dialog = codeOf(read("components/ui/dialog.tsx"));
+  const grids = [...dialog.matchAll(/"[^"]*grid-cols-\[minmax\(0,1fr\)\][^"]*"/g)].map((match) => match[0]);
+  assert.equal(grids.length, 3, "the primitive has three content branches: compact fullscreen, compact drawer, desktop");
+  const inline = grids.filter((grid) => grid.split(/\s+/).includes("content-start"));
+  assert.equal(inline.length, 2, "the two compact branches name content-start in their own grid class");
+  // The desktop branch adds it as the first `cn` argument instead: its base class
+  // string is a single 394-character line that already exceeds the shape gate's
+  // limit, so touching it would mean splitting it and growing a file that sits at
+  // its recorded line ceiling. First argument also means a caller can still
+  // override it, which is what `cn` promises.
+  assert.match(dialog, /cn\("content-start", className\)/, "and the desktop branch prefixes the caller's class with it");
 });
 
 test("updateCardPrompt is a contracted RPC with handler-owned length gate", () => {

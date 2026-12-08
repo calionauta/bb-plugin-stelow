@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadComponent, renderTree, treeText, walk } from "./helpers/render-component.mjs";
+import { loadComponent, renderTree, treeText } from "./helpers/render-component.mjs";
+import {
+  dependents,
+  descendantSelects,
+  descendantTiles,
+  descendants,
+  freshRequest,
+  parkedBugFix,
+  renderGallery,
+  stubs,
+  tileTexts,
+} from "./helpers/bucket-gallery.mjs";
 import {
   BUCKET_SORT_LAST_CHANGED,
   bucketSortOption,
@@ -8,7 +19,6 @@ import {
   BUCKET_SORT_OPTIONS,
   BUCKET_SORT_VALUE,
 } from "../lib/bucket-order.mjs";
-import * as bucketOrder from "../lib/bucket-order.mjs";
 
 /**
  * The Bucket's sort control is in the modal's header, and the tiles obey it.
@@ -17,134 +27,10 @@ import * as bucketOrder from "../lib/bucket-order.mjs";
  * specifically risks. A control placed in the header and a control placed above
  * the list read identically in a grep; a tile ordered by the shared function and a
  * tile ordered by `cards` read identically in a grep unless the fixture is chosen
- * so the two orders differ. So the fixture below is one where the value order and
- * last-changed disagree, the "sortable" prop is exercised both ways, and the
- * elements are found by what they are (`select`, `option`, `li`), not by a class.
+ * so the two orders differ. The fixture (one parked bug fix two cards name, one
+ * fresh request) and the stub map live in `helpers/bucket-gallery.mjs`, shared
+ * with the toolbar test so both read the same tree.
  */
-
-// The tile's reason line is measured against the real clock by the component, so the
-// fixture's ages are relative to it rather than to a pinned date: a pinned date would
-// turn "parked 40 days" into "parked 4,000 days" the month this test is next read.
-const NOW = Date.now();
-const DAY = 24 * 60 * 60 * 1000;
-
-function card(overrides) {
-  return {
-    id: "card_aaaa0001",
-    displayName: "A request",
-    intent: "feature",
-    prompt: "",
-    status: "draft",
-    stage: "",
-    activity: "idle",
-    createdAt: NOW - DAY,
-    updatedAt: NOW - DAY,
-    ...overrides,
-  };
-}
-
-// A parked bug fix that two other cards name, written to last month; and a fresh
-// request nobody has touched since yesterday. Under the value order the bug fix
-// leads, under last-changed the fresh one does — so an order taken from the wrong
-// source cannot pass both assertions below.
-const parkedBugFix = card({
-  id: "card_aaaa0001",
-  displayName: "Fix the header",
-  intent: "bugfix",
-  prompt: "fix the shared header",
-  createdAt: NOW - 40 * DAY,
-  updatedAt: NOW - 40 * DAY,
-});
-const freshRequest = card({ id: "card_bbbb0002", displayName: "Add a footer", updatedAt: NOW - DAY });
-const dependents = [
-  card({ id: "card_cccc0003", displayName: "Needs the header", prompt: "waiting on card_aaaa0001" }),
-  card({ id: "card_dddd0004", displayName: "Also needs it", prompt: "waiting on card_aaaa0001" }),
-];
-
-const stubs = () => ({
-  "@/components/ui/button": { Button: () => null },
-  "@/components/ui/icon": { Icon: () => null },
-  // The header keeps its own element rather than collapsing into its children:
-  // "the control is IN the header" is the claim, so the header has to be a node
-  // the tree can be asked about. Collapsing it would make every position inside
-  // the dialog indistinguishable from every other, which is exactly the hole this
-  // stub used to leave.
-  "@/components/ui/dialog": {
-    Dialog: ({ children }) => children,
-    DialogContent: ({ children }) => children,
-    DialogHeader: ({ children }) => ({ type: "dialog-header", props: {}, children }),
-    DialogTitle: ({ children }) => children,
-    DialogDescription: ({ children }) => children,
-  },
-  "../../lib/design-tokens": { TEXT_META: "text-muted-foreground" },
-  "../../lib/panel-storage.mjs": { STORAGE_KEYS: { bucketSort: "stelow-bucket-sort-v1" } },
-  "../../lib/bucket-order.mjs": bucketOrder,
-  "./board-cards": { BoardCard: ({ card: entry }) => entry.id },
-  // The bucket check is not what these tests are about — they ask where the
-  // order control sits and what the tiles say. Stubbed to a marker so the tree
-  // still shows the check occupies a slot in the header without running it.
-  "./bucket-check-control": {
-    BucketCheckControl: () => ({ type: "bucket-check", props: {}, children: [] }),
-    useBucketTriage: () => ({ run: { state: "never" }, verdicts: {}, runCheck: () => {} }),
-  },
-  react: {
-    useMemo: (factory) => factory(),
-    useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
-  },
-});
-
-// `useState` is stubbed to ignore writes, so a chosen sort is injected by seeding
-// storage instead of by clicking. That keeps the tree test about placement and
-// order and leaves "the choice survives a click" to criterion 3's own check below.
-function renderGallery({
-  sortable = true,
-  storedSort = null,
-  cards = [freshRequest, parkedBugFix, ...dependents],
-} = {}) {
-  globalThis.window = {
-    localStorage: {
-      getItem: (key) => (key === "stelow-bucket-sort-v1" ? storedSort : null),
-      setItem: () => {},
-    },
-  };
-  const CardGalleryDialog = loadComponent("components/board/card-gallery.tsx", "CardGalleryDialog", stubs());
-  try {
-    return renderTree(
-      CardGalleryDialog({
-        open: true,
-        title: "Bucket",
-        description: "Captured, nothing running yet.",
-        cards,
-        emptyText: "Bucket's empty.",
-        onOpenCard: () => {},
-        onClose: () => {},
-        sortable,
-      }),
-    );
-  } finally {
-    delete globalThis.window;
-  }
-}
-
-function descendants(node, predicate) {
-  const found = [];
-  walk(node, (current) => {
-    if (predicate(current)) found.push(current);
-  });
-  return found;
-}
-
-function tileTexts(tree) {
-  return descendantTiles(tree).map(treeText);
-}
-
-function descendantTiles(tree) {
-  return descendants(tree, (node) => node.type === "li");
-}
-
-function descendantSelects(node) {
-  return descendants(node, (current) => current.type === "select");
-}
 
 test("the sort control lives in the modal's header, not merely somewhere in the modal", () => {
   const tree = renderGallery();
