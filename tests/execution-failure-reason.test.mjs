@@ -4,6 +4,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codeOf } from "./helpers/source-code.mjs";
+import {
+  resolvedFailureRunIds,
+  retryableRunIds,
+  runCanRetry,
+  runFailureKind,
+  runFailureSentence,
+} from "../lib/run-failure.mjs";
 
 /**
  * A failure must reach the card as the reason the host gave.
@@ -115,4 +122,159 @@ test("the log quotes the value it just wrote, not the one it replaced", () => {
     /Native \$\{run\.recipeId\} failed: \$\{next\.errorCode \?\? reason\}/,
     "the sentence must read back the row that was just written",
   );
+});
+
+// ---------------------------------------------------------------------------
+// Link five: the reason had reached the card, and the card still said "Failed".
+//
+// The board's tile gets six words because it has no room. The card has a row per
+// run, and on card_r1u468bh two of them stopped without the page saying so: a
+// verification run that produced no report, and an audit run somebody cancelled.
+// Both rendered as a status label the reader had to interpret, and the human
+// reading that card asked the obvious question — "shouldn't they run again?"
+//
+// The vocabulary is a pure function precisely so this can be asserted as words
+// rather than as a component: a verifier with no report, a cancelled run and a
+// build that failed are three different events, and a page that says the same
+// sentence for all three has said nothing.
+// ---------------------------------------------------------------------------
+
+/** The raw reason the ticket was written from, verbatim. */
+const NO_REPORT_REASON = "Task produced no result: verification-report — agent call failed: Workflow worker was archived";
+
+const stopped = (patch) => ({ id: "exec_1", stage: "execution", normalizedStatus: "failed", errorCode: "boom", ...patch });
+
+test("a stopped run is read as a family, never as the host's string", () => {
+  assert.equal(runFailureKind(stopped({ errorCode: NO_REPORT_REASON })), "no-report", "a run that produced no report is its own event");
+  const cancelled = stopped({ normalizedStatus: "cancelled", errorCode: "user-cancelled" });
+  assert.equal(runFailureKind(cancelled), "cancelled", "a cancelled run is read from its status, not its reason");
+  assert.equal(runFailureKind(stopped({ errorCode: "the recipe exited 1" })), "failed", "work that ran and failed is the third family");
+  // The no-op the host proves by itself (`lib/transient-run-retry.mjs`) is the
+  // same absence, and must not land in the generic arm just because it is
+  // spelled as a code rather than a host sentence.
+  assert.equal(runFailureKind(stopped({ errorCode: "the recipe produced no task outputs" })), "no-report");
+});
+
+test("a run that has not stopped gets no sentence at all", () => {
+  for (const normalizedStatus of ["queued", "running", "needs_input", "succeeded"]) {
+    assert.equal(runFailureKind(stopped({ normalizedStatus })), null, `${normalizedStatus} did not stop`);
+    assert.equal(runFailureSentence(stopped({ normalizedStatus })), null, `${normalizedStatus} is owed no sentence`);
+  }
+});
+
+test("the three families say three different things", () => {
+  const sentences = {
+    "no-report": runFailureSentence(stopped({ errorCode: NO_REPORT_REASON })),
+    cancelled: runFailureSentence(stopped({ normalizedStatus: "cancelled" })),
+    failed: runFailureSentence(stopped({ errorCode: "the recipe exited 1" })),
+  };
+  assert.equal(new Set(Object.values(sentences)).size, 3, "one sentence for three different events is a page that says nothing");
+  for (const [kind, sentence] of Object.entries(sentences)) {
+    assert.ok(sentence.startsWith(kind === "cancelled" ? "Cancelled" : "Failed"), `${kind} names the outcome in its first word`);
+    assert.ok(!sentence.includes(NO_REPORT_REASON), `${kind} quotes the runtime: the raw reason is evidence, not the sentence`);
+    assert.doesNotMatch(sentence, /Task produced no result|agent call failed/, `${kind} must not print the host's own sentence`);
+  }
+});
+
+test("a failure a later run of the stage finished reads as resolved", () => {
+  // The list is the ledger's: newest first.
+  const runs = [
+    { id: "exec_2", stage: "execution", normalizedStatus: "succeeded", startedAt: 200 },
+    { id: "exec_1", stage: "execution", normalizedStatus: "failed", errorCode: NO_REPORT_REASON, startedAt: 100 },
+  ];
+  assert.deepEqual([...resolvedFailureRunIds(runs)], ["exec_1"], "the retry that finished answers the failure it retried");
+  const resolved = runFailureSentence(runs[1], true);
+  assert.match(resolved, /resolved/i, "it says so in a word");
+  assert.doesNotMatch(resolved, /no output|stopped with an error/, "and it does not still read as an open failure");
+});
+
+test("only a later run of the SAME stage resolves a failure", () => {
+  const otherStage = [
+    { id: "exec_2", stage: "execution", normalizedStatus: "succeeded", startedAt: 200 },
+    { id: "exec_1", stage: "scope", normalizedStatus: "failed", startedAt: 100 },
+  ];
+  assert.deepEqual([...resolvedFailureRunIds(otherStage)], [], "a success elsewhere is not this stage's answer");
+  const earlierSuccess = [
+    { id: "exec_1", stage: "scope", normalizedStatus: "failed", startedAt: 100 },
+    { id: "exec_0", stage: "scope", normalizedStatus: "succeeded", startedAt: 50 },
+  ];
+  assert.deepEqual([...resolvedFailureRunIds(earlierSuccess)], [], "a success BEFORE the failure answered nothing — the clock decides, not the array");
+  // With no timestamps the ledger's own order is the only evidence there is.
+  const undated = [
+    { id: "exec_9", stage: "scope", normalizedStatus: "succeeded" },
+    { id: "exec_8", stage: "scope", normalizedStatus: "cancelled" },
+  ];
+  assert.deepEqual([...resolvedFailureRunIds(undated)], ["exec_8"], "a cancelled run a retry finished is settled too");
+});
+
+test("the retry is offered only where the server would accept it", () => {
+  const failed = stopped({ id: "exec_failed" });
+  const cancelled = stopped({ id: "exec_cancelled", normalizedStatus: "cancelled", stage: "audit" });
+  assert.equal(runCanRetry(failed, [failed], { blocking: true, cardStage: "execution" }), true, "the blocking run is the door the advance refusal names");
+  assert.equal(
+    runCanRetry(cancelled, [cancelled], { cardStage: "audit" }),
+    true,
+    "a cancelled run at the card's stage can be started again, though it holds nothing",
+  );
+  // The server refuses a retry for a stage the card has left — and the button
+  // is not drawn, because a control whose only outcome is a refusal is not a door.
+  assert.equal(
+    runCanRetry(cancelled, [cancelled], { cardStage: "execution" }),
+    false,
+    "a cancelled run from a stage the card has left is history — the server refuses that retry",
+  );
+  assert.equal(runCanRetry(cancelled, [cancelled], { cardStage: null }), false, "with no stage to compare against, no door");
+  assert.equal(
+    runCanRetry(failed, [failed], { blocking: false, cardStage: "execution", resolved: true }),
+    false,
+    "a failure a later run already answered is not re-opened",
+  );
+  assert.equal(
+    runCanRetry(stopped({ normalizedStatus: "succeeded" }), [], { cardStage: "execution" }),
+    false,
+    "a finished run has nothing to retry, and the server says so — the button must not be drawn",
+  );
+});
+
+test("one stage has one door: the newest run that stopped there", () => {
+  // Fail → retry → fail is the ticket's own story, and it leaves two stopped
+  // runs at one stage. Both rows calling retry would be one rule spelled twice,
+  // and the copy that drifts is the copy a reader presses.
+  const first = stopped({ id: "exec_1", startedAt: 100 });
+  const again = stopped({ id: "exec_2", startedAt: 200 });
+  const runs = [again, first];
+  assert.deepEqual([...retryableRunIds(runs, { cardStage: "execution" })], ["exec_2"], "the newest stopped run carries it");
+  assert.equal(runCanRetry(first, runs, { cardStage: "execution" }), false, "the attempt it replaced does not — that is the failure that was answered");
+  assert.equal(runCanRetry(again, runs, { cardStage: "execution" }), true);
+  // The ledger's own order is the fallback when the rows carry no clock.
+  const undated = [
+    { id: "exec_b", stage: "execution", normalizedStatus: "failed", errorCode: "boom" },
+    { id: "exec_a", stage: "execution", normalizedStatus: "failed", errorCode: "boom" },
+  ];
+  assert.deepEqual([...retryableRunIds(undated, { cardStage: "execution" })], ["exec_b"]);
+});
+
+test("no door is drawn while a run at that stage is live", () => {
+  // `startNativeStageForCard` refuses a card that already owns an active run,
+  // so this button's only outcome would be a refusal toast — on screen straight
+  // after the press that made it true.
+  const failed = stopped({ id: "exec_1", startedAt: 100 });
+  const running = stopped({ id: "exec_2", normalizedStatus: "running", startedAt: 200 });
+  const runs = [running, failed];
+  assert.deepEqual([...retryableRunIds(runs, { blockingRunId: "exec_1", cardStage: "execution" })], [], "the retry is already in flight");
+  assert.equal(runCanRetry(failed, runs, { blocking: true, cardStage: "execution" }), false, "and the server fact does not override that");
+});
+
+test("retryableRunIds keeps the one door per stage, and none on history or a resolved failure", () => {
+  const runs = [
+    { id: "exec_audit", stage: "audit", normalizedStatus: "cancelled", errorCode: "user-cancelled", startedAt: 300 },
+    { id: "exec_scope", stage: "scope", normalizedStatus: "failed", errorCode: "boom", startedAt: 100 },
+    { id: "exec_done", stage: "scope", normalizedStatus: "succeeded", startedAt: 200 },
+  ];
+  assert.deepEqual(
+    [...retryableRunIds(runs, { cardStage: "audit" })],
+    ["exec_audit"],
+    "the cancelled run at the card's stage, and nothing from the stage it left",
+  );
+  assert.deepEqual([...retryableRunIds(runs, { cardStage: "scope" })], [], "the scope failure was already answered by the run that finished");
 });

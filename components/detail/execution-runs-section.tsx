@@ -6,12 +6,21 @@ import { ExecutionRunDetail } from "./execution-run-detail";
 import { liveProgressNote } from "../../lib/execution-run-presentation.mjs";
 import { runStatusLabel } from "../../lib/execution-run-ledger.mjs";
 import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
+import { resolvedFailureRunIds, retryableRunIds, runFailureSentence } from "../../lib/run-failure.mjs";
 import { RunActions } from "./execution-run-actions";
+import { RunFailureLine } from "./run-failure-line";
 import type { RunCard } from "./execution-run-row-types";
 import type { ExecutionRun } from "./use-execution-runs";
 
 export type ExecutionRunsSectionProps = {
-  card: RunCard;
+  // The card's own stage rides along, and it is required: a run that stopped AT the
+  // stage the card is on can be started again, and one from a stage it has left
+  // cannot. The server decides that for the blocking run (`blockingRunId`); for a
+  // cancelled one — which holds nothing by design — the row has to know where the
+  // card is. Optional, `card.stage ?? null` made every such door vanish silently
+  // and no type noticed; the cards RPC declares `stage` required, so both real
+  // callers already have it.
+  card: RunCard & { stage: string };
   runs: ExecutionRun[];
   focusRunId: string | null;
   stoppingRunId: string | null;
@@ -130,6 +139,22 @@ function RunChevron({ run, open, onToggle }: { run: ExecutionRun; open: boolean;
   );
 }
 
+/** What one row of the list is given: the run, and the state of the card around it. */
+type RowProps = {
+  card: ExecutionRunsSectionProps["card"];
+  run: ExecutionRun;
+  /** A later run of the same stage finished: this failure is answered. */
+  resolved: boolean;
+  /** This row carries the retry door — at most one row per stage does. */
+  retryable: boolean;
+  focusRunId: string | null;
+  stoppingRunId: string | null;
+  retryingRunId: string | null;
+  blockingRunId: string | null;
+  onCancel: ExecutionRunsSectionProps["onCancel"];
+  onRetry: ExecutionRunsSectionProps["onRetry"];
+};
+
 /**
  * One run's row. Extracted from the section so the section reads as a list and
  * this reads as a card: the tone, the focus anchor, and the two actions are
@@ -154,24 +179,8 @@ function RunChevron({ run, open, onToggle }: { run: ExecutionRun; open: boolean;
  * indistinguishable from a button that does nothing.
  */
 function ExecutionRunRow({
-  card,
-  run,
-  focusRunId,
-  stoppingRunId,
-  retryingRunId,
-  blockingRunId,
-  onCancel,
-  onRetry,
-}: {
-  card: ExecutionRunsSectionProps["card"];
-  run: ExecutionRun;
-  focusRunId: string | null;
-  stoppingRunId: string | null;
-  retryingRunId: string | null;
-  blockingRunId: string | null;
-  onCancel: ExecutionRunsSectionProps["onCancel"];
-  onRetry: ExecutionRunsSectionProps["onRetry"];
-}) {
+  card, run, resolved, retryable, focusRunId, stoppingRunId, retryingRunId, blockingRunId, onCancel, onRetry,
+}: RowProps) {
   const waiting = waitingForYou(run);
   const [open, setOpen] = useState(focusRunId === run.id);
   return (
@@ -188,6 +197,8 @@ function ExecutionRunRow({
         card={card}
         run={run}
         waiting={waiting}
+        resolved={resolved}
+        retryable={retryable}
         open={open}
         stopping={stoppingRunId === run.id}
         retrying={retryingRunId === run.id}
@@ -204,22 +215,13 @@ function ExecutionRunRow({
   );
 }
 
-/** The row's single line: who it is, how it reads, and the two actions. */
-function RunHeader({
-  card,
-  run,
-  waiting,
-  open,
-  stopping,
-  retrying,
-  blocking,
-  onToggle,
-  onCancel,
-  onRetry,
-}: {
+/** What the row's header line is given: the run's own state, resolved here. */
+type HeaderProps = {
   card: ExecutionRunsSectionProps["card"];
   run: ExecutionRun;
   waiting: ReturnType<typeof waitingForYou>;
+  resolved: boolean;
+  retryable: boolean;
   open: boolean;
   stopping: boolean;
   retrying: boolean;
@@ -227,14 +229,31 @@ function RunHeader({
   onToggle: () => void;
   onCancel: ExecutionRunsSectionProps["onCancel"];
   onRetry: ExecutionRunsSectionProps["onRetry"];
-}) {
+};
+
+/**
+ * The row's single line: who it is, how it reads, and the two actions.
+ *
+ * A stopped run reads as a SENTENCE in place of its status label, and that
+ * sentence sits in the same line as the actions on purpose: the retry this row
+ * offers is the answer to the sentence, so the two must not be separated by a
+ * disclosure. The run's own details still render below the line, where a long
+ * failure reason wraps under the whole row instead of being squeezed between
+ * the chevron and the buttons.
+ */
+function RunHeader({
+  card, run, waiting, resolved, retryable, open, stopping, retrying, blocking, onToggle, onCancel, onRetry,
+}: HeaderProps) {
+  const sentence = runFailureSentence(run, resolved);
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-1">
         <RunChevron run={run} open={open} onToggle={onToggle} />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{stageLabel(run.stage)}</p>
-          <RunSummary run={run} waiting={waiting} />
+          {sentence
+            ? <RunFailureLine sentence={sentence} resolved={resolved} />
+            : <RunSummary run={run} waiting={waiting} />}
         </div>
       </div>
       <RunActions
@@ -244,6 +263,7 @@ function RunHeader({
         stopping={stopping}
         retrying={retrying}
         blocking={blocking}
+        retryable={retryable}
         onCancel={onCancel}
         onRetry={onRetry}
       />
@@ -278,6 +298,12 @@ export function ExecutionRunsSection({ card, runs, focusRunId, stoppingRunId, re
   // — one undisclosed click away from the message telling the reader to press
   // it. A gate whose door is hidden is a gate that reads as a dead end.
   const [open, setOpen] = useState(active > 0 || focusRunId !== null || blockingRunId !== null);
+  // One derivation per section, not one per row: whether a failure was answered,
+  // and which run at a stage carries its retry, are facts about the LIST — a
+  // later run of the same stage finished, a stage failed twice, a retry is
+  // already running — and two rows asked separately disagree on all three.
+  const resolvedIds = resolvedFailureRunIds(runs);
+  const retryIds = retryableRunIds(runs, { blockingRunId, cardStage: card.stage });
   return (
     <DisclosureSection
       title="Execution runs"
@@ -291,6 +317,8 @@ export function ExecutionRunsSection({ card, runs, focusRunId, stoppingRunId, re
             key={run.id}
             card={card}
             run={run}
+            resolved={resolvedIds.has(run.id)}
+            retryable={retryIds.has(run.id)}
             focusRunId={focusRunId}
             stoppingRunId={stoppingRunId}
             retryingRunId={retryingRunId}

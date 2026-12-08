@@ -53,6 +53,9 @@ export type RunActionProps = {
   retrying: boolean;
   /** True on the one row the advance gate is holding the card for. */
   blocking: boolean;
+  /** True when the row may be started again even though nothing holds the card:
+   * a run that stopped at the stage the card is still on. */
+  retryable?: boolean;
   onCancel: (runId: string) => void | Promise<void>;
   onRetry: (runId: string) => void | Promise<void>;
 };
@@ -65,7 +68,7 @@ export type RunActionProps = {
  * section passed 400 lines when they lived together, and the shape gate was
  * right: a list and a control set are two things.
  */
-export function RunActions({ card, run, active, stopping, retrying, blocking, onCancel, onRetry }: RunActionProps) {
+export function RunActions({ card, run, active, stopping, retrying, blocking, retryable = false, onCancel, onRetry }: RunActionProps) {
   const navigate = useBbNavigate();
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -83,12 +86,20 @@ export function RunActions({ card, run, active, stopping, retrying, blocking, on
           be advanced out of, and the refusal names "Retry run" — so this button
           is what makes that sentence true rather than a dead end.
 
-          It appears on the BLOCKING row and no other. The server says which run
-          that is, by the rule the gate itself uses, so this button is never a
-          control the server will refuse: a failed run from a stage the card has
-          left is history, and offering Retry there produced a button whose only
-          outcome was an error explaining that the card had moved on. */}
-      {blocking ? (
+          Two rows carry it, one action. The BLOCKING row, because the server
+          says which run that is, by the rule the gate itself uses. And a row
+          that stopped at the stage the card is still on — a cancelled run holds
+          nothing by design, so its retry is a decision rather than a release,
+          and leaving it out is what made a card read "Cancelled" with no way
+          forward. Which rows those are is one derivation over the whole list
+          (`retryableRunIds` in `lib/run-failure.mjs`), not a per-row test: one
+          stage has one door, and none is drawn while a retry there is running.
+
+          History keeps no door: a run from a stage the card has left is refused
+          by the server, because re-running it would write that stage's artifacts
+          over work the card has since done. Offering Retry there produced a
+          button whose only outcome was an error explaining that. */}
+      {blocking || retryable ? (
         <RunButton
           tone="primary"
           label="Retry run"

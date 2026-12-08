@@ -59,3 +59,41 @@ export declare const NO_RUN_REASON: string;
 
 /** This plugin's own error codes, in a reader's words. Unmapped and host codes pass through. */
 export declare const RUN_FAILURE_REASON_LABELS: Readonly<Record<string, string>>;
+
+/**
+ * A stopped run, as the card page holds it: the ledger's own facts, before any
+ * wording is chosen. Structurally the `ExecutionRun` the run list carries.
+ */
+export interface StoppedRun {
+  id: string;
+  stage?: string;
+  normalizedStatus: string;
+  errorCode?: string | null;
+  startedAt?: number | null;
+}
+
+/** `no-report` | `cancelled` | `failed`, or null when the run did not stop. */
+export declare function runFailureKind(run: StoppedRun | null | undefined): "no-report" | "cancelled" | "failed" | null;
+
+/** The one sentence a stopped run gets. Null when it did not stop. */
+export declare function runFailureSentence(run: StoppedRun | null | undefined, resolved?: boolean): string | null;
+
+/** Ids of the stopped runs a later run of the same stage finished after. */
+export declare function resolvedFailureRunIds(runs: readonly StoppedRun[] | null | undefined): Set<string>;
+
+/**
+ * Whether the page may offer this run's retry: the server's blocking run, or the
+ * newest stopped run at the stage the card is still on. Never a resolved one,
+ * never history, never while a run at that stage is live.
+ */
+export declare function runCanRetry(
+  run: StoppedRun | null | undefined,
+  runs?: readonly StoppedRun[] | null,
+  options?: { blocking?: boolean; cardStage?: string | null; resolved?: boolean },
+): boolean;
+
+/** Which runs carry that door: at most one per stage. */
+export declare function retryableRunIds(
+  runs: readonly StoppedRun[] | null | undefined,
+  options?: { blockingRunId?: string | null; cardStage?: string | null },
+): Set<string>;
