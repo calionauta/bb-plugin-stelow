@@ -1,0 +1,64 @@
+## 2026-12-08 triage
+- Report has two numbered items: (1) tiles do not start top-left, (2) header controls undesigned.
+- Both live on one surface (components/board/card-gallery.tsx + its header controls) and share one
+  user outcome: the Bucket modal reads as a designed gallery. No split: neither half has an
+  independent user outcome or its own acceptance workflow.
+- Intent stays bugfix (owner-visible defect in shipped 0.106.0, with a before screenshot).
+- Workspace note: this checkout was on feat/research-multi-strategy, 2 commits behind
+  origin/master (0.106.0), where both reported surfaces actually exist. Work is based on
+  origin/master in branch fix/bucket-gallery-toolbar.
+- Cause confirmed for item 1: DialogContent is a grid with auto rows; at md:h-[80dvh] the default
+  align-content:stretch grows each auto row to share the free space, so the tile row starts mid
+  surface. Item 2: BucketSortControl is a raw <select> and the two controls sit in a bare
+  flex-wrap div under the title.
+## setup
+- Knobs declared in state.md: quality production, exploration 3 (hybrid), review_mode Auto
+  (no human gates; plan-gate and diff-gate skipped, interface selection LLM-decided).
+- No inbox items, no lessons-learned dir. Workflow freshly seeded for this card.
+- Recon preflight: RECON_READY, method cymbal, no missing optional tools —
+  context/recon-receipt.json at root /home/deploy/repos/bb-plugin-stelow.
+## setup (cont.)
+- Native stelow-setup-recon wfr_e2d91587 stalled: child thread thr_ksmfvjgkij stayed
+  pending with no output for 30+ min; run cancelled and recon done here — recon/setup.md.
+## context (native run wfr_a6ab5bfc, succeeded after this turn released the checkout)
+- Native stage runs cannot start while this thread holds the environment; the cadence is
+  advance -> end turn -> collect the notification.
+- Decision carried to shape: placement is the dialog shell (grid auto rows + align-content
+  normal at a fixed height). Base-class fix wins over a caller-scoped string: it owns a
+  generic defect, is a no-op where no free space exists (10 callers use max-h-*, only the
+  gallery sets a fixed height, `mt-auto` unused), and className already forwards into all
+  three DialogContent branches.
+- Header: keep the native <select> (a11y baseline + the pinned labelled select), present it
+  with the outline token set (border-input / bg-transparent / min-h-11 / chevron /
+  appearance-none) inside one role="group" row beside the Check button, one caption
+  discipline. Rejected: segmented group, icon toggle, bare select, new Select primitive.
+- Trap: bucket-topology.test.mjs:121 pins the literal `className="overflow-y-auto md:h-[80dvh]`.
+## shape (native run wfr_cfaadc40, succeeded)
+- Shape fixes the six IN scopes: primitive tokens (content-start on the three dialog grids),
+  one role=group row, painted native select, one shared TEXT_META caption, one structural pin,
+  FEATURES.md Bucket entry. No new files, no dependency/RPC.
+- Guardrail carried: green suite does not prove geometry; a live one-card/twenty-card pass at
+  narrow and wide is required before audit.
+## critique (native run wfr_d935c895, needs-revision, 9 gaps all resolved)
+- Revised to plans/spec-product_v2.md: merged two-segment caption in a reserved two-line
+  block; AC for one card at <768px (compact branch); primitive-wide content-start kept with
+  a live narrow-window check of preset-manager-shell + create-card-shared; empty bucket has
+  no band; named seam bucket-gallery-header.tsx; check states verbatim; band scrolls with
+  the title (sticky OUT); SECTION_SURFACE named; measured caller counts (18 / 10 / 3).
+## execution
+- S1 content-start on the three DialogContent grids (desktop branch as cn("content-start", className)
+  because its base string is one 394-char line and dialog.tsx sits at its recorded 541-line ceiling).
+- S2 band: role="group" aria-label="Bucket controls", SECTION_SURFACE, items-center, wrap, !empty gate.
+- S3 painted native select: CONTROL_PERIMETER exported from ui/button.tsx (outline variant composes it),
+  appearance-none + aria-hidden ChevronDown, min-h-11, label kept.
+- S4 one merged caption (hint verbatim + triageRunLine verbatim) in a reserved 2-line box, full text in title.
+- S5 seam: components/board/bucket-gallery-header.tsx (card-gallery 379 -> 268 lines); new pin file
+  tests/bucket-gallery-toolbar.test.mjs wired into test:bucket; fixture extracted to
+  tests/helpers/bucket-gallery.mjs so both tests read one tree (and both files stay under the debt ledger).
+- S6 FEATURES.md Bucket entry + the two cross-references.
+- Mutation-checked the two new pins (role="group" removed, !empty removed) — both fail, restored green.
+- npm run typecheck, test:bucket, test:kanban-layout, test:source-shape, test:source-budgets,
+  quality:shape and the full npm test are green; npm run build:reload ran and dist/app.js contains
+  "Bucket controls".
+- No browser on this host: geometry is argued from the CSS cascade (align-content: normal -> stretch),
+  not measured live. Recorded as an open risk for audit.

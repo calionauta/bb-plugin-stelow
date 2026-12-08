@@ -1,0 +1,68 @@
+{
+  "checks": [
+    {
+      "id": "bucket-impact-subset",
+      "status": "passed",
+      "evidence": "npm run test:bucket (added tests/bucket-gallery-toolbar.test.mjs to the script) exit 0: 48 pass / 0 fail (triage+order group), 21 pass / 0 fail (topology+order group), 11 pass / 0 fail (bucket-order-modal + bucket-gallery-toolbar group). Log: /tmp/vtests-bucket.log"
+    },
+    {
+      "id": "new-toolbar-tests-executed",
+      "status": "passed",
+      "evidence": "All three tests in tests/bucket-gallery-toolbar.test.mjs report ok in the run: 'the check and the order control share one band in the header', 'one caption under the band carries the order's hint and the check's last run', 'an empty bucket has no band, no caption, and still says it is empty'. They ask the rendered tree, not source text."
+    },
+    {
+      "id": "new-tests-red-proofed",
+      "status": "passed",
+      "evidence": "Copied the new/changed tests into a detached worktree at base commit 14265e60 (no fix applied) and ran them: bucket-gallery-toolbar gives 9 pass / 2 fail — 'share one band' and 'one caption under the band' both fail (band and caption do not exist pre-fix). The third test asserts the ABSENCE of a band for an empty bucket, so it passes on base by construction; it guards the opposite regression. The stateful reorder test in bucket-order-modal still passes pre-fix, as it must (it covers pre-existing behaviour)."
+    },
+    {
+      "id": "dialog-placement-pin-red-proofed",
+      "status": "passed",
+      "evidence": "Same base worktree: tests/bucket-topology.test.mjs gives 20 pass / 2 fail — 'the gallery is near-full-screen and lays its cards on one grid' (content-start in the CardGalleryDialog className) and the new 'the dialog surface packs its rows at the top, in every branch' both fail without the fix. In the working tree both pass, pins matching all three DialogContent branches (2 inline + cn(\"content-start\", className))."
+    },
+    {
+      "id": "ui-rule-guards",
+      "status": "passed",
+      "evidence": "node --test on card-design-tokens (14 pass), card-surface-consistency (9 pass), card-information-hierarchy (7 pass), inbox-row-layout (7 pass) all exit 0 — the new SECTION_SURFACE band, TEXT_META caption and line-clamp-2 (no `block` in the same class list) do not trip the enforced UI vocabulary rules."
+    },
+    {
+      "id": "dialog-consumers",
+      "status": "passed",
+      "evidence": "Every test that reads components/ui/dialog.tsx outside the bucket track passes: preset-selection, artifact-viewer-mockup, artifact-viewer-diagram, last-project, debt-baseline (1 pass each) and preset-environment-control (1 pass, with the register-ts-source loader it needs — without the loader it fails identically on the base commit, so that failure is environmental, not a regression)."
+    },
+    {
+      "id": "lint-and-shape",
+      "status": "passed",
+      "evidence": "npx oxlint on the five changed/new components exits 0 with no findings; npm run quality:shape exits 0 (source shape ok on 9 changed files, no changed line over 160 characters, dialog.tsx line budget still at its recorded 541, lint baseline 39 inherited findings unchanged)."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exit 0, including the new components/board/bucket-gallery-header.tsx."
+    },
+    {
+      "id": "accessibility-of-sort-control",
+      "status": "passed",
+      "evidence": "The native <select> is retained inside a <label> whose text is 'Sort' (asserted in bucket-order-modal: a label inside the header whose text includes 'Sort'), the chevron is aria-hidden and pointer-events-none, and the two-control band is role=\"group\" with aria-label (not role=\"toolbar\", which would promise arrow-key roving that is not implemented). No keyboard or screen-reader path lost."
+    },
+    {
+      "id": "features-md-updated",
+      "status": "passed",
+      "evidence": "git diff FEATURES.md shows the Bucket entry rewritten: content-start on all three DialogContent branches and the top-left placement at one card and twenty, the header described as a control band on SECTION_SURFACE with one caption, the select described as painted with the outline Button's perimeter, and the duplicate-check wording moved from 'gallery header' to 'control band'."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "skipReason": "No browser binary or driver in this environment (no agent-browser, playwright, puppeteer, chromium or chrome on PATH or in node_modules/.bin), and this task's scope is the tests gate. The placement claim it would have verified visually is pinned structurally by the topology test on all three dialog branches; a human visual check on the shipped build is still the honest way to confirm the screenshot case."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "npm run test:bucket exit 0 — 48 + 21 + 11 tests, 0 failures, now including tests/bucket-gallery-toolbar.test.mjs",
+    "Base commit 14265e60 in a detached worktree: toolbar band/caption tests fail (2 of 3) and both dialog-placement tests fail — the fix is what makes them pass",
+    "guard suite green: card-design-tokens 14, card-surface-consistency 9, card-information-hierarchy 7, inbox-row-layout 7",
+    "npm run quality:shape exit 0, npx oxlint on the five changed components exit 0, npm run typecheck exit 0",
+    "FEATURES.md describes the control band, the painted select and the top-left placement",
+    "E2E browser testing skipped: no browser tooling available here"
+  ]
+}

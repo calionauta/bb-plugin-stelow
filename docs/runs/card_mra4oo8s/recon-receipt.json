@@ -1,0 +1,21 @@
+{
+  "contract": "stelow-recon-v2",
+  "kind": "tech-preview",
+  "workspace": {
+    "root": "/home/deploy/repos/bb-plugin-stelow",
+    "git": true
+  },
+  "workflow": {
+    "stateDir": "/home/deploy/repos/bb-plugin-stelow/.stelow/2026-12-08/sw-card_mra4oo8s"
+  },
+  "tools": {
+    "cymbal": "available",
+    "ripwire": "available",
+    "sem": "available",
+    "ast-grep": "available",
+    "xerj": "available"
+  },
+  "method": "cymbal",
+  "missing": [],
+  "generatedAt": "2026-12-08T14:19:20.241Z"
+}
