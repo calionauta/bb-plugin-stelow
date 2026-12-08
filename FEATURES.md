@@ -545,10 +545,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   not wrap, and took the project name out of the tile with it.
 - **Bucket** (`components/board/card-gallery.tsx`; one word, every track). Captured, nothing running yet: a card sits there while it has no worker, and
   leaving it is what starts the card. The Bucket renders nowhere as a column — each track header offers it
-  as a button (count included) opening an expanded gallery modal — fixed
-  dimensions (70vw wide, 85dvh tall, internal scroll), the same board tiles at the board's own column bounds
-  (240–320px, auto-fill per row, natural height — never stretched), filling left to right then down,
-  vertical scroll. Creation dialogs link the same gallery from their
+  as a button (count included) opening an expanded gallery modal — 80% of the
+  viewport in both axes (80vw × 80dvh, internal scroll), the same board tiles on one
+  explicit column ladder (one column, then 2 at `sm`, 3 at `lg`, 4 at `xl`; equal widths,
+  one gap, top-aligned), filling left to right then wrapping to the next row. Creation
+  dialogs link the same gallery from their
   "park in Bucket" copy through one shared opener; the checkbox word rides
   the board label map, never a pasted string. Moving a card that already has a
   worker into the Bucket is refused with a named exit (parking it would
