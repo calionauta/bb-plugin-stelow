@@ -6,19 +6,23 @@ import * as cardMetrics from "../lib/card-metrics.mjs";
 import * as cardNaming from "../lib/card-naming.mjs";
 import * as detailPresentation from "../lib/detail-presentation.mjs";
 import * as doingNow from "../lib/doing-now.mjs";
-import { NO_TITLE_LABEL, cardTitle } from "../lib/card-naming.mjs";
+import { fallbackTitle, cardTitle } from "../lib/card-naming.mjs";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
 
 /**
  * The card shows its title, and says so when it has none.
  *
  * The defect this pins: the naming pass is what turns a request into a title,
- * and when it does not land — the ordinary cause is a board with no generation
- * preset, where the spawn is refused and the burst is not retried — the card
- * keeps the value creation gave it, which IS the description's first line
- * (`heuristicDisplayName`). Every surface then printed that value in a title's
- * typography, so a card with no title looked like a card with a bad one, and a
- * reader had no way to tell the two apart.
+ * and when it does not land — no designated generation preset, a preset the
+ * provider refuses, no free host slot — the card keeps the value creation gave
+ * it, which IS the description's first line (`heuristicDisplayName`). Every
+ * surface printed it in a title's typography, so a card with no title looked
+ * like a card with a bad one.
+ *
+ * The rule now: a slot prints a title when the card has one, and otherwise the
+ * request's own words, cut (`fallbackTitle`) and marked absent, so they keep the
+ * muted tone. What must not come back is the *unmarked* heuristic: a cut at title
+ * weight, with nothing saying the card has no title.
  *
  * These cases ask the rendered tree, not the source text: a regex can be
  * satisfied by an edit that changes what the component prints, and the claim
@@ -27,6 +31,9 @@ import { heuristicDisplayName } from "../lib/draft-burst.mjs";
 
 const PROMPT = "remova o botão duplicado do hero e mostre o título do card no topo";
 const PROMPT_HEAD = "remova o botão duplicado";
+
+/** What every title slot prints for a card whose naming pass never landed. */
+const UNTITLED = fallbackTitle(PROMPT);
 
 const mark = (name) => {
   const Component = () => null;
@@ -240,10 +247,11 @@ test("the heuristic a refused naming pass left behind is not a title", () => {
   const verdict = cardTitle(boardCard());
   assert.deepEqual(
     verdict,
-    { text: NO_TITLE_LABEL, absent: true },
-    "`displayName` equal to `heuristicDisplayName(prompt)` is the description's first words, not a title. It has to be "
-      + "reported as absent — this is the value that was printed in a heading for every card whose burst did not land",
+    { text: UNTITLED, absent: true },
+    "`displayName` equal to `heuristicDisplayName(prompt)` is the description's first words, not a title. It is still "
+      + "reported as absent — what a slot prints is the request, cut, and only a naming pass or a human writes a title",
   );
+  assert.ok(verdict.text.length < PROMPT.length, "cut: a title slot prints the request, never the whole description");
 });
 
 test("a card with no name at all is absent, not settled", () => {
@@ -270,12 +278,10 @@ test("the tile prints the title, and no part of the description", () => {
 test("the tile marks the missing title instead of passing the description off as one", () => {
   const tree = tileOf(boardCard());
   const heading = headingOf(tree);
-  assert.equal(heading?.children?.[0], NO_TITLE_LABEL, "the heading says the card has no title yet");
-  assert.doesNotMatch(
-    treeText(tree),
-    new RegExp(PROMPT_HEAD),
-    "and the heuristic that stood in for the title appears nowhere on the tile — printing it again, muted, would "
-      + "keep the same false claim in a different colour",
+  assert.equal(heading?.children?.[0], UNTITLED, "the heading prints the request, cut — never a constant that says 'broken'");
+  assert.ok(
+    !treeText(tree).includes(PROMPT),
+    "and only the cut: the full request stays behind the description door, where the card already keeps it",
   );
   assert.match(
     String(heading?.props?.title ?? ""),
@@ -300,8 +306,8 @@ test("the open card prints the title above its state reading", () => {
 
 test("the open card marks the missing title the same way the tile does", () => {
   const text = treeText(heroOf(boardCard()));
-  assert.ok(text.includes(NO_TITLE_LABEL), "the same marker and the same word, from the same decision");
-  assert.doesNotMatch(text, new RegExp(PROMPT_HEAD), "and the heuristic is not printed here either");
+  assert.ok(text.includes(UNTITLED), "the same cut and the same decision as the tile");
+  assert.ok(!text.includes(PROMPT), "and never the whole request: the hero keeps a door for that");
 });
 
 test("the whole prompt reaches the one door, and the open card prints none of it", () => {
@@ -313,14 +319,14 @@ test("the whole prompt reaches the one door, and the open card prints none of it
     "the door receives the card's prompt verbatim: 'show full description' must reveal the description itself, not a "
       + "second truncation of it, which means nothing may shorten it on the way in",
   );
-  assert.doesNotMatch(treeText(tree), new RegExp(PROMPT_HEAD), "the hero itself prints no part of the description");
+  assert.ok(!treeText(tree).includes(PROMPT), "and the whole request stays behind the door");
 });
 
 test("the slug the server coalesces into displayName is not a title either", () => {
   const slug = boardCard().name;
   assert.deepEqual(
     cardTitle(boardCard({ displayName: slug })),
-    { text: NO_TITLE_LABEL, absent: true },
+    { text: UNTITLED, absent: true },
     "`row.display_name ?? row.name` hands over a 50-character cut of the request when the title column is null. It is "
       + "not the heuristic, so `needsNaming` would call it settled and this module would print it as a title — the "
       + "guarantee the docstring makes has to hold in the code, not just in the comment",
@@ -330,14 +336,8 @@ test("the slug the server coalesces into displayName is not a title either", () 
 test("the tile's accessible name carries the same decision as its heading", () => {
   const untitled = buttonOf(tileOf(boardCard()));
   const label = String(untitled?.props?.["aria-label"] ?? "");
-  assert.match(label, new RegExp(NO_TITLE_LABEL), `a screen reader is told what the heading says: ${label}`);
-  assert.doesNotMatch(
-    label,
-    new RegExp(PROMPT_HEAD),
-    "an `aria-label` on the role=button tile REPLACES the text of its descendants, so a heading that says 'No title "
-      + "yet' is invisible to assistive tech while the label announces the heuristic — the same false claim, heard "
-      + "instead of seen",
-  );
+  assert.ok(label.includes(UNTITLED), `a screen reader hears what the heading prints: ${label}`);
+  assert.ok(!label.includes(PROMPT), "and the same cut, never the whole description as a title");
   const title = "Dedup the hero's description and show the title";
   assert.match(
     String(buttonOf(tileOf(boardCard({ displayName: title })))?.props?.["aria-label"] ?? ""),
@@ -347,20 +347,15 @@ test("the tile's accessible name carries the same decision as its heading", () =
   const selecting = String(
     buttonOf(tileOf(boardCard(), { selectMode: true, selected: false, onToggleSelection: () => {} }))?.props?.["aria-label"] ?? "",
   );
-  assert.match(selecting, new RegExp(NO_TITLE_LABEL), `select mode announces the absence too: ${selecting}`);
-  assert.doesNotMatch(selecting, new RegExp(PROMPT_HEAD), "the toggle's name is built from the card as well");
+  assert.ok(selecting.includes(UNTITLED), `select mode announces the same cut: ${selecting}`);
+  assert.ok(!selecting.includes(PROMPT), "the toggle's name is built from the card as well, and it is cut too");
 });
 
 test("the open card's breadcrumb asks the same decision as its hero", () => {
   const untitled = headerOf(boardCard());
-  assert.ok(treeText(untitled).includes(NO_TITLE_LABEL), "the breadcrumb is the card's title slot, so it says what the hero says");
-  assert.doesNotMatch(
-    treeText(untitled),
-    new RegExp(PROMPT_HEAD),
-    "it used to print `displayName ?? name` in `font-medium text-foreground` — the heuristic, in title weight, one "
-      + "line above a hero that said the card had no title. Two homes of one fact, disagreeing",
-  );
-  const marker = nodeWithText(untitled, NO_TITLE_LABEL);
+  assert.ok(treeText(untitled).includes(UNTITLED), "the breadcrumb is the card's title slot, so it prints what the hero prints");
+  assert.ok(!treeText(untitled).includes(PROMPT), "and only the cut — it used to print the description in title weight");
+  const marker = nodeWithText(untitled, UNTITLED);
   assert.ok(
     String(marker?.props?.className ?? "").includes("text-muted-foreground"),
     "the marker keeps the muted tone the rest of the card uses for a value it does not have",
@@ -377,20 +372,20 @@ test("the open card's breadcrumb asks the same decision as its hero", () => {
 test("the hill dot announces the title, or the absence, never the description", () => {
   const dot = dotOf(boardCard());
   const label = String(dot?.props?.["aria-label"] ?? "");
-  assert.match(label, new RegExp(NO_TITLE_LABEL), `the dot asks the same decision: ${label}`);
-  assert.doesNotMatch(label, new RegExp(PROMPT_HEAD),
-    "the dot has no visible text, so this label IS the card's name to a screen-reader user");
-  assert.doesNotMatch(String(dot?.props?.title ?? ""), new RegExp(PROMPT_HEAD), "its tooltip is the same slot");
+  assert.ok(label.includes(UNTITLED), `the dot asks the same decision: ${label}`);
+  assert.ok(!label.includes(PROMPT),
+    "the dot has no visible text, so this label IS the card's name to a screen-reader user — the cut, not the description");
+  assert.ok(!String(dot?.props?.title ?? "").includes(PROMPT), "its tooltip is the same slot");
   const named = "Dedup the hero's description and show the title";
   assert.match(String(dotOf(boardCard({ displayName: named }))?.props?.["aria-label"] ?? ""), new RegExp(named));
 });
 
 test("the ask door's header asks the same decision in the same muted tone", () => {
   const untitled = askHeaderOf(boardCard());
-  assert.ok(treeText(untitled).includes(NO_TITLE_LABEL), "the door names the card the way the open card does");
-  assert.doesNotMatch(treeText(untitled), new RegExp(PROMPT_HEAD),
-    "it printed `displayName ?? name` in title weight — the heuristic, seen from an inbox row");
-  const marker = nodeWithText(untitled, NO_TITLE_LABEL);
+  assert.ok(treeText(untitled).includes(UNTITLED), "the door names the card the way the open card does");
+  assert.ok(!treeText(untitled).includes(PROMPT),
+    "and with the cut, not with `displayName ?? name` in title weight — the description, seen from an inbox row");
+  const marker = nodeWithText(untitled, UNTITLED);
   assert.ok(String(marker?.props?.className ?? "").includes("text-muted-foreground"), "the marker keeps the muted tone");
   const named = nodeWithText(askHeaderOf(boardCard({ displayName: "A real title here" })), "A real title here");
   assert.ok(String(named?.props?.className ?? "").includes("font-medium text-foreground"), "a title keeps its weight");

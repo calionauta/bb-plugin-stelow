@@ -28,6 +28,9 @@ const PROMPT = "# Bucket: select many cards, act on them, filter them, and share
 // What the naming pass leaves behind when it never runs: the description's
 // first eight words, wearing a title's slot.
 const HEURISTIC = "# Bucket: select many cards, act on them,";
+
+/** What a row prints when the card has no title: the request, cut by the module. */
+const UNTITLED = cardNaming.fallbackTitle(PROMPT);
 const TITLE = "Bucket modal alignment";
 
 function card(overrides = {}) {
@@ -135,7 +138,7 @@ test("the build grouping carries the title decision, so no row has to ask", () =
 
   assert.deepEqual(
     { title: untitled.title, titleAbsent: untitled.titleAbsent },
-    { title: cardNaming.NO_TITLE_LABEL, titleAbsent: true },
+    { title: UNTITLED, titleAbsent: true },
     "a card the naming pass never reached travels as an absence, not as the heuristic",
   );
   assert.equal(titled.title, TITLE, "a named card travels as its title");
@@ -153,7 +156,7 @@ test("the track grouping applies the same decision", () => {
   );
   assert.deepEqual(
     groups.doing.map((entry) => [entry.title, entry.titleAbsent]),
-    [[cardNaming.NO_TITLE_LABEL, true], [TITLE, false]],
+    [[UNTITLED, true], [TITLE, false]],
     "the lightweight list is handed decisions, never the request",
   );
 });
@@ -181,7 +184,7 @@ test("an absent title prints the board's marker, muted, in the name and the labe
   const tree = renderList(buildGroups([card()]));
   const text = treeText(tree);
 
-  assert.ok(text.includes(cardNaming.NO_TITLE_LABEL), "the same words the board tile uses");
+  assert.ok(text.includes(UNTITLED), "the same words the board tile uses");
   assert.ok(!text.includes(HEURISTIC), "never the description's first line");
 
   let strong = null;
@@ -193,7 +196,7 @@ test("an absent title prints the board's marker, muted, in the name and the labe
 
   const labels = buttons(tree).map((button) => button.props?.["aria-label"]);
   assert.ok(
-    labels.includes(`Open card ${cardNaming.NO_TITLE_LABEL}.`),
+    labels.includes(`Open card ${UNTITLED}.`),
     "an aria-label replaces the text of the row's descendants, so it must carry the marker",
   );
   assert.ok(
@@ -210,11 +213,11 @@ test("selecting a row says so, around the same marker", () => {
   // The tile's phrasing, because the tile's builder is the one that answers: the
   // mode changes the verb and drops the noun, and never the name.
   assert.ok(
-    labelsFor(new Set()).includes(`Select ${cardNaming.NO_TITLE_LABEL}.`),
+    labelsFor(new Set()).includes(`Select ${UNTITLED}.`),
     "the verb says what the click does",
   );
   assert.ok(
-    labelsFor(new Set(["card_uq739fxn"])).includes(`Deselect ${cardNaming.NO_TITLE_LABEL}.`),
+    labelsFor(new Set(["card_uq739fxn"])).includes(`Deselect ${UNTITLED}.`),
     "and the selected half of the pair carries the marker too",
   );
 });
@@ -238,9 +241,9 @@ test("the queue entry carries a title, an absence, or neither the description no
   );
   const [untitled, slugged, titled] = [byId.card_uq739fxn, byId.card_slug, byId.card_titled];
 
-  assert.deepEqual([untitled.name, untitled.titleAbsent], [cardNaming.NO_TITLE_LABEL, true],
+  assert.deepEqual([untitled.name, untitled.titleAbsent], [UNTITLED, true],
     "an unsettled card is named by the marker the board uses");
-  assert.deepEqual([slugged.name, slugged.titleAbsent], [cardNaming.NO_TITLE_LABEL, true],
+  assert.deepEqual([slugged.name, slugged.titleAbsent], [UNTITLED, true],
     "and so is one whose display name is still the slug");
   assert.deepEqual([titled.name, titled.titleAbsent], [TITLE, false],
     "a titled card is named by its title");

@@ -9,6 +9,7 @@ import {
   ReviewQueue,
 } from "../components/board/review-queue.tsx";
 import { REVIEW_QUEUE_TICK_MS } from "../lib/review-queue.mjs";
+import { fallbackTitle } from "../lib/card-naming.mjs";
 import {
   DESIGN_GATE,
   PRODUCT_GATE,
@@ -388,9 +389,10 @@ const rowFacts = (index) => rows()[index].querySelectorAll("span")[2].textConten
   await waitFor(() => assert.match(trigger().textContent, /0 \+1/));
   fireEvent.click(trigger());
   const name = rows()[0].querySelector("[data-review-queue-title]");
-  assert.equal(name.textContent, "No title yet", "the board's marker, never the description's opening");
+  assert.equal(name.textContent, fallbackTitle(unsettledCard.prompt), "the board's cut of the request, not a constant");
   assert.ok(name.className.includes("text-muted-foreground"), "in the muted tone of a value the card lacks");
-  assert.ok(rows()[0].getAttribute("aria-label").startsWith("No title yet, "), "and announced as an absence");
+  const announced = rows()[0].getAttribute("aria-label");
+  assert.ok(announced.startsWith(`${fallbackTitle(unsettledCard.prompt)}, `), "and announced as an absence");
   reset();
 }
 
