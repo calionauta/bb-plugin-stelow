@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.106.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.2...v0.106.0) (2026-12-08)
+
+
+### Features
+
+* let a research card run multiple ordered strategies ([#554](https://github.com/calionauta/bb-plugin-stelow/issues/554)) ([af9c54a](https://github.com/calionauta/bb-plugin-stelow/commit/af9c54ad7e90bc672087636d782258d013d15667))
+* never ask a question the card's configuration already answered ([#561](https://github.com/calionauta/bb-plugin-stelow/issues/561)) ([a607b51](https://github.com/calionauta/bb-plugin-stelow/commit/a607b5176b3c57654ce79f034bcf20aba9be2f18))
+* put the board's controls above the columns and let the board expand ([#567](https://github.com/calionauta/bb-plugin-stelow/issues/567)) ([c6ea972](https://github.com/calionauta/bb-plugin-stelow/commit/c6ea97207b2d6827be58716bd82bf6f17f76b21f))
+* read a scope's work inside its row, and the stage reference in a dialog ([#564](https://github.com/calionauta/bb-plugin-stelow/issues/564)) ([80e1a42](https://github.com/calionauta/bb-plugin-stelow/commit/80e1a4279277f9633fbf14298952079164d507e7))
+* refuse scope, stage and card completion while tasks are unaccounted for ([#557](https://github.com/calionauta/bb-plugin-stelow/issues/557)) ([96d9e87](https://github.com/calionauta/bb-plugin-stelow/commit/96d9e879b70dd5080568feb0309d60e78a5ff560))
+* remove the review-mode templates; a person picks the gates themselves ([#560](https://github.com/calionauta/bb-plugin-stelow/issues/560)) ([b2d8e26](https://github.com/calionauta/bb-plugin-stelow/commit/b2d8e262e927c7927124c2b30cb37437b0aa9dbf))
+* state a stopped run in one sentence and offer its retry there ([#565](https://github.com/calionauta/bb-plugin-stelow/issues/565)) ([7efd362](https://github.com/calionauta/bb-plugin-stelow/commit/7efd362e1807f2c656cd10dbc04e26f02b0ca41f))
+* state the review queue as facts, not as explanations ([#563](https://github.com/calionauta/bb-plugin-stelow/issues/563)) ([145a0a4](https://github.com/calionauta/bb-plugin-stelow/commit/145a0a4a06c547bfeddc965b00d3108f2f67be4b))
+
+
+### Bug Fixes
+
+* a board card shows its title, not the first line of its description ([#558](https://github.com/calionauta/bb-plugin-stelow/issues/558)) ([46b54d5](https://github.com/calionauta/bb-plugin-stelow/commit/46b54d5b4a57956d95db2829f81e47a4d56f201a))
+* carry the card's title decision in the list and queue payloads ([#559](https://github.com/calionauta/bb-plugin-stelow/issues/559)) ([0776a16](https://github.com/calionauta/bb-plugin-stelow/commit/0776a16ee3b0e743f0766f14e08ce49f0f265d73))
+* give each fact on the card detail page one home ([#562](https://github.com/calionauta/bb-plugin-stelow/issues/562)) ([ad11d77](https://github.com/calionauta/bb-plugin-stelow/commit/ad11d77f0bff140981d533ac4279be7b41e0a5d2))
+* make the Bucket gallery an 80% surface with a wrapping grid ([#566](https://github.com/calionauta/bb-plugin-stelow/issues/566)) ([23a7c93](https://github.com/calionauta/bb-plugin-stelow/commit/23a7c93e47e5c1aadbc47104bee63942aeb5c27a))
+
 ## [0.105.2](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.1...v0.105.2) (2026-12-06)
 
 
