@@ -10,7 +10,7 @@ import { RunActions } from "./execution-run-actions";
 import type { RunCard } from "./execution-run-row-types";
 import type { ExecutionRun } from "./use-execution-runs";
 
-type ExecutionRunsSectionProps = {
+export type ExecutionRunsSectionProps = {
   card: RunCard;
   runs: ExecutionRun[];
   focusRunId: string | null;

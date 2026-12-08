@@ -1,7 +1,10 @@
-import { DisclosureSection } from "../disclosure";
+import { DisclosureSection, startsOpen } from "../disclosure";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Button } from "../ui/button";
 import { TEXT_META, TEXT_SECTION } from "../../lib/design-tokens";
 import { STAGE_SEQUENCE, STAGE_TO_BAND, WORKFLOW_PHASES, stageLabel } from "../../lib/workflow-vocabulary.mjs";
 import { stageSummary } from "../../lib/stage-vocabulary-surfaces.mjs";
+import { scopeSpine } from "../../lib/stage-summary.mjs";
 import { ExecutionRunsSection } from "./execution-runs-section";
 import { StageTimeline } from "./stage-timeline";
 import type { BuildCard, BuildDetail } from "./build-progress";
@@ -17,13 +20,18 @@ import type { useExecutionRuns } from "./use-execution-runs";
  * separate things explaining stages. The stage is one thing; the three were
  * three renderings of it. The stage-vocabulary projection already made them
  * share one answer (lib/stage-vocabulary-surfaces.mjs); what was left was the
- * structure, so this is structure: one section, three named regions.
+ * structure, so this is structure: the timeline, the runs no scope owns, and
+ * one door onto the reference.
  *
- * The stage reference stays behind its own disclosure, inside this section.
- * It is seventeen entries answering "what does stage 9 do", which is a
- * different question from "where am I" — and burying it would lose the one
- * place a reader can look up a stage they are not currently on. It is last,
- * because it is consulted least while a card is being worked.
+ * The stage reference is a dialog, opened from this section's own header. It is
+ * seventeen entries answering "what does stage 9 do", which is a different
+ * question from "where am I" — and a reader asking the second one should not
+ * scroll past seventeen cards to find their answer. `stageSummary` stays its
+ * only source, so a chip and a dialog cannot drift.
+ *
+ * The runs that executed a scope are read inside that scope
+ * (components/detail/scope-work.tsx). What is left here is the runs no scope
+ * owns: card-level work, and a dispatch that failed before one opened.
  */
 
 type Runs = ReturnType<typeof useExecutionRuns>;
@@ -53,7 +61,12 @@ export function StageSection({
     : null;
   return (
     <section className="space-y-3" aria-label="Stage">
-      <StageRegion title="Where this card is" hint={card.stage ? stageLabel(card.stage) : "not yet started"}>
+      <DisclosureSection
+        title="Where this card is"
+        hint={card.stage ? stageLabel(card.stage) : "not yet started"}
+        action={<StageReferenceAction onOpen={() => onMapToggle(true)} />}
+        defaultOpen={startsOpen({ live: terminal === undefined })}
+      >
         <StageTimeline
           currentStage={card.stage}
           terminal={terminal}
@@ -69,10 +82,45 @@ export function StageSection({
               : "The agent advances on its own — ask it in the conversation to change stage"}
           </p>
         )}
-      </StageRegion>
+      </DisclosureSection>
+      <UnscopedRuns card={card} detail={detail} runs={runs} focusRunId={focusRunId} />
+      <StageReference open={mapOpen} onToggle={onMapToggle} />
+    </section>
+  );
+}
+
+/**
+ * The runs no scope owns: card-level work, a dispatch that failed before a scope
+ * opened, and — on the cards whose scopes record no start time — every run, since
+ * nothing can be placed in a scope that has no window. They are named rather than
+ * dropped, and the note says only what the data supports: a clause about "the
+ * rest" is printed when there IS a rest, never when the count is the whole list.
+ */
+function UnscopedRuns({ card, detail, runs, focusRunId }: {
+  card: BuildCard;
+  detail: BuildDetail;
+  runs: Runs;
+  focusRunId: string | null;
+}) {
+  const { cardRuns, windows } = scopeSpine({ scopes: detail.scopes, runs: runs.runs, artifacts: detail.artifacts });
+  if (cardRuns.length === 0) return null;
+  const placed = runs.runs.length - cardRuns.length;
+  const total = cardRuns.length;
+  return (
+    <div className="space-y-1.5">
+      {/* No window anywhere means nothing could be placed, so "outside every
+          scope" would blame the run for a missing timestamp: say nothing. */}
+      {windows.length > 0 ? (
+        <p className={TEXT_META}>
+          {total} run{total === 1 ? "" : "s"} started outside every scope
+          {placed > 0
+            ? ` — the other ${placed} ${placed === 1 ? "is" : "are"} read inside the scope that was open when ${placed === 1 ? "it" : "they"} started.`
+            : "."}
+        </p>
+      ) : null}
       <ExecutionRunsSection
         card={card}
-        runs={runs.runs}
+        runs={cardRuns}
         focusRunId={focusRunId}
         stoppingRunId={runs.stoppingRunId}
         retryingRunId={runs.retryingRunId}
@@ -80,28 +128,28 @@ export function StageSection({
         onCancel={runs.cancel}
         onRetry={runs.retry}
       />
-      <StageReference open={mapOpen} onToggle={onMapToggle} />
-    </section>
+    </div>
   );
 }
 
 /**
- * A region of the stage section.
- *
- * A heading, not a border: `SECTION_SURFACE` is reserved for card-level
- * sections and `card-surface-consistency.test.mjs` deliberately excludes nested
- * content, so a nested box would be the "eight different shapes" defect
- * returning one level down. These regions are named, not boxed.
+ * The stage area's compact door onto the reference: one row in the section
+ * header, the same shape as the artifacts count in the progress header.
  */
-function StageRegion({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function StageReferenceAction({ onOpen }: { onOpen: () => void }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className={TEXT_SECTION}>{title}</h3>
-        {hint ? <span className={TEXT_META}>{hint}</span> : null}
-      </div>
-      {children}
-    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      // preventDefault, not only stopPropagation: a click inside <summary> also
+      // toggles the section, so opening the dialog would open the timeline behind it.
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpen(); }}
+      title="Open the stage reference — every stage, what it produces, and how it works"
+      className="min-h-11"
+    >
+      {STAGE_SEQUENCE.length} stages ↗
+    </Button>
   );
 }
 
@@ -114,25 +162,30 @@ function StageRegion({ title, hint, children }: { title: string; hint?: string; 
  */
 function StageReference({ open, onToggle }: { open: boolean; onToggle: (open: boolean) => void }) {
   return (
-    <DisclosureSection
-      title="Stage reference"
-      open={open}
-      onToggle={onToggle}
-    >
-      <div className="space-y-3">
-        {WORKFLOW_PHASES.map((phase) => {
-          const stages = STAGE_SEQUENCE.filter((stage) => STAGE_TO_BAND[stage] === phase.id);
-          return (
-            <div key={phase.id} className="space-y-1.5">
-              <h4 className={TEXT_SECTION}>{phase.label}</h4>
-              <ul className="grid gap-2 lg:grid-cols-2">
-                {stages.map((stage) => <StageRow key={stage} stage={stage} />)}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </DisclosureSection>
+    <Dialog open={open} onOpenChange={onToggle}>
+      <DialogContent className="max-h-[80vh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle>Stage reference</DialogTitle>
+          <DialogDescription>
+            Every stage, grouped by phase: what it produces and the skill that defines it.
+            The card's own timeline reads the same summaries.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          {WORKFLOW_PHASES.map((phase) => {
+            const stages = STAGE_SEQUENCE.filter((stage) => STAGE_TO_BAND[stage] === phase.id);
+            return (
+              <div key={phase.id} className="space-y-1.5">
+                <h4 className={TEXT_SECTION}>{phase.label}</h4>
+                <ul className="grid gap-2 lg:grid-cols-2">
+                  {stages.map((stage) => <StageRow key={stage} stage={stage} />)}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -15,10 +15,13 @@ import { CurrentStagePill } from "../dashboard/build-status-pills";
 import { DisclosureSection } from "../disclosure";
 import { FileOccupancy } from "./file-occupancy";
 import { CardActivity } from "./card-activity";
-import { BuildGaps, type GapSummary } from "./progress/build-gaps";
+import { CardGaps, type GapSummary } from "./progress/build-gaps";
 import { ProgressRegion } from "./progress/progress-region";
 import { ScopeXray } from "./scope-xray";
 import { ScopesList } from "./scopes-list";
+import { scopeSpine } from "../../lib/stage-summary.mjs";
+import type { ScopeWorkSource } from "./scope-work";
+import type { useExecutionRuns } from "./use-execution-runs";
 import type { rpcContract } from "../../server";
 
 type RpcResult = Awaited<ReturnType<ReturnType<typeof useRpc<typeof rpcContract>>["call"]>>;
@@ -134,6 +137,11 @@ type BuildProgressProps = {
   defaultOpen: boolean;
   onOpenArtifacts: () => void;
   onViewFile: (file: ViewerFile) => void;
+  /** The card's runs. Optional because the progress body still renders on a
+   * view that has not loaded them — it then shows the scopes without their
+   * run history rather than failing to render at all. */
+  execution?: ReturnType<typeof useExecutionRuns>;
+  focusRunId?: string | null;
 };
 
 type ProgressDisclosureProps = Pick<BuildProgressProps, "card" | "archivedPresentation" | "artifactTotal" | "defaultOpen" | "onOpenArtifacts"> & {
@@ -184,7 +192,7 @@ function emptyScopeCopy(card: BuildCard, detail: BuildDetail, archived: string |
   }) ?? "";
 }
 
-function ScopesProgress({ detail }: { detail: BuildDetail }) {
+function ScopesProgress({ detail, work }: { detail: BuildDetail; work: ScopeWorkSource }) {
   if (detail.scopes.length === 0) return null;
   const flow = { leadMs: detail.card.leadMs ?? null, cycleMs: detail.card.cycleMs ?? null };
   const elapsed = detail.card.scopeSummary.elapsedMs;
@@ -203,15 +211,80 @@ function ScopesProgress({ detail }: { detail: BuildDetail }) {
         statusTone={statusTone}
         statusGlyph={statusGlyph}
         statusLabel={statusLabel}
+        work={work}
       />
     </>
   );
 }
 
-export function BuildProgress({ card, detail, archivedPresentation, artifactTotal, defaultOpen, onOpenArtifacts, onViewFile }: BuildProgressProps) {
+/** The approved scope map, or the draft while it is still being shaped. */
+function ScopeMapRegion({ detail }: { detail: BuildDetail }) {
+  if (detail.scopeXray) {
+    return (
+      <ProgressRegion title="Approved scope map">
+        <ScopeXray xray={detail.scopeXray} />
+      </ProgressRegion>
+    );
+  }
+  if (!detail.scopeDraft) return null;
+  return (
+    <ProgressRegion title="Scope draft">
+      <ScopeXray xray={detail.scopeDraft} />
+    </ProgressRegion>
+  );
+}
+
+/**
+ * What each scope's runs, produced files and rework are.
+ *
+ * The rule is lib/stage-summary.mjs's and is applied once, here, so every scope
+ * row and the stage section read the same answer. A view that has not loaded
+ * the runs passes none: the scopes render without run history rather than not
+ * rendering.
+ */
+function scopeWorkFor({ card, detail, gaps, execution, focusRunId, onViewFile }: {
+  card: BuildCard;
+  detail: BuildDetail;
+  gaps: GapSummary | null;
+  execution: ReturnType<typeof useExecutionRuns> | undefined;
+  focusRunId: string | null | undefined;
+  onViewFile: (file: ViewerFile) => void;
+}): ScopeWorkSource {
+  const runs = execution?.runs ?? [];
+  return {
+    byScope: scopeSpine({ scopes: detail.scopes, runs, artifacts: detail.artifacts }).byScope,
+    cardWork: runs.length > 0 || detail.artifacts.length > 0,
+    gapItems: gaps?.matched ? gaps.items : null,
+    runFeed: {
+      card,
+      focusRunId: focusRunId ?? null,
+      stoppingRunId: execution?.stoppingRunId ?? null,
+      retryingRunId: execution?.retryingRunId ?? null,
+      blockingRunId: detail.card.blockingRun?.id ?? null,
+      onCancel: execution?.cancel ?? noop,
+      onRetry: execution?.retry ?? noop,
+    },
+    workspaceKind: card.workspaceKind,
+    fileEnvironmentId: detail.fileEnvironmentId,
+    onView: onViewFile,
+  };
+}
+
+export function BuildProgress({
+  card,
+  detail,
+  archivedPresentation,
+  artifactTotal,
+  defaultOpen,
+  onOpenArtifacts,
+  onViewFile,
+  execution,
+  focusRunId,
+}: BuildProgressProps) {
   const gaps = useGapSummary(card.id);
   const progress = summarizeScopeProgress(detail.scopes);
   const emptyScopes = emptyScopeCopy(card, detail, archivedPresentation?.workflow.emptyScopes);
+  const work = scopeWorkFor({ card, detail, gaps, execution, focusRunId, onViewFile });
   return (
     <>
       <ProgressDisclosure card={card} archivedPresentation={archivedPresentation} artifactTotal={artifactTotal} defaultOpen={defaultOpen} onOpenArtifacts={onOpenArtifacts} progress={progress}>
@@ -226,18 +299,10 @@ export function BuildProgress({ card, detail, archivedPresentation, artifactTota
             own name and its explaining sentence. */}
         {detail.fileOccupancy ? <FileOccupancy occupancy={detail.fileOccupancy} cardId={card.id} /> : null}
         <CardActivity cardId={card.id} />
-        {detail.scopeXray ? (
-          <ProgressRegion title="Approved scope map">
-            <ScopeXray xray={detail.scopeXray} />
-          </ProgressRegion>
-        ) : detail.scopeDraft ? (
-          <ProgressRegion title="Scope draft">
-            <ScopeXray xray={detail.scopeDraft} />
-          </ProgressRegion>
-        ) : null}
+        <ScopeMapRegion detail={detail} />
         {detail.scopes.length > 0 ? (
           <ProgressRegion title="Scopes">
-            <ScopesProgress detail={detail} />
+            <ScopesProgress detail={detail} work={work} />
           </ProgressRegion>
         ) : emptyScopes ? <p className={TEXT_META}>{emptyScopes}</p> : null}
         {detail.mentionedFiles.length > 0 ? (
@@ -246,7 +311,14 @@ export function BuildProgress({ card, detail, archivedPresentation, artifactTota
           </ProgressRegion>
         ) : null}
       </ProgressDisclosure>
-      <BuildGaps summary={gaps} />
+      {/* One line, and only what a scope cannot carry: whether Done is still
+          waiting on something, the critique's two readings. The gaps
+          themselves are read inside the scopes they amend. */}
+      <CardGaps summary={gaps} />
     </>
   );
 }
+
+/** The run list's actions, for a view that has not loaded them: a scope with no
+ * runs renders no rows, so nothing can call these. */
+function noop() {}

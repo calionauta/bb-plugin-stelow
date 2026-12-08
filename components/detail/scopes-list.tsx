@@ -1,13 +1,13 @@
 import { formatDuration } from "../../lib/card-metrics.mjs";
 import { scopeElapsedMs } from "../../lib/scope-elapsed.mjs";
-import { useState } from "react";
+import { useScopesOpen } from "./use-scopes-open";
 import { DisclosureChevron, SUMMARY_BASE, SUMMARY_LINK } from "../disclosure";
 import { Pill } from "../dashboard/build-status-pills";
 
 import { scopeClaimLines, type ScopeClaimTone } from "../../lib/lock-blocked.mjs";
-import { isDoneStatus } from "../../lib/trackables.mjs";
 import { orderScopes, statusRank } from "../../lib/scope-order.mjs";
 import { ScopeConditions, ScopeDependencies, sharedConditionTypesFor } from "./scope-relations";
+import { ScopeWork, UnclaimedTasks, noTasksCopy, type ScopeWorkSource } from "./scope-work";
 import { TEXT_META, TEXT_SECTION } from "../../lib/design-tokens";
 
 // Scope list: dependency-ordered scopes with waiting markers, per-task
@@ -49,43 +49,12 @@ function unclaimedRows(scope: ScopeListScope): ScopeUnclaimedTask[] {
   return scope.unclaimedTasks ?? [];
 }
 
-/** Why a scope has no tasks: a spec nobody claimed, a scope that closed on its
- * record, and a plain rework scope read identically before — actionable for two
- * of the three. */
-function noTasksExplanation(scope: ScopeListScope, unclaimedCount: number): string {
-  if (unclaimedCount > 0) {
-    return `${unclaimedCount} row(s) the technical spec declares for this scope, none claimed by a worker — `
-      + "a plan is a projection, so nothing here is work yet. Seed them "
-      + "(`bb stelow scope seed-tasks`) and mark each done or skipped, or drop them from the plan.";
-  }
-  if (isDoneStatus(scope.status)) return "The tracker recorded no task status for this scope — it closed on its record, not on a task list.";
-  if (scope.source === "audit-gap") return "Rework scope: it was opened for an escalated gap and carries no task list of its own.";
-  return "No tasks tracked for this scope.";
-}
-
-/** The spec rows, named so a refusal can point at them. */
-function UnclaimedTasks({ tasks }: { tasks: ScopeUnclaimedTask[] }) {
-  return (
-    <div className="space-y-1.5">
-      <h5 className={TEXT_SECTION}>Unclaimed ({tasks.length})</h5>
-      <ul className="space-y-1.5">
-        {tasks.map((task) => (
-          <li key={task.id} className="text-sm">
-            <span className="font-mono">{task.id}</span> {task.name}
-            {task.note ? <div className={TEXT_META}>{task.note}</div> : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function ScopeTasks({ scope, fns }: { scope: ScopeListScope; fns: ScopeStatusFns }) {
   const unclaimed = unclaimedRows(scope);
   const tasksSorted = [...scope.tasks].sort((a, b) => statusRank(a.status) - statusRank(b.status));
   const done = tasksSorted.filter((task) => statusRank(task.status) === 4).length;
   const tone = unclaimed.length > 0 ? CONDITION_TEXT : TEXT_META;
-  const none = <p className={tone} role={unclaimed.length > 0 ? "note" : undefined}>{noTasksExplanation(scope, unclaimed.length)}</p>;
+  const none = <p className={tone} role={unclaimed.length > 0 ? "note" : undefined}>{noTasksCopy(scope, unclaimed.length).detail}</p>;
   return (
     <div className="space-y-2">
       {tasksSorted.length > 0 ? <h5 className={TEXT_SECTION}>Tasks ({done}/{tasksSorted.length})</h5> : none}
@@ -172,10 +141,11 @@ function ScopeClaimLine({ scope }: { scope: ScopeListScope }) {
 // criteria, and the task list. Conditions are NOT all here — a condition shared
 // by several scopes used to print once per scope, so shared types moved up to
 // one card-level block (ScopeConditions) that names the scopes it applies to.
-function ScopeBody({ scope, fns, sharedTypes }: {
+function ScopeBody({ scope, fns, sharedTypes, work }: {
   scope: ScopeListScope;
   fns: ScopeStatusFns;
   sharedTypes: Set<string>;
+  work: ScopeWorkSource;
 }) {
   const ownConditions = (scope.conditions ?? []).filter(
     (condition) => !sharedTypes.has(condition.type),
@@ -211,12 +181,15 @@ function ScopeBody({ scope, fns, sharedTypes }: {
       <div className="mt-3">
         <ScopeTasks scope={scope} fns={fns} />
       </div>
+      {/* The runs that executed this scope, the files they produced and the
+          rework it amends are read here, not in three sections below it. */}
+      <ScopeWork scope={scope} work={work} />
     </>
   );
 }
 
 
-function ScopeRow({ scope, isOpen, onToggle, waitingOn, byId, fns, sharedTypes }: {
+function ScopeRow({ scope, isOpen, onToggle, waitingOn, byId, fns, sharedTypes, work }: {
   scope: ScopeListScope;
   isOpen: boolean;
   onToggle: (open: boolean) => void;
@@ -224,6 +197,7 @@ function ScopeRow({ scope, isOpen, onToggle, waitingOn, byId, fns, sharedTypes }
   byId: Map<string, ScopeListScope>;
   fns: ScopeStatusFns;
   sharedTypes: Set<string>;
+  work: ScopeWorkSource;
 }) {
   const wait = waitingOn.get(scope.id) ?? [];
   const blockedNow = wait.length > 0;
@@ -247,24 +221,25 @@ function ScopeRow({ scope, isOpen, onToggle, waitingOn, byId, fns, sharedTypes }
         />
         <ScopeDependencies scope={scope} byId={byId} />
       </summary>
-      <ScopeBody scope={scope} fns={fns} sharedTypes={sharedTypes} />
+      <ScopeBody scope={scope} fns={fns} sharedTypes={sharedTypes} work={work} />
     </details>
   );
 }
 
-export function ScopesList({ scopes, statusTone, statusGlyph, statusLabel }: {
+/** The scopes that start open: the ones being worked right now. */
+
+export function ScopesList({ scopes, statusTone, statusGlyph, statusLabel, work }: {
   scopes: ScopeListScope[];
   statusTone: (status: string) => string;
   statusGlyph: (status: string) => string;
   statusLabel: (status: string) => string;
+  /** What each scope's runs, produced files and rework are, from lib/stage-summary.mjs. */
+  work: ScopeWorkSource;
 }) {
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set(scopes.filter((scope) => scope.status === "in-progress").map((scope) => scope.id)));
+  const [openIds, toggle] = useScopesOpen(scopes, work);
   const { ordered, waitingOn } = orderScopes<ScopeListScope>(scopes);
   const byId = new Map(scopes.map((s) => [s.id, s]));
   const sharedTypes = sharedConditionTypesFor(scopes);
-  const toggle = (id: string, next: boolean) => {
-    setOpenIds((prev) => { const updated = new Set(prev); if (next) updated.add(id); else updated.delete(id); return updated; });
-  };
   return (
     <section className="space-y-2">
       {/* The region that holds this list already names it, and the progress
@@ -282,6 +257,7 @@ export function ScopesList({ scopes, statusTone, statusGlyph, statusLabel }: {
           byId={byId}
           fns={{ statusTone, statusGlyph, statusLabel }}
           sharedTypes={sharedTypes}
+          work={work}
         />
       ))}
     </section>
@@ -312,7 +288,6 @@ function ScopeSummaryRow({
   elapsedMs: number | null;
   fns: ScopeStatusFns;
 }) {
-  const unclaimedCount = unclaimedRows(scope).length;
   return (
     <div className="flex flex-wrap items-center gap-1">
       <DisclosureChevron open={isOpen} />
@@ -334,10 +309,8 @@ function ScopeSummaryRow({
         {fns.statusLabel(scope.status)}
       </Pill>
       <ScopeMeasures
-        taskCount={scope.tasks.length}
+        scope={scope}
         tasksDone={tasksDone}
-        unclaimedCount={unclaimedCount}
-        status={scope.status}
         elapsedMs={elapsedMs}
         blockedNow={blockedNow}
         waitCount={waitCount}
@@ -356,22 +329,21 @@ function ScopeSummaryRow({
  * a row that had already grown.
  */
 function ScopeMeasures({
-  taskCount,
+  scope,
   tasksDone,
-  unclaimedCount,
-  status,
   elapsedMs,
   blockedNow,
   waitCount,
 }: {
-  taskCount: number;
+  scope: ScopeListScope;
   tasksDone: number;
-  unclaimedCount: number;
-  status: string;
   elapsedMs: number | null;
   blockedNow: boolean;
   waitCount: number;
 }) {
+  const taskCount = scope.tasks.length;
+  const unclaimedCount = unclaimedRows(scope).length;
+  const noTasks = taskCount === 0 ? noTasksCopy(scope, unclaimedCount).label : null;
   return (
     <>
       {taskCount > 0 ? (
@@ -379,9 +351,9 @@ function ScopeMeasures({
           {tasksDone}/{taskCount} tasks
         </span>
       ) : null}
-      {taskCount === 0 && isDoneStatus(status) ? (
-        <span className={TEXT_META} title="This scope closed on its record — the tracker holds no task status for it">
-          · no task status recorded
+      {noTasks ? (
+        <span className={TEXT_META} title={noTasksCopy(scope, unclaimedCount).detail}>
+          · {noTasks}
         </span>
       ) : null}
       {unclaimedCount > 0 ? (
