@@ -1,0 +1,68 @@
+{
+  "findings": [
+    {
+      "id": "caption-shape-contradiction",
+      "severity": "high",
+      "evidence": "The spec states three different caption shapes. S4: 'One TEXT_META line under the row explains the chosen order and the check's last run' (one merged line). Resolved assumption 3: 'Captions stay under the controls rather than moving into a single line: the hint is pinned as header text, and the run line is the check's own statement' (two captions). AC3: 'then the order select and the Check button are children of one role=\"group\" row and share one caption line' (merged again). An implementer cannot satisfy both readings, and the choice changes what the existing pin sees: tests/bucket-order-modal.test.mjs asserts the header's text contains bucketSortOption(sort).hint and does NOT contain the other order's hint, so a merged line is legal only if the hint survives verbatim. Resolve to one shape and restate S4, assumption 3 and AC3 from it."
+    },
+    {
+      "id": "acceptance-misses-one-card-narrow",
+      "severity": "high",
+      "evidence": "The card's acceptance is four combinations ('at one card and at twenty, in a wide and a narrow window'), but the plan asserts only three. AC1 scopes itself to 'a window >= 768px'; AC2 covers twenty cards 'at any width'. One card in a narrow window -- the case the owner is most likely to see on a laptop at half width, and the branch where the gallery drops to fullscreen -- has no criterion. That branch is the real risk: components/board/card-gallery.tsx:248 passes fullscreenOnMobile, so below md the gallery renders through the compact fullscreen grid at components/ui/dialog.tsx:296, which is h-[100dvh] regardless of caller, so it has free space and reproduces the same defect. Add the missing combination and name the branch it exercises."
+    },
+    {
+      "id": "blast-radius-understated",
+      "severity": "medium",
+      "evidence": "The diagnosis says 'only the gallery sets a fixed height (md:h-[80dvh]); the nine other height-constrained callers use max-h-*, where align-content is a no-op'. That is true of the desktop and drawer branches (dialog.tsx:360 auto height, dialog.tsx:381 auto height unless a caller pins one) but not of the compact fullscreen branch, which is always h-[100dvh] (dialog.tsx:296). It has three callers: components/creation/create-card-shared.tsx:83, components/settings/preset-manager-shell.tsx:40 and the gallery itself. Wherever their content is shorter than the viewport, its rows are stretched today and content-start will move them. R2 names the two surfaces but only as a risk, and the DoD has no checkbox and no acceptance criterion for them, so 'quality:shape and the five test scripts green' can be declared while those two surfaces regress visually. Either scope S1 to the gallery's own className or add the two surfaces to the DoD."
+    },
+    {
+      "id": "empty-bucket-undefined",
+      "severity": "medium",
+      "evidence": "Today the controls only exist when there are cards ('{sortable && !empty ?' at components/board/card-gallery.tsx:203). S2 and S3 describe one group row for 'both controls' with no gate, and no acceptance criterion mentions zero cards -- ACs start at one card and AC5 covers hill piles, not the empty Bucket. So the most common first state (a fresh project) is unspecified: does an empty Bucket show a Check button that would compare nothing and a Sort of no cards, and where does the empty note ('Bucket's empty -- new cards land here until their worker starts.') sit relative to the new band? State the rule and add it to the ACs."
+    },
+    {
+      "id": "file-budget-no-named-seam",
+      "severity": "medium",
+      "evidence": "components/board/card-gallery.tsx is 379 lines against scripts/check-source-budgets.mjs:13 (maxFileLines = 400), so the change has 21 lines of headroom while S2 adds a group wrapper, S3 adds appearance-none plus a positioned decorative chevron and the outline class set, and S4 touches the caption plumbing. R3 says the toolbar 'must fit or be split out, never compressed' but no S item names the split, while the DoD requires quality:shape and test:source-budgets green. There is a precedent and its reason: components/board/bucket-check-control.tsx:12-17 exists because 'the gallery was already at its file budget when the check was added, and the answer to that is a seam, never a compressed one'. Name the seam in the scope (a bucket-gallery-header.tsx holding the title block plus the toolbar, leaving the dialog and tiles behind)."
+    },
+    {
+      "id": "check-states-not-restated",
+      "severity": "medium",
+      "evidence": "The check has four states with user-visible text (lib/bucket-triage-run.mjs:27-45: never, running, failed, done, plus undecidable/unavailable tails) and a disabled-while-running button (components/board/bucket-check-control.tsx:44). Neither S2, S3, S4 nor the ACs say the new toolbar keeps them. S4's 'one caption line explaining the check's last run' invites rewriting the run line into the new caption, which is exactly the lib-tested text ('a failed check must never look like a clean one'). State that the run line is triageRunLine verbatim and that Check stays disabled while running and keeps its label change ('Checking...' / 'Check again'), or say what replaces them and where the replacement is tested."
+    },
+    {
+      "id": "scrolled-state-undecided",
+      "severity": "medium",
+      "evidence": "The gallery scrolls inside itself (components/board/card-gallery.tsx:249 'overflow-y-auto md:h-[80dvh]'), so at twenty cards the title block and the new control band leave the viewport after the first row of tiles. The plan's claim that 'the header reads as a toolbar' therefore holds only at scroll-top, and nothing in the IN scope, OUT scope or the ACs decides whether that is intended. Decide and record it: scroll away as today, or make the band sticky inside the surface (which is a different change: sticky needs the band outside the scrolling area or a sticky offset, and it interacts with R2/R3)."
+    },
+    {
+      "id": "caption-height-shifts-tiles",
+      "severity": "low",
+      "evidence": "The sort hint is the control's caption and it changes length with the chosen order: lib/bucket-order.mjs:42-58 defines hints of 47, 60, 62 and 74 characters, so at a narrow modal width 'Worth doing first' wraps to a second line where 'Last changed' does not. Because the caption sits inside the header band, choosing an order moves every tile down by one line -- a layout shift the reader triggers with the control they are using. S4 addresses ragged columns but not this: reserve the caption row's height or clamp it to one line with the full sentence available on demand."
+    },
+    {
+      "id": "surface-token-not-named",
+      "severity": "low",
+      "evidence": "S2 asks for 'the tinted board surface' but names no class or token, and S3 asks the select to wear 'the outline token set (border-input, bg-transparent, hover:bg-state-hover, focus ring)' -- i.e. the outline Button's own perimeter re-spelled inline in card-gallery.tsx. The repo's surface rules exist to stop exactly that drift (components/disclosure.tsx:22 SECTION_SURFACE, enforced per-file by tests/card-surface-consistency.test.mjs; lib/design-tokens.ts for type). Name the band's surface the way the plan names TEXT_META (either an existing token/tone or a new named constant with its own test), and say in S3 which existing class set the select composes so the two controls cannot diverge on the next change. Also state that the chevron is aria-hidden and decorative, since appearance-none removes the platform indicator on the platforms that draw one."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-caption-shape",
+      "question": "Is the toolbar one caption line under both controls, or one caption under each control sharing a baseline? S4 and AC3 say the first; the resolved assumption says the second, and the existing header pin requires the sort hint text to stay inside the header either way."
+    },
+    {
+      "id": "q-empty-bucket",
+      "question": "With zero cards, does the toolbar render at all? If it does, what does Check say when there is nothing to compare, and what does Sort sort?"
+    },
+    {
+      "id": "q-scrolled-band",
+      "question": "At twenty cards, does the control band stay visible while the gallery scrolls, or scroll away with the title as it does today?"
+    },
+    {
+      "id": "q-file-seam",
+      "question": "If the toolbar pushes card-gallery.tsx past the 400-line budget, which seam does the scope name -- a bucket-gallery-header.tsx that owns title plus toolbar, following bucket-check-control.tsx?"
+    }
+  ],
+  "verdict": "needs-revision"
+}

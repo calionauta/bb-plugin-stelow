@@ -2,12 +2,7 @@ import { useMemo, useState } from "react";
 import { useBbContext, useRpc } from "@get-bb/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { TEXT_META } from "../../lib/design-tokens";
-import {
-  triageButtonLabel,
-  triageRunLine,
-  type TriageRunState,
-} from "../../lib/bucket-triage-run.mjs";
+import { triageButtonLabel, type TriageRunState } from "../../lib/bucket-triage-run.mjs";
 import type { BucketTriageView } from "./bucket-triage-flags";
 import type { rpcContract } from "../../server";
 
@@ -21,14 +16,15 @@ import type { rpcContract } from "../../server";
  */
 
 /**
- * The check, in the modal's header beside the order control.
+ * The check, in the modal's header band beside the order control.
  *
  * It is a button rather than a timer for a measured reason: the sweep forks
  * `git grep` and `git log` once per quoted string, which is cheap on demand and
  * a background load a reader never asked for on a clock. Pressing it is the only
- * thing that runs it, so the last-run line below always describes a check the
- * reader asked for — and a modal that has never been checked says exactly that
- * instead of looking clean.
+ * thing that runs it, so the header's last-run caption always describes a check
+ * the reader asked for — and a modal that has never been checked says exactly
+ * that instead of looking clean. The caption itself is the header's: both
+ * controls share one line under the band, so the two stacks cannot drift apart.
  *
  * The verdicts are held by the hook, not in each tile: one sweep answers the
  * whole bucket, and a per-tile fetch would run it once per card.
@@ -36,19 +32,16 @@ import type { rpcContract } from "../../server";
 export function BucketCheckControl({ run, onRun }: { run: TriageRunState; onRun: () => void }) {
   const running = run.state === "running";
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Button
-        className="min-h-11 cursor-pointer"
-        variant="outline"
-        onClick={onRun}
-        disabled={running}
-        title="Compare the bucket's requests with each other and with master — read-only, no model call"
-      >
-        <Icon name="Search" className="h-4 w-4" aria-hidden />
-        {triageButtonLabel(run)}
-      </Button>
-      <p className={`m-0 ${TEXT_META}`}>{triageRunLine(run)}</p>
-    </div>
+    <Button
+      className="min-h-11 cursor-pointer"
+      variant="outline"
+      onClick={onRun}
+      disabled={running}
+      title="Compare the bucket's requests with each other and with master — read-only, no model call"
+    >
+      <Icon name="Search" className="h-4 w-4" aria-hidden />
+      {triageButtonLabel(run)}
+    </Button>
   );
 }
 

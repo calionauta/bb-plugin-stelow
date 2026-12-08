@@ -1,27 +1,19 @@
 import { useMemo, useState } from "react";
-import { TEXT_META } from "../../lib/design-tokens";
 import { STORAGE_KEYS } from "../../lib/panel-storage.mjs";
 import {
-  BUCKET_SORT_OPTIONS,
   bucketReasonLine,
-  bucketSortOption,
   bucketValueSignals,
   normalizeBucketSort,
   orderBucketCards,
   type BucketSort,
 } from "../../lib/bucket-order.mjs";
 import type { TriageRunState } from "../../lib/bucket-triage-run.mjs";
-import { BucketCheckControl, useBucketTriage, type BucketTriageState } from "./bucket-check-control";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useBucketTriage, type BucketTriageState } from "./bucket-check-control";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { BoardCard, type BoardCardItem } from "./board-cards";
+import { BucketGalleryHeader } from "./bucket-gallery-header";
 import type { BucketTriageView } from "./bucket-triage-flags";
 import { ReasonLine } from "./bucket-reason-line";
 
@@ -86,36 +78,6 @@ function useBucketSort() {
 }
 
 /**
- * The order control, in the modal's own header.
- *
- * It is a labelled `<select>` rather than a row of buttons because the four
- * orders are alternatives, not toggles, and the chosen one has to read as a
- * sentence. The hint under it says what the chosen order means, which is where
- * the value order earns its trust: a reader can see what "worth doing first"
- * weighs before trusting the order it produced.
- */
-function BucketSortControl({ sort, onChange }: { sort: BucketSort; onChange: (next: string) => void }) {
-  const current = bucketSortOption(sort);
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label className="flex min-w-0 items-center gap-2">
-        <span className={TEXT_META}>Sort</span>
-        <select
-          value={current.id}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 min-w-0 cursor-pointer rounded-md border bg-background px-2 text-sm font-normal text-foreground"
-        >
-          {BUCKET_SORT_OPTIONS.map((option) => (
-            <option key={option.id} value={option.id}>{option.label}</option>
-          ))}
-        </select>
-      </label>
-      <p className={TEXT_META}>{current.hint}</p>
-    </div>
-  );
-}
-
-/**
  * The tiles, in the reader's chosen order, each with the reason behind its place
  * and the bucket check's verdict when one has run.
  *
@@ -174,42 +136,6 @@ function GalleryTiles({
   );
 }
 
-/**
- * The gallery's header: what this pile is, and the two controls that read it.
- *
- * The order control and the check share this header on purpose — it is the one
- * surface the sort work already established, and a second toolbar for the check
- * would be a second place to look for the same pile's controls. The check is
- * Bucket-only (`sortable`): a hill pile is a position, not a backlog, so
- * comparing its cards with each other would be advice about a pile that is not
- * waiting on anything.
- *
- * Split out of the dialog body so neither grows past what one function can say.
- */
-function GalleryHeader({ title, description, sortable, empty, sort, onSort, run, onRun }: {
-  title: string;
-  description: string;
-  sortable: boolean;
-  empty: boolean;
-  sort: BucketSort;
-  onSort: (sort: string) => void;
-  run: TriageRunState;
-  onRun: () => void;
-}) {
-  return (
-    <DialogHeader>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogDescription>{description}</DialogDescription>
-      {sortable && !empty ? (
-        <div className="flex min-w-0 flex-wrap items-start gap-4">
-          <BucketSortControl sort={sort} onChange={onSort} />
-          <BucketCheckControl run={run} onRun={onRun} />
-        </div>
-      ) : null}
-    </DialogHeader>
-  );
-}
-
 /** The check's opening state, for the piles that render the gallery without one. */
 const NO_CHECK: TriageRunState = { state: "never" };
 
@@ -246,9 +172,9 @@ export function CardGalleryDialog({
     >
       <DialogContent
         fullscreenOnMobile
-        className="overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]"
+        className="content-start overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]"
       >
-        <GalleryHeader
+        <BucketGalleryHeader
           title={title}
           description={description}
           sortable={sortable}

@@ -548,14 +548,24 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   as a button (count included) opening an expanded gallery modal — 80% of the
   viewport in both axes (80vw × 80dvh, internal scroll), the same board tiles on one
   explicit column ladder (one column, then 2 at `sm`, 3 at `lg`, 4 at `xl`; equal widths,
-  one gap, top-aligned), filling left to right then wrapping to the next row. Creation
+  one gap, top-aligned), filling left to right then wrapping to the next row — the first
+  tile sits in the top-left corner of the surface at one card and at twenty, in a wide and
+  a narrow window, because the modal's own grid packs its rows at the top instead of
+  stretching them (`content-start` on all three `DialogContent` branches; an auto grid row
+  that `stretch`es was placing the tiles halfway down). Above the tiles the header is a
+  **control band**: the order control and the Check button on one tinted `SECTION_SURFACE`
+  row, one alignment and one density, with a single caption under it carrying the chosen
+  order's meaning and the check's last run. The band scrolls away with the title; a Bucket
+  with no cards shows no band at all. Creation
   dialogs link the same gallery from their
   "park in Bucket" copy through one shared opener; the checkbox word rides
   the board label map, never a pasted string. Moving a card that already has a
   worker into the Bucket is refused with a named exit (parking it would
   orphan the worker) — archive it or move it to a phase instead.
 - **The bucket is ordered by what the reader came to find** (`lib/bucket-order.mjs`,
-  the modal's header). Four orders, in one header `<select>`: last changed (the
+  the modal's control band). Four orders, in one `<select>` painted with the same perimeter
+  as the outline `Button` beside it (the native control stays underneath: platform keyboard
+  and screen-reader behaviour, a `<label>` that reads "Sort", a decorative chevron): last changed (the
   default, and the order the board has always shown), oldest first, newest first,
   and worth doing first. The chosen order is remembered in `localStorage` under
   `STORAGE_KEYS.bucketSort` — the same route as the board's view choice, so a
@@ -608,7 +618,7 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   board behind it.
 - **The bucket tells you which parked cards are duplicates or already done**
   (`lib/bucket-triage.mjs`, `server/runtime/bucket-triage.ts`; one **Check bucket**
-  button in the gallery header beside the order control). Pressing it compares the
+  button in the gallery's control band beside the order control). Pressing it compares the
   parked cards with each other and with master, and prints the verdict on each
   tile with the evidence it was decided on:
 

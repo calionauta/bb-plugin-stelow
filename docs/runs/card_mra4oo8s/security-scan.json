@@ -1,0 +1,9 @@
+{
+  "scanners": [
+    {
+      "name": "npm-audit",
+      "ran": true
+    }
+  ],
+  "findings": []
+}

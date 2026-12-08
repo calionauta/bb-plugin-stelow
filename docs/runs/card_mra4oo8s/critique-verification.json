@@ -1,0 +1,53 @@
+{
+  "findings": [
+    {
+      "id": "caption-shape-treated-as-a-count-not-a-layout",
+      "severity": "medium",
+      "evidence": "The report resolves the caption contradiction as a one-line-or-two-lines choice, but never tests either shape against the strings it must hold or against the cross-axis rule the plan changes. S2 asks for `items-center` (plans/spec-product_v1.md:60) where the shipped row uses `items-start` (components/board/card-gallery.tsx:204). Captions left under their own controls -- assumption 3 (spec:92) -- give the two stacks unequal heights: the hint alone runs 47 chars for last-changed and 111 for value (lib/bucket-order.mjs:42-58), and the run line runs 66 ('Not checked yet - the bucket has not been compared against master.') to 122 (a done line carrying two undecidables). Centred, the select and the Check button then sit half the height difference apart, which is exactly the 'one alignment' the card and the DoD require. Under S4's merged caption (spec:63-64) both stacks become control-only and `items-center` is correct -- but that one line then carries 47-111 plus 66-122 characters, i.e. up to 235 in one TEXT_META. The decision is a layout decision, and q-caption-shape asks it with neither datum."
+    },
+    {
+      "id": "blast-radius-remedies-never-become-a-decision",
+      "severity": "medium",
+      "evidence": "The blast-radius finding reproduces and is right: dialog.tsx:296 is `h-[100dvh]` for every caller and has three (card-gallery.tsx:248, settings/preset-manager-shell.tsx:40, creation/create-card-shared.tsx:83); R2 lists the other two only as a risk and the DoD has no line for them. What the report does not do is carry the decision into the artifact the pipeline consumes. Its md recommendation is the either/or 'scope S1 to the gallery's className or add both surfaces to the DoD and the acceptance criteria', and critique-report.json has no question for it -- the contract has no recommendation field, only findings and questions. So the consolidator receives needs-revision with no decision for the one gap whose two remedies differ materially: primitive-wide `content-start` is the plan's stated design choice and changes two compact surfaces unseen; caller-scoped leaves the next fixed-height dialog to repeat the defect the plan exists to fix. The check-states finding has the same shape: 'run line stays triageRunLine verbatim, Check stays disabled while running' exists only as md prose and reaches no machine consumer."
+    },
+    {
+      "id": "caption-height-measurement-is-wrong",
+      "severity": "low",
+      "evidence": "The report's one quoted measurement is wrong. It says the sort hints are '47, 60, 62 and 74 characters (lib/bucket-order.mjs:42-58)'; at 14265e60 the fourth (value) hint is 111 characters -- 'A bug fix, or a request other cards depend on, outranks an investigation. Each card names below what it earned.' The cited lines are right and the conclusion is unaffected and in fact stronger: 47 vs 111 is one line vs three at a 80vw modal, not one vs two. A report whose method is falsifiability should correct the number rather than keep a wrong one that an implementer would size the caption row from."
+    },
+    {
+      "id": "three-caption-shapes-is-really-two",
+      "severity": "low",
+      "evidence": "The finding opens with 'The spec states three different caption shapes' and then lists S4 (merged), assumption 3 (split) and AC3 (merged). That is two shapes stated three times, with one statement contradicted. The distinction changes the remedy: 'resolve to one shape' reads as an open vote among three, while the spec already says merged twice and the only edit needed is to rewrite or delete assumption 3 (:92) -- and, in the same pass, to say whether the merged line is expected to hold the 111-char hint and the 66-122-char run line together."
+    },
+    {
+      "id": "pointer-and-count-drift",
+      "severity": "low",
+      "evidence": "Two claims outside the measured core drift. (1) The file-budget finding cites components/board/bucket-check-control.tsx:12-17 for the seam precedent; the docblock opens at :15 and the rationale sits at :19-20 ('The gallery was already at its file budget when the check was added, and the answer to that is a seam, never a compressed one'). (2) The plan's 'nine other height-constrained callers' (spec:42) is repeated without counting: components/ has 18 `<DialogContent>` call sites and 10 carry max-h-* in the class string. Everything else reproduces exactly as cited at 14265e60 -- card-gallery.tsx:158/203/204/248/249, dialog.tsx:296/360/381, bucket-order.mjs:42-58, check-source-budgets.mjs:13 (`maxFileLines = 400`), disclosure.tsx:22 (SECTION_SURFACE = 'rounded-lg border bg-muted/20'), bucket-triage-run.mjs:27-45, bucket-check-control.tsx:44 (`disabled={running}`), and the header pin at tests/bucket-order-modal.test.mjs:149-210 (exactly one select, in one dialog-header, labelled 'Sort', four option values, the chosen hint present and the value hint absent once another order is chosen)."
+    },
+    {
+      "id": "one-review-three-verdict-vocabularies",
+      "severity": "low",
+      "evidence": "The two artifacts of this single review disagree on what a verdict is called: critique-report.md frontmatter carries `verdict: \"has gaps\"`, critique-report.json carries `\"needs-revision\"`, and the skill documents `gap_verdict: \"0 gaps\" | \"gaps resolved\"`. The consolidate task reads both, so one of them is the odd one out, and only the JSON's enum (pass|needs-revision|blocked) is validated -- lib/execution-artifacts.mjs:23 rejects keys the schema does not declare and checks the verdict enum."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-caption-datum",
+      "question": "Should q-caption-shape carry the layout datum it is missing -- that with captions left under each control `items-center` (spec:60) puts the select and the Check button half a caption apart (47 vs 111 chars), while S4's merged caption makes the row control-only and `items-center` correct at the cost of one 168-235-char TEXT_META line -- and should its recommendation therefore be 'S4 merged, assumption 3 rewritten', since S4 and AC3 already say merged twice?"
+    },
+    {
+      "id": "q-blast-radius-decision",
+      "question": "Should the blast-radius gap become a question with its two remedies as the options -- primitive-wide `content-start` plus a DoD line and one live check for each of the two other compact surfaces, versus scoping S1 to the gallery's className and recording the next fixed-height dialog as the cost -- so the consolidator receives a decision rather than md prose it cannot read, and should the check-states gap be asked the same way?"
+    },
+    {
+      "id": "q-caption-height-after-the-number",
+      "question": "With the value hint measured at 111 characters rather than 74, does the caption-height gap stay minor, or does it fold into the caption decision, since a clamped 111-char hint is a third caption shape that neither S4 nor assumption 3 describes?"
+    },
+    {
+      "id": "q-one-verdict-vocabulary",
+      "question": "Should the consolidated md's frontmatter adopt the JSON's three-value verdict (`needs-revision`) instead of `has gaps`, so that consolidate reads one vocabulary and the skill's documented `gap_verdict` keys are the single source?"
+    }
+  ],
+  "verdict": "needs-revision"
+}
