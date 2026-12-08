@@ -702,6 +702,36 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   collapse per track (persisted; Archived starts collapsed). One shared
   row across tracks (Build geometry standard; strategy/technique rides
   the meta line).
+- **The control strip sits on the board, and the board can expand**
+  (`components/panels/build-control-strip.tsx`,
+  `components/panels/build-board-zone.tsx`,
+  `components/panels/build-panel-view.tsx`). Filters, the select-mode door and
+  the view toggle used to render up with the header's actions, above the usage
+  lines — `Releases · …` and the `Shift + scroll` hint — so the controls that
+  rearrange the board were the furthest thing from it. The strip is now the last
+  row before the columns — under the two usage lines and under the flow and
+  review-queue rows, which stay with the chrome that describes the whole board —
+  in one zone with the surface it narrows. The same row carries one more control; `Expand`
+  takes the zone out of the page flow and onto the viewport (`fixed inset-0`,
+  below dialogs and drawers but above everything else), giving all four columns
+  the height the header used to take, and the button renames itself `Restore`
+  for the way back — one control, two labels, no second dialog and no second
+  page. Expanded, the strip pins to the top of that zone while the columns move
+  under it, because in that state it is the only way out. `Esc` restores too, the
+  same gesture the select mode's exit uses — except
+  while that mode is armed, because there Escape clears a selection the reader
+  cannot get back while this only changes a size; and except while a dialog or
+  the filters popover is open, which owns the key first (the guard
+  `hooks/use-selection-mode.ts` applies, and the reason using the filters while
+  expanded does not also collapse the board under them). The
+  mode is component state and is never written to `lib/panel-storage.mjs`: a
+  remembered full-screen board would greet the next visit in a size nobody asked
+  for, and pinning that absence is part of the test. `Shift + scroll` keeps
+  working in both states because both keep the board's own `overflow-x-auto`;
+  only the height branch changes, since the expanded board has no 17rem of
+  header to subtract. Pinned by `tests/board-expand-mode.test.mjs`, which asks
+  the rendered tree for the order — a grep for `<BuildControlStrip` cannot tell
+  a strip above the usage lines from one below them.
 - **Hill view (Build track).** The same filtered cards as dots on a figuring-out /
   executing curve, for the glanceable question columns can't answer — research
   and explore cards carry no scopes or workflow stages, so their toggles hide

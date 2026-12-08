@@ -49,6 +49,7 @@ const selectRow = code("components/board/card-select-row.tsx");
 // The heading moved to its own module, so this pin follows the stack it asserts.
 const cardHeading = code("components/board/card-heading.tsx");
 const panelView = code("components/panels/build-panel-view.tsx");
+const boardZone = code("components/panels/build-board-zone.tsx");
 const bulkBar = code("components/board/build-bulk-bar.tsx");
 // The buttons were extracted when the bar file reached its line budget; the rule
 // they carry did not move, so the pin follows the code that carries it.
@@ -278,8 +279,12 @@ test("selection is reachable and leavable from the header and the keyboard", () 
     "the door is one quiet control in the header, beside the view toggle — not a checkbox on every card",
   );
   assert.ok(
-    panelView.includes("<BuildControlStrip"),
-    "and the panel renders that strip, so the control is on the board rather than merely defined",
+    panelView.includes("<BuildBoardZone"),
+    "and the panel renders the zone that holds that strip, so the control is on the board rather than merely defined",
+  );
+  assert.ok(
+    boardZone.includes("<BuildControlStrip"),
+    "the zone renders the strip itself, which is why expanding carries the way back with it",
   );
   assert.ok(toggle.includes("aria-pressed={active}"), "the same button leaves the mode, and says which state it is in");
   assert.ok(toggle.includes("min-h-11"), "the control is a real touch target");
