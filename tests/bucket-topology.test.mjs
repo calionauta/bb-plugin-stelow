@@ -95,41 +95,56 @@ test("BoardCard supports selection for bulk bucket actions", () => {
 });
 
 /**
- * The gallery modal sizes itself to its cards, and its grid has no phantom columns.
+ * The gallery modal is a near-full-screen surface, and its grid is an explicit column ladder.
  *
- * Reported from a screenshot of the Bucket: four cards huddled left inside a modal that
- * stayed wide, with a large void to their right. Two causes, both in the class strings:
+ * Reported from a screenshot of the Bucket: a modal whose alignment and sizing were strange,
+ * with cards that did not sit on one grid. Three shapes lost here, all in class strings:
  *
- *   1. `auto-fill` creates phantom tracks to fill the width, so a row of four cards in a
- *      wide modal reserved the empty columns as real tracks and every tile aligned left.
- *   2. The modal was `sm:w-[70vw]` — a width chosen for a full grid, which reads as a
- *      mistake when the bucket holds four cards.
+ *   1. `sm:w-[70vw]` — a width for a full grid, which read as a mistake with four cards.
+ *   2. `min(92vw,64rem)` later — the modal followed its content, so two openings of the same
+ *      bucket could be two different surfaces.
+ *   3. `auto-fit` tracks with a `320px` cap — the cards were sized by their content, so no two
+ *      rows lined up and there was no column the reader could see.
  *
- * Pinned on the CLASS rather than on a screenshot, because that is what a future edit
- * changes, and read from the code with the repo's comment-stripping helper so the
+ * The ticket asks for ~80% of the viewport in both axes, its own scroll, and cards laid left
+ * to right then wrapped on one grid. Pinned on the CLASS rather than on a screenshot, because
+ * that is what a future edit changes, and read with the repo's comment-stripping helper so the
  * explanation above cannot satisfy it.
  */
-test("the gallery grid collapses empty tracks and the modal follows its content", () => {
+test("the gallery is near-full-screen and lays its cards on one grid, wrapping left to right", () => {
   const gallery = codeOf(read("components/board/card-gallery.tsx"));
-  assert.match(
-    gallery,
-    /repeat\(auto-fit,minmax\(min\(240px,100%\),320px\)\)/,
-    "the tile grid uses auto-fit, so empty columns collapse instead of leaving the cards huddled left",
-  );
+
+  // Criterion 1: about 80% of both axes, and the dialog is the surface that scrolls.
+  assert.match(gallery, /md:h-\[80dvh\]/, "the modal takes about 80% of the viewport height");
+  assert.match(gallery, /md:w-\[80vw\]/, "and about 80% of its width");
+  assert.match(gallery, /md:max-w-\[80vw\]/, "with the width cap agreeing with it, so it is one surface");
+  assert.match(gallery, /className="overflow-y-auto md:h-\[80dvh\]/, "and scrolls inside itself");
   assert.doesNotMatch(
     gallery,
-    /auto-fill/,
-    "and never auto-fill, which reserves empty columns as real tracks — the void in the report",
+    /sm:max-w-\[min\(92vw,64rem\)\]|w-\[70vw\]|max-w-\[70vw\]/,
+    "and no longer follows its content or a width chosen for a full grid",
   );
+
+  // Criterion 2: the wrap is the grid's, not the container's. Each breakpoint names its
+  // column count, so a row fills left to right and the next card wraps.
+  const tileGrid = gallery.match(/<ul[\s\S]*?className="([^"]*)"/);
+  assert.ok(tileGrid, "the tiles render as a list with a class string");
+  const held = tileGrid[1].split(/\s+/);
+  for (const name of ["grid", "grid-cols-1", "sm:grid-cols-2", "lg:grid-cols-3", "xl:grid-cols-4"]) {
+    assert.ok(held.includes(name), `the tile grid names its columns (${name}), got: ${tileGrid[1]}`);
+  }
+  assert.ok(held.includes("gap-3"), "with one consistent gap between both axes");
+  assert.ok(
+    held.includes("items-start"),
+    "and the tiles aligned to one baseline rather than stretched to the tallest neighbour",
+  );
+
+  // Criterion 3: one column is the FLOOR. `grid-cols-1` at base is the whole point — a
+  // `minmax` fit would squeeze a card on a phone instead of stacking it.
   assert.doesNotMatch(
     gallery,
-    /w-\[70vw\]|max-w-\[70vw\]/,
-    "and the modal no longer takes a fixed share of the viewport, which stayed wide for four cards",
-  );
-  assert.match(
-    gallery,
-    /sm:max-w-\[min\(92vw,64rem\)\]/,
-    "its width is bounded by a readable measure and the viewport, so a small bucket sits narrow and a large one grows",
+    /auto-fit|auto-fill|grid-template-columns/,
+    "no content-fitted tracks: the columns are the structure, so no two rows disagree",
   );
 });
 

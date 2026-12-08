@@ -151,7 +151,11 @@ function GalleryTiles({
   return (
     <ul
       data-gallery-tiles
-      className="grid content-start items-start justify-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),320px))]"
+      // Left to right, row by row, then wrap: `grid-cols-*` gives every track the same
+      // `minmax(0,1fr)` width, so cards are equal whatever their content, and `gap-3` is
+      // the one gap between both axes. One column is the floor — below `sm` a grid of
+      // columns would squeeze a card rather than stack it.
+      className="grid grid-cols-1 content-start items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
     >
       {ordered.map((card) => {
         const reason = signals ? bucketReasonLine(signals.get(card.id), sort) : null;
@@ -170,25 +174,6 @@ function GalleryTiles({
   );
 }
 
-// One expanded modal serves Bucket and hill piles with the same board tiles.
-//
-// Its width follows the content rather than a fixed share of the viewport. `sm:w-[70vw]`
-// was chosen for a full grid and reads as a mistake for four cards: the modal stayed wide
-// while the tiles huddled left. The bounds below let a small bucket sit at a readable
-// measure and a large one grow, without either of them centring a void.
-//
-// The tile grid is `auto-fit` with the board column's own bounds, never `auto-fill`.
-// `auto-fill` creates phantom tracks to fill the width, so four cards in a wide modal
-// reserved the empty columns as real tracks and every tile huddled left — the void in the
-// screenshot. `auto-fit` collapses those empty tracks, which is the whole fix.
-//
-// The upper bound stays `320px` rather than becoming `1fr`: a tile is the board's own tile at
-// the board's own size, and `1fr` would stretch it to fill a wide modal. That was my first
-// attempt at this fix, and the existing assertion in kanban-layout.test.mjs caught it —
-// `no gallery track stretches to fill the modal` is a real rule, not a formatting preference.
-//
-// `min(240px,100%)` keeps a card readable on a phone without overflowing it: the `100%` arm
-// wins below 260px, which is what makes one column work at 375px.
 /**
  * The gallery's header: what this pile is, and the two controls that read it.
  *
@@ -228,6 +213,18 @@ function GalleryHeader({ title, description, sortable, empty, sort, onSort, run,
 /** The check's opening state, for the piles that render the gallery without one. */
 const NO_CHECK: TriageRunState = { state: "never" };
 
+/**
+ * One expanded modal serves Bucket and hill piles with the same board tiles.
+ *
+ * It takes most of the screen — 80% of the viewport in both axes, scrolling inside itself —
+ * because a bucket is read as a gallery, not as a panel. Two earlier shapes lost here:
+ * `sm:w-[70vw]` read as a mistake with four cards (wide modal, tiles huddled left), and a
+ * width that followed the content made the same bucket two different surfaces.
+ *
+ * `md:` rather than `sm:` on the sizing is deliberate: the compact drawer/fullscreen branch
+ * of `DialogContent` owns the viewport up to 767px, and a `sm:` width would fight its
+ * `inset-0`.
+ */
 export function CardGalleryDialog({
   open,
   title,
@@ -249,7 +246,7 @@ export function CardGalleryDialog({
     >
       <DialogContent
         fullscreenOnMobile
-        className="h-[85dvh] overflow-y-auto sm:w-auto sm:min-w-[min(92vw,32rem)] sm:max-w-[min(92vw,64rem)]"
+        className="overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]"
       >
         <GalleryHeader
           title={title}
