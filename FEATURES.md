@@ -853,6 +853,40 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   as the page ages. The section header reports outcomes ("1 failed · 2
   succeeded") rather than an active count that reads "0 active" on a card whose
   four runs all finished.
+- **A stopped run says so in the card's words, and offers its retry there.**
+  On `card_r1u468bh` two runs did not succeed and the page never said so: a
+  verification run ended `Task produced no result: verification-report — agent
+  call failed: Workflow worker was archived`, and the audit run was cancelled.
+  Both rendered as a status label with the reason one disclosure further down,
+  and the only retry belonged to the failed-run hold — which a cancelled run
+  never reaches, because a person cancelling is a decision, not a failure. The
+  human reading that card asked the only question that matters: *"shouldn't they
+  run again?"*
+  A stopped run now reads as one sentence in place of its status label, on the
+  row the reader is already looking at and **outside** the run's disclosure, so
+  a card does not have to be opened row by row to learn that any of them failed.
+  The sentence is a family, never the host's string (`lib/run-failure.mjs`,
+  `runFailureKind`): a verifier that produced no report, a cancelled run and a
+  build that failed are three different events with three different remedies, and
+  one sentence for all three would say nothing. The host's own text is not
+  deleted — it stays under **Failed with**, one disclosure down, as the evidence
+  it is.
+  `Retry run` sits on that row and calls the same lifecycle retrier; there is no
+  second retry entry point, and history keeps none, because the server refuses a
+  retry for a stage the card has left. A cancelled run at the card's current
+  stage *is* offered its retry — the half the hold could never reach. Which rows
+  carry the door is one derivation over the list (`retryableRunIds`), because it
+  is not a property of a row: a stage that failed, was retried and failed again
+  has two stopped runs, and both buttons would call retry for the same stage, so
+  the door belongs to the newest of them — the run the gate itself reads. And
+  none is drawn while a run at that stage is queued, running or waiting, since
+  `startNativeStageForCard` refuses a card that already owns an active run and
+  the button's only outcome would be a refusal toast, on screen straight after
+  the press that made it true. A failure a later run of the same stage finished after reads as
+  **Resolved** rather than as an open failure (`resolvedFailureRunIds`), because
+  the retry that answered it is the fact the reader needs, not the remains of the
+  attempt it replaced. Nothing here is a new retry mechanism: no automatic retry
+  was added and the stage machine is untouched.
 - **Empty agent dispatches get one retry, then a named cause.** card_g89gtmwt
   lost three plan-critique runs with the host's agent call resolving empty
   — twice instantly with zero calls recorded, once after review succeeded —
@@ -2179,7 +2213,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   failed three stages ago and moved on cleanly is not stuck. `cancelled` is
   deliberately not a blocking state — a person cancelling a run is a decision,
   not a failure, and holding a stage on it would make Stop a dead end.
-  `Retry run` appears on a **failed** row, the row the gate points at, and starts
+  `Retry run` appears on a **failed** row, the row the gate points at, and on a
+  run that stopped at the stage the card is still on — a cancelled run holds
+  nothing, but the work did not happen either, so the same door applies
+  (`runCanRetry` in `lib/run-failure.mjs`; one door per stage, none while a retry
+  there is live, and none on history or a resolved failure). It starts
   a fresh run of the same recipe at the card's current stage through the **same**
   launch rule every other start uses — so it inherits that rule's refusals
   (unknown recipe, wrong stage, a card that already owns a live run, a host
