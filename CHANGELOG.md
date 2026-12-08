@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [0.106.1](https://github.com/calionauta/bb-plugin-stelow/compare/v0.106.0...v0.106.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* print the request's own words when a card has no title ([#568](https://github.com/calionauta/bb-plugin-stelow/issues/568)) ([14265e6](https://github.com/calionauta/bb-plugin-stelow/commit/14265e602ef248b52d573732485b428f07ac8918))
+* the Bucket gallery starts its tiles top-left and its header is one control band ([#570](https://github.com/calionauta/bb-plugin-stelow/issues/570)) ([207d0d4](https://github.com/calionauta/bb-plugin-stelow/commit/207d0d48aac56e6463ee3769eeb392cf368010f0))
+
 ## [0.106.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.105.2...v0.106.0) (2026-12-08)
 
 
