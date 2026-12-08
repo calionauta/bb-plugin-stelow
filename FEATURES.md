@@ -772,7 +772,7 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   A trigger on the board's chrome — a count and the oldest wait (`4 · 6d`, or
   `0 +3` when some cards in a gate are nobody's) — opens a fixed rail beside the
   board, so no column narrows and no scroll position is lost. A row states four
-  facts and nothing else: the card (title, or the board's `No title yet` marker,
+  facts and nothing else: the card (title, or the board's cut of the request,
   muted), its gate and who owes the move (`Code Review · nobody`, `Product
   Review · you`), and the wait in the column the eye runs down (`6d`, `3h`). What
   the data cannot support is not printed at all: no `—` standing in for a number,
@@ -2992,8 +2992,12 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   `displayName` is the heuristic until a burst or a human replaces it, so the
   heading that printed it printed the first eight words of the description in a
   title's typography — a card with no title read as a card with a bad one.
-  `cardTitle` reports that value as absent and every covered surface prints
-  `No title yet`: the tile muted, with an explanation on hover; the open card
+  `cardTitle` reports that value as absent and every covered surface prints the
+  request's own words, cut to a title's length (`fallbackTitle`: the first line,
+  its markdown prefix stripped, 64 characters, cut on a word boundary;
+  `No title yet` survives only for a card that carries no words at all — a title
+  is written by a naming pass or a human, never by a truncation, so the slot stays
+  muted and keeps its hover explanation): the tile muted; the open card
   above its state line; the ask door muted, like the breadcrumb; the hill dot in
   its tooltip and its accessible name, which are its only text. The decision
   reaches the title slots that are not the visible heading too: the open card's
@@ -3003,7 +3007,7 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   REPLACES the text of its descendants (so the heading's marker was invisible to
   assistive tech while the label announced the heuristic), and the hill view's
   dots, whose tooltip and accessible name are their only text slot and which
-  therefore announce `Open card No title yet.` from the same decision. Covered here: the board tile and its accessible
+  therefore announce `Open card <the same cut>.` from the same decision. Covered here: the board tile and its accessible
   name, the open card (hero and breadcrumb), the hill dots
   (`components/board/hill-board.tsx`), the ask door's header
   (`components/detail/card-ask-body.tsx`), the throughput list rows
@@ -3011,9 +3015,9 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   no title, and its `rowAffordance` accessible name, which asks the same
   `tileAriaLabel` the tile asks rather than spelling `Open card …` a second way)
   and the review-queue rail (`lib/review-queue.mjs` names a row by its title and
-  by `No title yet` when it has none, painting that absence in the muted tone
-  the rest of the board uses for a value a card does not have). Each prints the
-  title or the marker and no part of the description.
+  by the same cut when it has none, painting that absence in the muted tone the
+  rest of the board uses for a value a card does not have). Each prints the title
+  or the cut, and never the whole description.
   **A list row and a queue entry are handed the decision, not the request.**
   Both are downstream of a payload, and the decision needs the `prompt` —
   shipping it into a surface that only prints invites a second, disagreeing

@@ -19,6 +19,9 @@ import { reviewQueueRows, REVIEW_QUEUE_GATES } from "../lib/review-queue.mjs";
 const PROMPT = "# Bucket: select many cards, act on them, filter them, and share them";
 const HEURISTIC = "# Bucket: select many cards, act on them,";
 
+/** What a row prints when the card has no title: the request, cut by the module. */
+const UNTITLED = cardNaming.fallbackTitle(PROMPT);
+
 function card(overrides = {}) {
   return {
     id: "card_uq739fxn",
@@ -109,7 +112,7 @@ function listRows(cards = [card()]) {
 test("a throughput row shows the title, not the heuristic, and marks the absence", () => {
   const untitled = listRows();
   assert.ok(!treeText(untitled.tree).includes(HEURISTIC), "no row prints the description's opening");
-  assert.ok(treeText(untitled.tree).includes(cardNaming.NO_TITLE_LABEL), "the row marks the missing title");
+  assert.ok(treeText(untitled.tree).includes(UNTITLED), "the row marks the missing title");
   const marker = untitled.tree;
   let strong = null;
   walk(marker, (node) => {
@@ -118,7 +121,7 @@ test("a throughput row shows the title, not the heuristic, and marks the absence
   assert.equal(String(strong?.props?.className ?? "").includes("text-muted-foreground"), true,
     "in the muted tone the rest of the board uses for a value it does not have");
   const row = untitled.buttons.find((button) => String(button.props?.["aria-label"] ?? "").startsWith("Open card"));
-  assert.equal(row?.props["aria-label"], `Open card ${cardNaming.NO_TITLE_LABEL}.`,
+  assert.equal(row?.props["aria-label"], `Open card ${UNTITLED}.`,
     "and the row's accessible name carries the same decision");
 
   const tree = renderTree({
@@ -139,7 +142,7 @@ test("a throughput row shows the title, not the heuristic, and marks the absence
 test("a review-queue row names the title, and marks the absence", () => {
   const gate = REVIEW_QUEUE_GATES[0].id;
   const [untitled] = reviewQueueRows({ cards: [card({ stage: gate })], notifications: [], ledgerOk: false });
-  assert.equal(untitled.name, cardNaming.NO_TITLE_LABEL, "an untitled card carries the board's marker");
+  assert.equal(untitled.name, UNTITLED, "an untitled card carries the board's marker");
   assert.equal(untitled.titleAbsent, true, "and says the name is an absence, so the rail can mute it");
   assert.notEqual(untitled.name, HEURISTIC, "never the description's opening");
 

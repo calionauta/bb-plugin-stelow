@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
-import { cardTitle, needsNaming, NO_TITLE_LABEL } from "../lib/card-naming.mjs";
+import { cardTitle, fallbackTitle, needsNaming } from "../lib/card-naming.mjs";
 import { createWorkers } from "../server/workers.ts";
 import { workerTestDb } from "./helpers/worker-test-db.mjs";
 
@@ -41,7 +41,12 @@ test("a card without its prompt cannot claim a title", () => {
   // real title, which is the defect this module exists to remove.
   const displayName = "# Bucket: select many cards, act on them,";
   const name = "bucket-select-many-cards-act-on-them-filter";
-  assert.deepEqual(cardTitle({ displayName, name }), { text: NO_TITLE_LABEL, absent: true });
+  assert.deepEqual(
+    cardTitle({ displayName, name }),
+    { text: fallbackTitle({ displayName }), absent: true },
+    "with no prompt there is nothing to compare, so the value is reported absent — and printed as the cut of what "
+      + "the card does carry, not as a title",
+  );
   assert.equal(
     cardTitle({
       displayName,
