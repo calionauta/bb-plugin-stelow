@@ -70,11 +70,6 @@ export interface ReviewQueueBadge {
   label: string;
 }
 
-export interface ReviewQueueLegendEntry {
-  cell: string;
-  meaning: string;
-}
-
 export declare const REVIEW_QUEUE_WIDTH_PX: number;
 export declare const REVIEW_QUEUE_RAIL_STYLE: Readonly<{
   position: "fixed";
@@ -87,11 +82,6 @@ export declare const REVIEW_QUEUE_RAIL_STYLE: Readonly<{
 export declare const REVIEW_QUEUE_ROW_PX: number;
 export declare const REVIEW_QUEUE_TICK_MS: number;
 export declare const REVIEW_QUEUE_GATES: ReadonlyArray<ReviewQueueGate>;
-export declare const REVIEW_QUEUE_AGE_LEGEND: ReadonlyArray<ReviewQueueLegendEntry>;
-/** The cell a card with no owner prints in place of an age. */
-export declare const REVIEW_QUEUE_UNOWNED_CELL: string;
-/** The cell a card with no recorded stage entry prints in place of an age. */
-export declare const REVIEW_QUEUE_IN_GATE_CELL: string;
 
 export declare function isReviewGate(stage: string): boolean;
 export declare function reviewGateLabel(stage: string): string;
@@ -113,7 +103,11 @@ export declare function reviewQueueRows(options?: {
   ledgerOk?: boolean;
 }): ReviewQueueRow[];
 
+/** The age, `6h`/`3d`, or an empty cell when no wait can be measured. */
 export declare function queueAgeCell(row: ReviewQueueRow, nowMs: number): string;
+
+/** Who the row waits on, in one word (`you`, `nobody`), or an empty cell. */
+export declare function queueOwnerCell(row: ReviewQueueRow): string;
 
 export declare function reviewQueueBadge(
   rows: ReadonlyArray<ReviewQueueRow>,

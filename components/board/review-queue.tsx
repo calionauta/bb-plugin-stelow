@@ -56,7 +56,6 @@ export function ReviewQueue({ rpc, cards, onOpenCard }: ReviewQueueProps) {
         id={REVIEW_QUEUE_RAIL_ID}
         open={queue.open}
         rows={queue.rows}
-        badge={queue.badge}
         nowMs={queue.nowMs}
         checking={queue.checking}
         ledgerOk={queue.ledgerOk}
