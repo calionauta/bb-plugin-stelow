@@ -1,0 +1,36 @@
+[15:44→23:31] triage: intent=bugfix (given). Extracted items:
+  1. [bug] title-burst.ts:81-83 swallows the host's spawn error message -> card comment blames the preset.
+  2. [bug] assignGenerationPreset accepts a pi-only preset that can never spawn a disposable.
+  3. [feature/investigate] If SDK exposes a tool allowlist, pass read-only list and make pi usable; else record that it does not.
+  4. [test] One test per behaviour: card message + RPC refusal.
+  + config fragility: generation_preset FK ON DELETE CASCADE (silent loss) and host-state (fresh install has no preset);
+    guard must cover "no designated preset" and "preset can never host a disposable" with one actionable message.
+  Split bar NOT met: all items share one outcome and the same two files (server/title-burst.ts,
+  server/preset-handler-assignments.ts). Keep as ONE card. No split question asked.
+  recon: feature-recon -> context/recon-receipt.json (cymbal; all 5 tools available, missing=[]).
+[23:36] setup advanced; native execution wfr_960bbbc5-ba73-494f-aaf3-538a8a089f43 (stelow-setup-recon)
+       took ownership of the setup stage workspace -> paused stage work per host instruction.
+       Inbox empty, no lessons-learned, no session-knowledge. origin/master = 91941e86 (release 0.106.1).
+       Checkout is on fix/bucket-gallery-toolbar (another card's branch): this card will branch from origin/master.
+[23:45] context: strategic approaches/depth metrics overkill -> no ask. Rationale: intent=bugfix,
+       verifiable baseline (typecheck+lint+tests runnable), zero product/domain signals; setup recon already
+       produced the architecture facts (message dies at title-burst.ts:81-83; SDK spawn has no tool allowlist;
+       providers.list().capabilities.permissionModes is the capability; preset-handler-crud.ts reasoning-level
+       precedent). domains_detected: [].
+[23:47] shape advanced; native run wfr_87856a0c (stelow-shape-recon) owns the shape workspace -> paused.
+       Seams confirmed by my own reads: runBurst owns `context` and passes it to record() twice (title-burst.ts:176, 186, 196);
+       lib/title-outcome.mjs:114 owns the spawn_failed sentence; CommentContext in lib/title-outcome.d.mts:46 needs the new field;
+       createSingletonHandlers.designate (preset-handler-assignments.ts:129) is shared by review/reliable/generation, so the
+       capability check goes in assignGenerationPreset only; readProviderRoster (preset-handler-crud.ts:35) is module-private and
+       maps {id, reasoningLevels} -> must also carry capabilities.permissionModes;
+       assignDelegatedPreset (preset-manager-band-routing.tsx:246) DISCARDS the RPC result (.then(() => ...)), so a refusal is
+       invisible to the only writer of the designation - trap 1 confirmed, in scope.
+[00:02] shape: wrote plans/spec-product_v1.md (advance initially refused: the shape receipt lives in plans/, not specs/).
+       Scope set S1..S5, 0 new RPC/schema/migration, drafting.ts untouched (358/400).
+       Item 3 disposition recorded in the spec: SDK createThreadRequestSchema has no tool allowlist -> pi stays unusable,
+       said on the card; guard is the answer.
+[00:03] critique advanced; native run wfr_9c44c0fb (stelow-plan-critique) owns the workspace -> paused.
+[01:05] execution: 7 scopes done, commit b03acb86 on fix/title-burst-spawn-why (from origin/master 91941e86).
+        npm test EXIT=0; typecheck/lint/quality:shape green; test:draft/presets/preset-ui green.
+        Upstream blueprint proposed at /home/deploy/repos/stelow branch docs/blueprint-designation-capability 8b59d7b (not pushed).
+[01:06] verification advanced; native run wfr_426f4f87 owns the workspace -> paused.

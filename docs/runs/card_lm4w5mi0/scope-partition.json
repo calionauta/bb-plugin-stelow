@@ -1,0 +1,75 @@
+{
+  "card": "card_lm4w5mi0",
+  "mode": "coordinator-sequential (host fallback: bugfix route has no spec-tech; scopes come from plans/spec-product_v2.md)",
+  "checkout": "/home/deploy/repos/bb-plugin-stelow",
+  "branch": "fix/title-burst-spawn-why",
+  "base": "91941e86",
+  "scopes": [
+    {
+      "id": "scope-1-burst-reason-captured",
+      "status": "pending",
+      "targetFiles": [
+        "server/title-burst.ts",
+        "lib/title-outcome.mjs",
+        "lib/title-outcome.d.mts"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "scope-2-provider-modes-module",
+      "status": "pending",
+      "targetFiles": [
+        "lib/preset-provider-modes.mjs",
+        "lib/preset-provider-modes.d.mts"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "scope-3-refuse-dead-designations",
+      "status": "pending",
+      "targetFiles": [
+        "server/preset-handler-crud.ts",
+        "server/preset-handler-assignments.ts"
+      ],
+      "dependsOn": ["scope-2-provider-modes-module"]
+    },
+    {
+      "id": "scope-4-panel-shows-refusal",
+      "status": "pending",
+      "targetFiles": [
+        "lib/preset-assignment.mjs",
+        "lib/preset-assignment.d.mts",
+        "components/settings/preset-manager-band-routing.tsx"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "scope-5-behaviour-tests",
+      "status": "pending",
+      "targetFiles": [
+        "tests/title-outcome.test.mjs",
+        "tests/title-path.test.mjs",
+        "tests/server-presets.test.mjs",
+        "tests/preset-ui.test.mjs"
+      ],
+      "dependsOn": [
+        "scope-1-burst-reason-captured",
+        "scope-2-provider-modes-module",
+        "scope-3-refuse-dead-designations",
+        "scope-4-panel-shows-refusal"
+      ]
+    },
+    {
+      "id": "scope-6-features-prose",
+      "status": "pending",
+      "targetFiles": ["FEATURES.md"],
+      "dependsOn": ["scope-1-burst-reason-captured", "scope-3-refuse-dead-designations"]
+    },
+    {
+      "id": "scope-7-upstream-blueprint",
+      "status": "pending",
+      "targetFiles": ["/home/deploy/repos/stelow/docs/host-plugin-blueprint.md"],
+      "dependsOn": ["scope-1-burst-reason-captured", "scope-2-provider-modes-module"]
+    }
+  ]
+}

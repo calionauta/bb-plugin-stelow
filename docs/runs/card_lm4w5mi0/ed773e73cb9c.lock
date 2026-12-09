@@ -1,0 +1,7 @@
+{
+  "acquired_at": "2026-12-09T02:13:34.694015+00:00",
+  "expires_at": "2026-12-09T02:43:34.694020+00:00",
+  "file": "lib/title-outcome.d.mts",
+  "scope_id": "scope-1-burst-reason-captured",
+  "ttl_seconds": 1800
+}

@@ -1,0 +1,7 @@
+{
+  "acquired_at": "2026-12-09T02:13:34.693672+00:00",
+  "expires_at": "2026-12-09T02:43:34.693730+00:00",
+  "file": "server/title-burst.ts",
+  "scope_id": "scope-1-burst-reason-captured",
+  "ttl_seconds": 1800
+}

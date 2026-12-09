@@ -1,0 +1,21 @@
+{
+  "card": "card_lm4w5mi0",
+  "verified_from": "b03acb86",
+  "base": "91941e86",
+  "checks": [
+    { "check": "npm test", "result": "pass", "evidence": "EXIT=0, zero 'not ok' lines" },
+    { "check": "npm run typecheck", "result": "pass", "evidence": "tsc --noEmit clean" },
+    { "check": "npm run lint", "result": "pass", "evidence": "39 findings, all inherited per scripts/lint-baseline.json" },
+    { "check": "npm run quality:shape", "result": "pass", "evidence": "source shape ok; budgets ok (two inherited function baselines); boot cost 96.4% under 99.8% ceiling; lint baseline unchanged" },
+    { "check": "npm run test:draft", "result": "pass", "evidence": "5 suites, 0 failures" },
+    { "check": "npm run test:presets", "result": "pass", "evidence": "9 suites, 0 failures" },
+    { "check": "npm run test:preset-ui", "result": "pass", "evidence": "6 suites, 0 failures" }
+  ],
+  "invariants_held": [
+    "a human rename still wins and leaves no record",
+    "exactly one record per burst",
+    "only a timeout is retried; spawn_failed with a reason is still not retryable",
+    "record() still refuses deleted and archived cards ahead of any message",
+    "the taxonomy stays closed at eleven values"
+  ]
+}

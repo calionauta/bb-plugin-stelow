@@ -1,0 +1,83 @@
+{
+  "verdict": "needs-revision",
+  "findings": [
+    {
+      "id": "guard-covers-one-of-two-write-paths",
+      "severity": "high",
+      "evidence": "The spec's S3 guards only `assignGenerationPreset` (\"and only it\"). But an existing preset's provider is rewritten by `upsertPreset`: `server/preset-handler-crud.ts:215` runs `UPDATE presets SET name = ?, provider_id = ?, model_id = ? ...`, guarded solely by `assertProviderHonoursReasoningLevel` (`:154-163`), and the editor sends `id` plus `providerId` for an existing row (`components/settings/preset-manager-crud.ts:149-151`). So editing the *currently designated* Generation preset to `providerId: \"pi\"` leaves `generation_preset` untouched and the next burst 400s — the exact state S3 exists to prevent, reachable from the same settings screen. Either extend the guard to an `upsertPreset` that targets the designated preset, or state the hole and its revisit trigger explicitly; do not leave it implied."
+    },
+    {
+      "id": "named-exit-only-on-band-fallback",
+      "severity": "high",
+      "evidence": "Spec Problem §3 says both states ('no preset designated' and 'the designated preset can never host a disposable') produce the bare refusal, and Solution S1 then adds the exit sentence only 'When the preset that ran was the band fallback'. A legacy or pre-fix designation on `pi` resolves with `presetSource: \"board\"` (`server/drafting.ts:120-136`), so acceptance 1 is satisfied by message + preset + no-retry with no named action — precisely the 'guard with no door' the ticket's config-fragility note forbids for the second state. Make the exit sentence unconditional for `spawn_failed` (or key it on the failure, not on `presetSource`), and add the designated-but-dead case to acceptance 1."
+    },
+    {
+      "id": "empty-candidate-message-undefined",
+      "severity": "medium",
+      "evidence": "S2 defines `undesignatableMessage(providerId, workingProviderIds)` and acceptance 3/4 require it to name 'at least one provider that works', but nothing defines the roster where *no* provider declares `accept-edits`/`auto` (this host's default provider is `full`-only, so the configuration is one install away). The executor will emit `Pick a preset on one of: ` with an empty list — a refusal with no exit. Define the empty-candidate copy and the action it names (e.g. the burst is unavailable until a disposable-safe provider is installed), and add it as a test case."
+    },
+    {
+      "id": "candidates-not-filtered-by-available",
+      "severity": "medium",
+      "evidence": "`providerInfoSchema` carries `available: boolean` (`node_modules/@get-bb/plugin-sdk/bundled-types/bb-plugin-sdk.d.ts:4046`), and the shape's own live roster table (§2.4) reads that column. S2 builds `workingProviderIds` from the roster with no availability filter, so the refusal can name a declared-but-unavailable provider (a `codex` that is not installed/signed in) as 'what works instead'. That turns the one thing the refusal must get right — a candidate that will actually spawn — into a second dead end. Filter on `available`, or state why the roster already implies it."
+    },
+    {
+      "id": "panel-branch-left-inline-and-test-home-wrong",
+      "severity": "medium",
+      "evidence": "S4 adds the `result.ok === false` handling to `assignDelegatedPreset`, a module-private function inside `components/settings/preset-manager-band-routing.tsx:244-276`, and S5 names `tests/preset-ui.test.mjs` as its home. That file imports `lib/preset-assignment.mjs` only (`tests/preset-ui.test.mjs:1-6` asserts `classifyPresetSelection`/`runPresetAssignment`) and cannot reach the component; the only component-rendering precedent is `tests/preset-level-support-ui.test.mjs` (TS transpile + fake React). AGENTS.md · Owned vs vendored code: 'New state-machine logic belongs in `lib/` with a node test'. Extract the decision (refusal → message, no `onChanged`, keep the stored value) into `lib/preset-assignment.mjs` with a node test, or name the render harness and the real test file."
+    },
+    {
+      "id": "blueprint-update-missing",
+      "severity": "medium",
+      "evidence": "S2 adds a portable `lib/` module (`lib/preset-provider-modes.mjs`) and S1 changes a user-facing lifecycle message, but S5's scope is 'tests + prose' with only `FEATURES.md`. AGENTS.md · Upstream blueprint: 'Any commit that adds or changes a user-facing pattern, lifecycle rule, or portable `lib/` module must also propose the matching blueprint edit upstream (separate commit in the stelow checkout): a pattern without a blueprint entry does not exist outside this plugin.' Name that commit in the plan, or the release will be the first place anyone notices."
+    },
+    {
+      "id": "helper-home-swapped-without-stating-it",
+      "severity": "medium",
+      "evidence": "The shape recommends `lib/delegation-map.mjs` (§2.9, §6-A) and computed `appetite_fit: fits` on 'New files 0 / 0 / 0 / 0' (§10); S2 instead introduces `lib/preset-provider-modes.mjs` + `.d.mts`. The swap is defensible (shape §6-F allows it), but the spec never says it took the non-recommended option or why, and the gate is being asked to approve a scope table that differs from the evidence it approves. State the deviation and its cost in S2, or follow the recommendation."
+    },
+    {
+      "id": "wanted-item-3-has-no-owner",
+      "severity": "medium",
+      "evidence": "The card's item 3 asks that the missing tool allowlist be said on the card. The spec records the answer as correct ('SDK `CreateThreadRequest` has 23 keys and no `tools`') and then parks it in 'Out of scope' as 'Recorded on the card as the answer to wanted-item 3' — but no scope, task, or Definition of Done item produces that record. An executor working the five scopes will finish without writing it. Add the trail comment (naming the key set and the `pi --tools` lever as the host provider's) as an explicit deliverable."
+    },
+    {
+      "id": "reason-is-unbounded-free-text",
+      "severity": "low",
+      "evidence": "S1 appends the thrown message 'verbatim', but `spawnThread` rethrows the SDK error unchanged (`server/runtime/disposable-spawn.ts:26-35`) and nothing in `lib/title-outcome.mjs` normalises or bounds it. A multi-line SDK/JSON error would break the one-line comment contract stated in that module's own docstring ('The single trail line'). Decide single-line normalisation and a truncation bound, and state that the truncation keeps the leading clause (the diagnosis) rather than the middle."
+    },
+    {
+      "id": "exit-sentence-ambiguous-referent",
+      "severity": "low",
+      "evidence": "The S1 sentence 'Designate a generation preset whose provider can host a read-only burst (accept-edits or auto) in Settings → Presets; this one cannot.' follows a preset clause that renders as `<bandName> (generation preset unset)` (`lib/title-outcome.mjs:97-100`), so 'this one' has two possible referents (the band preset that ran, the absent generation preset). The shape flagged this as an uphill copy decision (H1); the spec resolves it with wording that still reads ambiguously. Name the preset explicitly or drop the clause."
+    },
+    {
+      "id": "empty-permissionModes-undefined",
+      "severity": "low",
+      "evidence": "S2 says `null` means 'the host did not say (absent provider, no capabilities)', leaving `capabilities.permissionModes: []` to fall through to a positive 'cannot host'. The precedent it mirrors collapses 'declares nothing' to `null` — `declaredProviderLevels` returns `null` when the filtered ladder is empty (`lib/preset-reasoning-level.mjs:74-88`) — so a provider with an empty array would be structurally refused where the reasoning-level guard says 'unverified'. State which one an empty array means and align the two helpers."
+    },
+    {
+      "id": "renderer-unit-test-home-missing",
+      "severity": "low",
+      "evidence": "S5 lists `tests/title-path.test.mjs`/`tests/title-behaviour.test.mjs`, `tests/server-presets.test.mjs`, `tests/preset-ui.test.mjs`, but not `tests/title-outcome.test.mjs` — the file that owns the pure renderer and the eleven-outcome pins (`tests/title-outcome.test.mjs:22-36, 99-125`). The new `reason` clause is `lib/` logic and AGENTS.md puts behaviour-first tests there, so the behaviour test alone leaves the renderer's contract asserted only through the server fixture. Name the unit test alongside the behaviour one."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-exit-sentence-scope",
+      "question": "Should the 'designate a preset whose provider can host a read-only burst' sentence appear on every refused `spawn_failed`, or only when the band fallback ran? The ticket asks for the same named message for 'no designation' and 'designation that cannot host one'; the spec currently names only the first."
+    },
+    {
+      "id": "q-upsert-guard",
+      "question": "Should the disposable-capability check also refuse `upsertPreset` when it retargets the preset that is currently designated for Generation, or is that hole accepted with a recorded revisit trigger?"
+    },
+    {
+      "id": "q-empty-candidate",
+      "question": "When no installed provider declares `accept-edits`/`auto`, what should the refusal say and what action should it name, given that the burst is then impossible rather than misconfigured?"
+    },
+    {
+      "id": "q-panel-logic-home",
+      "question": "Should the refusal-handling branch be extracted into `lib/preset-assignment.mjs` with a node test, as the repo requires for new state-machine logic, instead of living inline in the 361-line settings component?"
+    }
+  ]
+}
