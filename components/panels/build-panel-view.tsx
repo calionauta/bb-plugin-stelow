@@ -28,6 +28,8 @@ type Props = {
   state: BuildPanelState;
   dialogs: ReactNode;
   onNewIssue: () => void;
+  /** The empty Bucket's parked create, threaded down to the gallery's action. */
+  onCreateFromBucket?: () => void;
   onOpenPresets: () => void;
   onOpenGithub: () => void;
   onOpenCard: (
@@ -42,6 +44,7 @@ type BuildHeaderProps = {
   groupedInbox: BuildPanelState["grouped"]["inbox"];
   githubAutomationEnabled: boolean;
   onNewIssue: () => void;
+  onCreateFromBucket?: () => void;
   onOpenCard: Props["onOpenCard"];
   onAttention: () => void;
   onOpenPresets: () => void;
@@ -302,6 +305,7 @@ export function BuildPanelView(props: Props) {
         groupedInbox={state.grouped.inbox}
         githubAutomationEnabled={state.githubAutomationEnabled}
         onNewIssue={props.onNewIssue}
+        onCreateFromBucket={props.onCreateFromBucket}
         onOpenPresets={props.onOpenPresets}
         onOpenGithub={props.onOpenGithub}
         onOpenCard={props.onOpenCard}

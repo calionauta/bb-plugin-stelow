@@ -61,7 +61,10 @@ export function BucketGalleryHeader({
   return (
     <DialogHeader>
       <DialogTitle>{title}</DialogTitle>
-      <DialogDescription>{description}</DialogDescription>
+      {/* Hidden, not unmounted: the compact shell points aria-describedby here always. */}
+      <DialogDescription className={empty ? "sr-only" : undefined}>
+        {description}
+      </DialogDescription>
       {showBand ? (
         <>
           <div

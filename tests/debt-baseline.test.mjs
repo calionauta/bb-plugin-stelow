@@ -41,7 +41,7 @@ const inheritedBaseline = [
   // now reports the callback debt it always carried. It did not grow: the
   // ledger recorded 56 before this branch and the callback is 56 after it.
   "app.tsx:callback#1: 56 lines (baseline 56)",
-  "components/creation/create-build-dialog.tsx:useCreateBuildSubmit#1: 57 lines (baseline 65)",
+  "components/creation/create-build-dialog.tsx:useCreateBuildSubmit#1: 53 lines (baseline 65)",
   "components/detail/build-diff.tsx:DiffFile#1: 54 lines (baseline 54)",
   // The unlinked-create branch and the mirrored-comment row moved into their
   // own components, so this shrank from 116 to 115. One function, two

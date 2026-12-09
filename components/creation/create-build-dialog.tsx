@@ -54,20 +54,37 @@ function createCardPayload(
   };
 }
 
-function useCreateBuildSubmit({ activeProjectId, prefs, reviewGates, githubRepos, onClose }: {
+type CreateRpc = ReturnType<typeof useRpc<typeof rpcContract>>;
+
+/** The optional GitHub link a created card can carry. A failed link never fails the card. */
+async function linkCreatedGithubIssue(rpc: CreateRpc, repo: string | null, cardId: string) {
+  try {
+    const link = await rpc.call("createLinkedGithubIssue", { cardId, repo });
+    if (link.ok && link.url) toast.success(`GitHub issue #${link.number} created and linked.`);
+    else toast.error(link.error ?? "GitHub issue creation failed — the card stands without a link.");
+  } catch (githubError) {
+    toast.error(githubError instanceof Error ? githubError.message : "GitHub issue creation failed — the card stands without a link.");
+  }
+}
+
+function useCreateBuildSubmit({ activeProjectId, prefs, reviewGates, githubRepos, onClose, defaultStartImmediately = true }: {
   activeProjectId: string | null;
   prefs: KnobPrefs;
   reviewGates: ReviewGates;
   githubRepos: string[];
   onClose: () => void;
+  /**
+   * What every open starts from. It belongs to the RESET, not the first render:
+   * `resetOnOpen` runs on every open and would undo a seeded `useState(false)`.
+   */
+  defaultStartImmediately?: boolean;
 }) {
   const rpc = useRpc<typeof rpcContract>();
   const navigate = useBbNavigate();
   const [prompt, setPrompt] = useState("");
   const [error, setError] = useState<string | null>(null);
-  // Deferred start: unchecked parks the card in Bucket with no worker.
-  // Checked (default) preserves today's behavior — spawn on submit.
-  const [startImmediately, setStartImmediately] = useState(true);
+  // Unchecked parks the card in the Bucket; the default is the host's call.
+  const [startImmediately, setStartImmediately] = useState(defaultStartImmediately);
   const [createGithubIssue, setCreateGithubIssue] = useState(false);
   const [createGithubRepo, setCreateGithubRepo] = useState<string | null>(null);
   const submitBusyRef = useRef(false);
@@ -81,15 +98,7 @@ function useCreateBuildSubmit({ activeProjectId, prefs, reviewGates, githubRepos
     try {
       const result = await rpc.call("createCard", createCardPayload(targetProjectId, request, submission, attachments, prefs, reviewGates, startImmediately));
       setPrompt("");
-      if (createGithubIssue) {
-        try {
-          const link = await rpc.call("createLinkedGithubIssue", { cardId: result.cardId, repo: createGithubRepo });
-          if (link.ok && link.url) toast.success(`GitHub issue #${link.number} created and linked.`);
-          else toast.error(link.error ?? "GitHub issue creation failed — the card stands without a link.");
-        } catch (githubError) {
-          toast.error(githubError instanceof Error ? githubError.message : "GitHub issue creation failed — the card stands without a link.");
-        }
-      }
+      if (createGithubIssue) await linkCreatedGithubIssue(rpc, createGithubRepo, result.cardId);
       onClose();
       navigate.openThreadPanel({ actionId: "stelow-card-detail", title: result.cardId, params: { cardId: result.cardId } });
       toast.success(startImmediately ? "Card started in Triage. Stelow will triage it." : "Card parked in Bucket. Start it from the card when ready.");
@@ -103,7 +112,7 @@ function useCreateBuildSubmit({ activeProjectId, prefs, reviewGates, githubRepos
     }
   }
   function resetOnOpen() {
-    setStartImmediately(true);
+    setStartImmediately(defaultStartImmediately);
     setCreateGithubIssue(false);
     setCreateGithubRepo(null);
     submitBusyRef.current = false;
@@ -166,22 +175,25 @@ validProjectIds?: string[];
   onReviewGatesChange: (value: ReviewGates) => void;
   bucketGallery: { openBucketGallery: () => void; bucketGallery: React.ReactNode };
   onOpenPresets: () => void;
+  /** Park the card instead of starting it — the empty Bucket's own ingress. */
+  defaultStartImmediately?: boolean;
 };
 
 export function CreateBuildDialog({
   open, onOpenChange, activeProjectId, validProjectIds,
   analysisPreset, prefs, reviewGates, githubRepos,
-  onPrefsChange, onReviewGatesChange, bucketGallery, onOpenPresets,
+  onPrefsChange, onReviewGatesChange, bucketGallery, onOpenPresets, defaultStartImmediately,
 }: CreateBuildDialogProps) {
   const { seedProjectId, openChange, submitWithMemory } = useProjectSeed({ activeProjectId, validProjectIds });
-  const submit = useCreateBuildSubmit({ activeProjectId: seedProjectId, prefs, reviewGates, githubRepos, onClose: () => onOpenChange(false) });
+  const submit = useCreateBuildSubmit({ activeProjectId: seedProjectId, prefs, reviewGates,
+    githubRepos, onClose: () => onOpenChange(false), defaultStartImmediately });
   const seededEnvironment = useSeededComposerEnvironment(analysisPreset?.environmentKind, open);
 
   return (
     <CreateCardDialogShell
       open={open}
       onOpenChange={(next) => openChange(next, onOpenChange, submit.resetOnOpen)}
-      title="Start new issue"
+      title={defaultStartImmediately ? "Start new issue" : "Park a card in the Bucket"}
       description="Describe the outcome, problem, or change. Run knobs and review checkpoints below start from the board defaults."
       error={submit.error}
     >
