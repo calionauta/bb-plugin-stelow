@@ -1,0 +1,64 @@
+{
+  "verdict": "needs-revision",
+  "findings": [
+    {
+      "id": "acceptance-default-starts-not-parks",
+      "severity": "high",
+      "evidence": "The plan's acceptance mapping (§7) says 'a created card appears in the Bucket — no new data path: the existing composer already writes the inbox the gallery reads'. The composer does not park by default: components/creation/create-build-dialog.tsx:70 is `useState(true)` for startImmediately and resetOnOpen() re-sets it to true, so submit calls createCard with start:true and toasts 'Card started in Triage' (create-build-dialog.tsx:95). FEATURES.md:65 states the same rule as shipped behaviour: 'both defaulting to parked Bucket drafts (creation dialogs default to started instead)'. So the primary affordance of the *parking* surface opens a composer that, by default, does not put anything in the bucket. Fix: either preseed startImmediately=false when the empty state's action opens the composer (a prop through CreateBuildDialog → useCreateBuildSubmit, which is real scope the plan does not carry), or restate acceptance as 'uncheck Start immediately, then the card appears' and justify the default explicitly."
+    },
+    {
+      "id": "no-positive-wiring-pin",
+      "severity": "high",
+      "evidence": "Plan §4 IN ships exactly one test: 'no action element when the host passes none; exactly one when it does'. Nothing pins that build-header-actions.tsx:37 or track-panel-view.tsx:126 actually PASS onCreate (nor that hill-board.tsx:117 and the composer-mounted copies at build-panel.tsx:125 / track-panel.tsx:62,243 do not). Because onCreate is optional by design, dropping either host's prop compiles, renders the hill-pile behaviour at every Bucket, and keeps the shipped pin green — the feature's whole value (one way out) disappears silently. The plan's own risk table names this decay ('a UI rule with no test is not a rule') but pins only the harmless half. Add rendered-tree pins on both hosts passing the action plus a click→one-call assertion; the negative pin alone cannot fail when the affordance is unwired."
+    },
+    {
+      "id": "action-label-mismatch-on-track-panels",
+      "severity": "medium",
+      "evidence": "Plan §3.2 fixes the action label as 'New issue — the same words as the header button that opens the same composer'. That is true only for the Build panel. In the Track panels the create button is config-driven: track-panel-view.tsx:45 and :59 set newLabel 'New exploration' / 'New research' and render it at :124, and track-panel.tsx:202 wires onNewTrack={openCreate}. So an empty Bucket opened from Research would show a primary 'New issue' button beside a header whose button says 'New research'. Thread a createLabel (or the panel config's newLabel) with the same optionality as onCreate, or use one neutral word that matches neither header."
+    },
+    {
+      "id": "hill-empty-state-unreachable-in-ui",
+      "severity": "medium",
+      "evidence": "Acceptance says 'An empty hill pile renders the state with no action', and §5.2 argues it as a live surface. It is not reachable from the product: hill-board.tsx:116 renders CardGalleryDialog only inside `{openCluster ? …}` and titles it `${openCluster.cards.length} cards · …`, so cards.length is always ≥1 — the zero-card branch cannot occur from the hill board. The constraint is still worth honouring (the gallery is shared and could be emptied later), but acceptance must be restated as a component-level guarantee (GalleryEmpty with no onCreate) rather than a manual repro the executor will not be able to produce."
+    },
+    {
+      "id": "hill-copy-duplicates-the-headline",
+      "severity": "medium",
+      "evidence": "GalleryEmpty composes a fixed headline 'Nothing here yet' plus emptyText as the supporting line, while §4 OUT keeps the hill piles' copy. At hill-board.tsx:122 that copy is 'No cards here.' — the rendered hill empty state reads 'Nothing here yet' / 'No cards here.' Two sentences saying one thing, in the very state this card exists to make composed. The plan refuses to touch the hill string without noticing that its composition makes the string redundant. Either give GalleryEmpty an optional headline/support split, or change the hill line to a real mechanism sentence in the same commit (it is one string in a file the card already reasons about)."
+    },
+    {
+      "id": "close-then-open-dialog-swap-unverified",
+      "severity": "medium",
+      "evidence": "Plan §3.3: 'the click closes the gallery, then calls onCreate … inside the hook', i.e. setOpen(false) and the host's setCreateOpen(true) land in the same React commit. Both surfaces are Radix Dialogs (components/ui/dialog.tsx DialogContent); the gallery restores focus on unmount while the composer mounts, and the classic symptom is the closing dialog's focus restoration stealing focus from the composer's textarea (or a brief body pointer-events lock). hooks/useBrowserDimmingModal.ts:11 is a no-op stub, so this repo's own dimming code will not mask or fix it. Nothing in the plan verifies the swap, and no acceptance line says the composer must arrive focused and typeable. Add that acceptance line, and specify the ordering (defer onCreate by a frame, or fire it from the gallery Dialog's onOpenChange(false)) if the render check shows focus jumping."
+    },
+    {
+      "id": "anchor-item-duplicates-inflight-sibling-work",
+      "severity": "low",
+      "evidence": "§3.1 is listed in §4 IN as a deliverable, while §6 says it 'collapses to already satisfied' if the sibling lands first — the two disagree. The sibling branch's uncommitted diff already adds `content-start` to ALL THREE DialogContent branches (components/ui/dialog.tsx compact fullscreen ~:296, compact drawer ~:360, desktop ~:382 via `cn(\"content-start\", className)`); origin/master has zero occurrences. So the most likely outcome is a zero-diff §3.1 that still has to be verified by render. Make §3.1 an explicit pre-check step ('grep master for content-start; if present, record verified and skip') instead of a listed change, and widen the render check to the compact branch: the same missing align-content exists there (h-[100dvh] grid, no content-start at base), and the phone is a declared target user in the plan's assumptions."
+    },
+    {
+      "id": "test-file-and-harness-unnamed",
+      "severity": "low",
+      "evidence": "§4 IN says 'one test pinning' without naming the file or harness. The obvious one does not exist on origin/master: tests/helpers/bucket-gallery.mjs is untracked work created on the sibling branch (git status of the current checkout), so from origin/master the pin must be written with the inline loadComponent/stubs pattern of tests/bucket-order-modal.test.mjs:207-230. Names the dependency the plan silently assumes. tests/explore-panel-state.test.mjs:209's stub of useBucketGallery is indeed compatible with an added optional third parameter, as §6 claims — that part checks out."
+    },
+    {
+      "id": "icon-claim-is-inaccurate",
+      "severity": "low",
+      "evidence": "§3.2 says 'Icon: PackageReceive — the Bucket's own icon in BucketGalleryButton, already imported in this module. No new import.' There is no import: components/board/card-gallery.tsx passes the string `name=\"PackageReceive\"` to the shared Icon component (card-gallery.tsx:299-303). The conclusion is right and free, but the plan should instead specify the icon's size class and whether card-design-tokens counts it — that is the part that can fail a gate. Minor: §3.2 also cites 'inbox-panel.tsx:256-259' for the sibling empty shell; the file is components/panels/inbox-panel.tsx and the shell is :256-260 (`rounded-md border border-dashed bg-muted/30 p-8 text-center`), which does match EmptyBuildState's vocabulary except p-8 vs p-6 — pick one and say which."
+    }
+  ],
+  "questions": [
+    {
+      "id": "composer-start-default",
+      "question": "The empty Bucket's one action opens a composer that defaults to 'Start immediately', so nothing lands in the Bucket unless the reader unchecks it — while the empty state's own sentence promises 'new cards land here until their worker starts'. Does this card press startImmediately=false when the composer is opened from the empty Bucket, or does it keep the composer's default and restate the acceptance as 'uncheck Start immediately → the card appears'?"
+    },
+    {
+      "id": "action-label-source",
+      "question": "Research/Explore track headers call the same composer 'New research' / 'New exploration' (track-panel-view.tsx newLabel), so a fixed 'New issue' label in the empty state contradicts the header beside it. Does the action carry a createLabel passed alongside onCreate, reuse the panel config's newLabel, or use one neutral word that matches neither header?"
+    },
+    {
+      "id": "hill-scope",
+      "question": "The hill-pile empty branch cannot be reached from the UI (hill-board opens the dialog only for clusters with ≥1 card), and its copy 'No cards here.' would duplicate the composed headline. Is the hill-pile composition in scope as a component-level guarantee only (headline optional, hill copy untouched), or does the shape keep the single shared composition and change hill-board's emptyText to a mechanism sentence?"
+    }
+  ]
+}

@@ -19,6 +19,11 @@ export type BuildHeaderActionsProps = {
   groupedInbox: BoardCardItem[] | null;
   githubAutomationEnabled: boolean;
   onNewIssue: () => void;
+  /**
+   * The empty Bucket's exit: the same composer, opened parked, so the card the
+   * reader creates lands in the Bucket they are looking at.
+   */
+  onCreateFromBucket?: () => void;
   onOpenCard: (card: BoardCardItem, cardId: string) => void;
   onOpenPresets: () => void;
   onOpenGithub: () => void;
@@ -37,6 +42,9 @@ export function BuildHeaderActions(props: BuildHeaderActionsProps) {
       <BucketGalleryButton
         cards={props.groupedInbox ?? []}
         onOpenCard={(card) => props.onOpenCard(card, card.id)}
+        createAction={props.onCreateFromBucket
+          ? { label: "New issue", run: props.onCreateFromBucket }
+          : undefined}
       />
       <Button
         className="min-h-11 w-full sm:w-auto sm:flex-none"

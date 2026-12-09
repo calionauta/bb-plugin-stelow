@@ -60,6 +60,8 @@ type DialogsProps = {
   rpc: ReturnType<typeof useRpc<typeof rpcContract>>;
   projectId: string | null;
   createOpen: boolean;
+  /** True when the composer was opened from the empty Bucket, which parks the card. */
+  createParked: boolean;
   githubOpen: boolean;
   presetsOpen: boolean;
   setCreateOpen: (open: boolean) => void;
@@ -78,6 +80,7 @@ function BuildDialogs(props: DialogsProps) {
     <BuildPanelDialogs
       active={props.active}
       createOpen={props.createOpen}
+      createParked={props.createParked}
       githubOpen={props.githubOpen}
       presetsOpen={props.presetsOpen}
       onCreateOpenChange={props.setCreateOpen}
@@ -120,8 +123,19 @@ type DialogControllerProps = {
 
 function useBuildDialogController(props: DialogControllerProps) {
   const [createOpen, setCreateOpen] = useState(false);
+  // The composer defaults to starting the card; the empty Bucket's own action needs
+  // the opposite, or the card it promises would leave the surface that offered it.
+  const [createParked, setCreateParked] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
+  function openCreate() {
+    setCreateParked(false);
+    setCreateOpen(true);
+  }
+  function openParkedCreate() {
+    setCreateParked(true);
+    setCreateOpen(true);
+  }
   const bucketGallery = useBucketGallery(
     props.state.grouped.inbox ?? [],
     (card) => props.onOpenCard(card, card.id),
@@ -133,6 +147,7 @@ function useBuildDialogController(props: DialogControllerProps) {
       rpc={props.rpc}
       projectId={props.projectId}
       createOpen={createOpen}
+      createParked={createParked}
       githubOpen={githubOpen}
       presetsOpen={presetsOpen}
       setCreateOpen={setCreateOpen}
@@ -145,7 +160,8 @@ function useBuildDialogController(props: DialogControllerProps) {
   );
   return {
     dialogs,
-    openCreate: () => setCreateOpen(true),
+    openCreate,
+    openParkedCreate,
     openGithub: () => setGithubOpen(true),
     openPresets: () => setPresetsOpen(true),
   };
@@ -186,6 +202,7 @@ export function BuildPanel({
               state={viewState}
               dialogs={dialogs.dialogs}
               onNewIssue={dialogs.openCreate}
+              onCreateFromBucket={dialogs.openParkedCreate}
               onOpenPresets={dialogs.openPresets}
               onOpenGithub={dialogs.openGithub}
               onOpenCard={openCard}

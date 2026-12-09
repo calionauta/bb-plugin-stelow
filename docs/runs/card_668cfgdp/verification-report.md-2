@@ -1,0 +1,161 @@
+---
+stage: verification
+task: verification-report
+skill: stelow-workflow-testing-execution
+appetite: Lean
+review_mode: Auto
+ui_scope_present: true
+product_type: software
+status: partial
+checkout_of_record: /home/deploy/tmp/bco-empty-state
+branch: fix/bucket-empty-state-action
+head: 14265e60 (0.106.0) + uncommitted working tree
+base: 14265e60
+verified_at: 2026-12-08
+inputs:
+  - verification/tests.json
+  - verification/ui-review.md
+---
+
+# Verification — the Bucket's empty state
+
+## Verdict
+
+**`partial`.** Every gate that can run in this environment is green on the
+current working tree, and all four acceptance criteria are either pinned by a
+test or confirmed in source. What is missing is the one thing this environment
+cannot do: a browser pass. The rendered 80dvh composition, the focus hand-off
+from the gallery to the composer, and "create a card and watch it land in the
+Bucket" were **not observed** — they are reasoned from source and pinned
+statically. Nothing below should be read as a passing E2E result.
+
+Two things changed between the `tests` artifact and this report, and both were
+re-verified here rather than taken on trust:
+
+- **B1 (the only failure in `tests.json`) is fixed in the tree.** That artifact
+  recorded `npm run quality:shape` exit 1 on an unused `dialogBody` helper in
+  `tests/bucket-gallery-empty.test.mjs:97`. `grep -n dialogBody` now returns
+  nothing; the gate exits 0.
+- **S1 from the UI review is fixed.** `components/creation/create-build-dialog.tsx:196`
+  is now `title={defaultStartImmediately ? "Start new issue" : "Park a card in the Bucket"}`,
+  so the title no longer contradicts the parked default.
+
+No rework is requested. The rework list from `verification/ui-review.md` is
+empty at its two blocking items.
+
+## Scope of this verification — it verifies a tree, not a commit
+
+The change is **uncommitted** in `/home/deploy/tmp/bco-empty-state`
+(`git status`: 11 modified, 3 untracked, including `components/board/gallery-empty.tsx`
+and `tests/bucket-gallery-empty.test.mjs`). The checkout this workflow lives in,
+`/home/deploy/repos/bb-plugin-stelow`, is on `fix/bucket-gallery-toolbar` and
+does not contain the change (`ls components/board/gallery-empty.tsx` → absent).
+So: green here means green for the worktree, and it must still be committed
+before anything (CI, review, release) sees it.
+
+## Gates re-run for this report
+
+All commands in `/home/deploy/tmp/bco-empty-state`, run at report time:
+
+| Gate | Command | Result |
+|---|---|---|
+| Full suite | `npm test` | **exit 0** — 1835 tests / 1835 pass / 0 fail across 170 node bands, 0 `not ok` lines |
+| Bucket bands | `npm run test:bucket` | **exit 0** — 48 + 20 + 8 + 4 pass, 0 fail (the new file is the last band) |
+| Typecheck | `npm run typecheck` | **exit 0**, no diagnostics |
+| Lint | `npm run lint` | **exit 0**, 39 warnings, all inherited |
+| Source shape + lint baseline | `npm run quality:shape` | **exit 0** — "source shape ok: 11 source file(s)", "lint ok: 39 finding(s), all inherited — 39 recorded", boot-cost 96.4% under its 99.8% ceiling |
+| Pre-commit hook | `bash scripts/git-hooks/pre-commit` | **exit 0** — lint, baseline, shape, `suite-wiring.test.mjs` ("647 test files wired"), AGENTS.md budget |
+
+The B1 finding recorded in `tests.json` no longer reproduces. It was deleted,
+not baselined — `scripts/lint-baseline.json` still lists 39 entries and the
+linter reports 39.
+
+## Test value — re-red-proofed, not inherited
+
+`tests.json` red-proofed tests 1 and 3 (unconditional button render → test 1
+red; dropped `createAction` argument → test 3 red) on an earlier revision. A
+fourth test has since been added and had **never** been observed failing:
+
+> `the composer's open reset keeps the parked default the empty Bucket asks for`
+
+Red-proof run here: mutated `components/creation/create-build-dialog.tsx` to
+`useState(true)` and `setStartImmediately(true)`, ran the file, got
+`not ok 4 - the composer's open reset keeps the parked default the empty Bucket asks for`
+with tests 1–3 still green (`# pass 3 / # fail 1`). Restored from backup,
+`md5sum` matched the pre-mutation file (`7ec325aa293c9d4d63274cda42418713`), and
+the file went `# tests 4 / # pass 4 / # fail 0` again.
+
+So all four assertions in `tests/bucket-gallery-empty.test.mjs` are now
+known-failing-without-their-fix, not merely green:
+
+| # | Asserts | Red-proof |
+|---|---|---|
+| 1 | no `action` → zero buttons in the `[data-gallery-empty]` block | inherited + holds |
+| 2 | a supplied action renders exactly one button and runs it once | inherited |
+| 3 | `BucketGalleryButton` forwards `createAction` into the gallery | inherited + holds |
+| 4 | the composer's every-open reset keeps the host's parked default | **verified here** |
+
+## Acceptance criteria
+
+| Criterion (from the ticket) | Status | Evidence |
+|---|---|---|
+| Empty Bucket at 80dvh shows a composed empty state at the top of the dialog | ✅ static, ⚠️ not rendered | `components/board/gallery-empty.tsx` renders icon + headline + mechanism line + action inside `rounded-md border border-dashed bg-muted/30 p-6 text-center` (the `EmptyBuildState` surface, `build-panel-view.tsx:97`); `components/board/card-gallery.tsx:202` carries `className="content-start overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]"`, merged last by `components/ui/dialog.tsx` into both the desktop grid and `CompactFullscreenContent`. Pinned by the updated `tests/bucket-topology.test.mjs` class assertion. **The 80dvh render itself was not seen.** |
+| One primary action | ✅ pinned | `components/board/gallery-empty.tsx:32` renders one `ui/Button` (filled default variant, `min-h-11 cursor-pointer`), only when `action` is truthy; test 1 counts 0 buttons without an action, test 2 counts exactly 1 with one |
+| The action opens the composer | ✅ pinned | `card-gallery.tsx:311` passes `{ label, run: createFromEmpty }`; `createFromEmpty` closes the gallery and runs `openParkedCreate`; `build-header-actions.tsx:45` is the only supplier of `createAction` (`label: "New issue"`) |
+| From there a created card lands in the Bucket | ✅ mechanism pinned, ⚠️ not observed | `build-panel.tsx:135` `openParkedCreate` → `createParked` → `build-panel-dialogs.tsx:92` `defaultStartImmediately={!props.createParked}` → test 4 pins that neither the first render nor `resetOnOpen` puts `true` back; the submit then uses `startImmediately=false` and the toast says "Card parked in Bucket" |
+| An empty hill pile renders the state with no action | ✅ pinned | `components/board/hill-board.tsx:117-122` passes `emptyText="No cards here."` and no `action`; the composer-mounted copy (`components/panels/build-panel.tsx:139`) calls `useBucketGallery` with 2 args. Covered by test 1, which is a property of `GalleryEmpty` itself |
+| A test pins that the gallery renders no action when its host passes none | ✅ | `tests/bucket-gallery-empty.test.mjs:130`, red-proofed |
+| `emptyText` stays honest | ✅ | `bucketGalleryCopy.emptyText` unchanged ("Bucket's empty — new cards land here until their worker starts."); the paragraph is the same sentence, re-measured, not a new claim |
+| Documentation updated in the same change | ✅ | `FEATURES.md` (+9/−1) records the composed block, the parked default, and the "no button, never a disabled one" rule for hill piles |
+
+## Unverified by construction
+
+Recorded so none of it is mistaken for a pass:
+
+- **Browser E2E (skill Phase 1).** No DOM test environment and no browser in
+  this environment, and the change is uncommitted in a worktree that is not the
+  plugin path the running BB loaded — a live check needs a build + reload of the
+  daemon, which is out of this task's scope. The rendered composition, the modal
+  at 80dvh, and the create→appears flow remain unobserved.
+- **Focus hand-off gallery → composer.** `createFromEmpty()` closes the gallery
+  and runs the action in one commit while Radix returns focus to the trigger and
+  the composer autofocuses; ordering decides where the reader lands. Source
+  cannot answer it.
+- **Contrast.** `--foreground`, `--muted-foreground`, `--muted`, `--border`,
+  `--primary` are not defined in this checkout, so ratios cannot be computed
+  here. The block reuses `EmptyBuildState`'s token pair, so it inherits that
+  surface's ratio whatever that is.
+- **Keyboard traversal and 80dvh rhythm** — same reason as the browser pass.
+
+## Standing debt, recorded not demanded
+
+- The top anchor is still guarded by a CSS class regex
+  (`tests/bucket-topology.test.mjs`), which AGENTS.md bans in principle. It is
+  an inherited pin, re-pointed at the extracted `gallery-tiles.tsx` rather than
+  deleted, so this is debt, not a regression. A tree-level assertion on
+  `[data-gallery-empty]` being the dialog body's last child would replace it
+  (ui-review N2).
+- `S2` (an empty hill pile says "Nothing here yet" and "No cards here." — one
+  fact twice), `S3` (suppressing `DialogDescription` leaves the dialog with no
+  `aria-describedby`), `N1` (two h2s in one dialog) from
+  `verification/ui-review.md` are cosmetic or near-unreachable under
+  `appetite: Lean`. Not blocking.
+
+## Hand-off
+
+```
+stage          : verification
+description    : Verification. Run full test suite, code review, UI audit, browser testing.
+status         : partial
+artifacts      : .stelow/2026-12-08/sw-card_668cfgdp/runs/exec_xutc2rtq/verification/report.md,
+                 .stelow/2026-12-08/sw-card_668cfgdp/runs/exec_xutc2rtq/verification/tests.json,
+                 .stelow/2026-12-08/sw-card_668cfgdp/runs/exec_xutc2rtq/verification/ui-review.md
+next-candidate : audit
+gate           : none
+rework-on      : execution
+```
+
+`scripts/stelow next` from this state prints both legal moves, `audit` and
+`execution`; `audit` is the forward one and is what this report asks for. The
+`execution` exit is not requested: nothing in the tree needs rework, and the
+only open items are capabilities this environment does not have.

@@ -13,6 +13,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { BoardCard, type BoardCardItem } from "./board-cards";
+import { GalleryEmpty } from "./gallery-empty";
 import { BucketGalleryHeader } from "./bucket-gallery-header";
 import type { BucketTriageView } from "./bucket-triage-flags";
 import { ReasonLine } from "./bucket-reason-line";
@@ -39,6 +40,16 @@ type CardGalleryDialogProps = {
    * cycle, so the check's result belongs beside them.
    */
   triage?: BucketTriageState;
+  /**
+   * What the empty state offers, supplied by the host that can actually open a
+   * composer. One object, so the label and the action can never disagree.
+   *
+   * Absent means the empty state renders no action at all: hill piles cannot create
+   * a card where they stand, and the copy mounted inside the composer would open
+   * the dialog it already sits in. A disabled button would be a promise the dialog
+   * cannot keep.
+   */
+  action?: { label: string; run: () => void };
 };
 
 // The reader's chosen order, remembered the way the board remembers a view.
@@ -161,6 +172,7 @@ export function CardGalleryDialog({
   onClose,
   sortable = false,
   triage,
+  action,
 }: CardGalleryDialogProps) {
   const [sort, setSort] = useBucketSort();
   return (
@@ -191,6 +203,7 @@ export function CardGalleryDialog({
           onOpenCard={onOpenCard}
           emptyText={emptyText}
           verdicts={triage?.verdicts ?? {}}
+          action={action}
         />
       </DialogContent>
     </Dialog>
@@ -211,6 +224,7 @@ function GalleryBody({
   onOpenCard,
   emptyText,
   verdicts,
+  action,
 }: {
   cards: BoardCardItem[];
   sortable: boolean;
@@ -218,8 +232,9 @@ function GalleryBody({
   onOpenCard: (card: BoardCardItem) => void;
   emptyText: string;
   verdicts: Record<string, BucketTriageView>;
+  action?: { label: string; run: () => void };
 }) {
-  if (cards.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  if (cards.length === 0) return <GalleryEmpty text={emptyText} action={action} />;
   return (
     <GalleryTiles
       cards={cards}
@@ -243,7 +258,11 @@ function bucketGalleryCopy(cardCount: number) {
   };
 }
 
-export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
+export function useBucketGallery(
+  cards: BoardCardItem[],
+  onOpenCard: OpenCard,
+  createAction?: { label: string; run: () => void },
+) {
   const [open, setOpen] = useState(false);
   // Beside `open`, not inside the dialog: following a flag into a card closes the
   // dialog, and a result that does not survive that cycle is a result the reader
@@ -254,6 +273,12 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
   function openCard(card: BoardCardItem) {
     setOpen(false);
     onOpenCard(card);
+  }
+
+  // Same shape as openCard: this hook owns `open`, so a caller cannot close it.
+  function createFromEmpty() {
+    setOpen(false);
+    createAction?.run();
   }
 
   const bucketGallery = (
@@ -267,6 +292,7 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
       onClose={() => setOpen(false)}
       sortable
       triage={triage}
+      action={createAction ? { label: createAction.label, run: createFromEmpty } : undefined}
     />
   );
 
@@ -279,11 +305,13 @@ export function useBucketGallery(cards: BoardCardItem[], onOpenCard: OpenCard) {
 export function BucketGalleryButton({
   cards,
   onOpenCard,
+  createAction,
 }: {
   cards: BoardCardItem[];
   onOpenCard: OpenCard;
+  createAction?: { label: string; run: () => void };
 }) {
-  const gallery = useBucketGallery(cards, onOpenCard);
+  const gallery = useBucketGallery(cards, onOpenCard, createAction);
   return (
     <>
       <Button

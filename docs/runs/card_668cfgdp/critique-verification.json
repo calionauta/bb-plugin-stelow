@@ -1,0 +1,64 @@
+{
+  "findings": [
+    {
+      "id": "VER-01-park-default-fix-defeated-by-reset",
+      "severity": "high",
+      "evidence": "critique-review:acceptance-default-starts-not-parks reproduces exactly — create-build-dialog.tsx:70 `useState(true)`, :95 toasts 'Card started in Triage', and FEATURES.md:65 states the rule ('creation dialogs default to started instead'). The recommended fix as written does not work. Every open runs `openChange(next, onOpenChange, submit.resetOnOpen)` (create-build-dialog.tsx:183), and that shared handler resets unconditionally: use-project-seed.ts:20-26 `if (next) { reset(); reseedOnOpen(); }`, whose comment reads 'every open resets the dialog to started'. `resetOnOpen` (create-build-dialog.tsx:105-111) does `setStartImmediately(true)`. So a seeded `useState(false)` is overwritten on the open that matters, and the card ships with the acceptance line still false. The seed must be threaded into the reset itself (e.g. reset takes the default, or `resetOnOpen(parked)`), not only into the initial state. Without that, the report hands the executor a fix that silently no-ops."
+    },
+    {
+      "id": "VER-02-bucket-empty-copy-triplicated",
+      "severity": "medium",
+      "evidence": "Missed, on the surface the card exists for. The composed block does not sit above emptiness; it sits under a sentence that already says it. GalleryHeader always renders `<DialogDescription>{description}</DialogDescription>` (card-gallery.tsx:200-204) and, at zero cards, `bucketGalleryCopy(0).description` is 'Captured, nothing running yet.' (card-gallery.tsx:308-317). Adding §3.2's block yields: title 'Bucket' / 'Captured, nothing running yet.' / 'Nothing here yet' / 'Bucket's empty — new cards land here until their worker starts.' / button. Three statements of one fact in a 80dvh box, and the plan's own mockup (§3.2) draws the header line and the block together, so it is a decision, not an oversight. The critique aimed its duplicate-copy finding (hill-copy-duplicates-the-headline) at a branch it had just proved unreachable and left the reachable duplication unflagged. Fix names: drop the new headline and let the block carry `emptyText` as its support line, or keep the headline and pass an empty description to the dialog."
+    },
+    {
+      "id": "VER-03-primary-action-below-the-touch-target-floor",
+      "severity": "medium",
+      "evidence": "§3.2 says to reuse EmptyBuildState's classes 'verbatim' and to ship 'one primary Button'. EmptyBuildState renders `<Button onClick={onNewIssue}>Start new issue</Button>` with no size class (build-panel-view.tsx:103), and Button's default size is `h-9 px-4 py-2` (components/ui/button.tsx:26) — 36px, under the repo's stated `min-h-11` rule, while every header control this new action must resemble carries `min-h-11` explicitly (build-header-actions.tsx:30, track-panel-view.tsx:123, BucketGalleryButton card-gallery.tsx:366). AGENTS.md records min-h-11 as stated-and-not-tested, so no gate catches it and the copy lands as-is. §6's risk table names card-design-tokens and rendered-ui, neither of which measures height. The plan must state `min-h-11` on the new action in the same line that says 'reuse EmptyBuildState's classes', or the only way out of the empty dialog ships as the smallest target in it."
+    },
+    {
+      "id": "VER-04-positive-pin-must-not-go-through-header-stubs",
+      "severity": "medium",
+      "evidence": "critique-review:no-positive-wiring-pin is right and is confirmed, but the recommended pin needs a named home because the obvious homes are green by construction. tests/helpers/build-panel-stubs.mjs:92 replaces the gallery with `BucketGalleryButton: part(\"BucketGalleryButton\")`, and panel-header-responsive.test.mjs:146 asserts the header's children as the literal list [\"button\",\"bucket\",\"button\",\"button\"] — neither can fail when a host drops `onCreate`. The click-through harness already exists and is small: bucket-order-modal.test.mjs:312-330 `statefulRenderer()` stubs `useState` per call-order slot so a second render reads the first's writes, and the same file's `renderGallery` (:99-121) loads the real component with inline stubs. A new tests/bucket-gallery-empty.test.mjs doing (a) CardGalleryDialog with and without onCreate, (b) a host rendered with the real BucketGalleryButton and the recording onCreate, is two small tests on existing patterns. §4 IN's 'one test' must become 'two tests, named file', otherwise the fresh author copies the stub pattern and the pin proves nothing."
+    },
+    {
+      "id": "VER-05-hill-copy-finding-is-aimed-at-an-unreachable-branch",
+      "severity": "low",
+      "evidence": "hill-copy-duplicates-the-headline is factually correct and unobservable at the same time. Its own sibling finding proves the hill branch cannot render: hill-board.tsx:54-61 returns a plain paragraph for zero cards and for zero on the hill, and the gallery is mounted only for `openCluster` (:116), whose clusters come from `onHill` (:50-52) and are titled from `openCluster.cards[0]!` (:119) — an empty cluster would throw, not render. So the 'Nothing here yet' / 'No cards here.' stack the finding describes exists only in a shape no user can reach. Keep it as a copy-hygiene note if the report wants it, at low, and redirect the medium to VER-02, which is reachable on the Bucket every day."
+    },
+    {
+      "id": "VER-06-test-citation-drift",
+      "severity": "low",
+      "evidence": "test-file-and-harness-unnamed is substantively right (tests/helpers/bucket-gallery.mjs is untracked work on the sibling branch, absent from origin/master: `git cat-file -e origin/master:tests/helpers/bucket-gallery.mjs` fails) but its citation points at the hill-pile test, not the harness: bucket-order-modal.test.mjs:207-230 is 'a hill pile has no order control', while `renderGallery` and the `stubs()` table it names are :79-121. Its second half checks out exactly — explore-panel-state.test.mjs:209 stubs `\"../board/card-gallery\": { useBucketGallery: () => ({ openBucketGallery: () => {}, bucketGallery: null }) }`, so an optional third parameter keeps that stub compiling."
+    },
+    {
+      "id": "VER-07-icon-finding-half-already-answered",
+      "severity": "low",
+      "evidence": "icon-claim-is-inaccurate is right on the import (there is none: card-gallery.tsx:369-372 passes the string `name=\"PackageReceive\"` to the shared `<Icon>` imported at :23) and half wrong about the spacing. The plan already resolves p-6 vs p-8 in the sentence the finding attacks: §3.2 names 'EmptyBuildState (build-panel-view.tsx:92-114: … p-6 …)' and only the inbox shell is p-8 (components/panels/inbox-panel.tsx:256-260), so 'pick one' has already been picked — the finding should say 'the plan picked p-6; inbox stays the odd one out'. What the plan genuinely omits is the part a gate could touch: the icon's class (`className=\"h-4 w-4\"`, same vocabulary as the header button) and that no design-token rule counts it."
+    },
+    {
+      "id": "VER-08-dialog-swap-risk-stands-cause-is-the-plans-own",
+      "severity": "low",
+      "evidence": "close-then-open-dialog-swap-unverified identifies a real gap but its mechanism is the plan's own choice, which the finding does not say: §3.3 puts `setOpen(false)` inside `useBucketGallery` and `onCreate` (the host's `setCreateOpen(true)`) in the same handler, so both Radix roots change in one commit — this is not a hazard the plan inherits, it is one the plan introduces. Verified: both surfaces are Radix (components/ui/dialog.tsx:4, create-card-shared.tsx:73-90 → DialogContent), and the repo has zero `onCloseAutoFocus` precedent (`git grep onCloseAutoFocus origin/master -- '*.tsx'` returns nothing), so the mitigation the finding suggests is new shape, not reuse. The exact symptom is unproven: the gallery Dialog is controlled and has no DialogTrigger, so Radix's close-restore targets the element focused at open (the header Bucket button) rather than 'the closing gallery stealing focus'. Keep the required acceptance line ('the composer arrives focused and typeable') and the frame/ordering decision; drop the description of the failure as established."
+    },
+    {
+      "id": "VER-09-anchor-item-is-a-precheck-and-one-class-covers-mobile",
+      "severity": "low",
+      "evidence": "anchor-item-duplicates-inflight-sibling-work reproduces in the working tree: origin/master:components/ui/dialog.tsx has zero `content-start`, while this checkout's uncommitted diff adds it to all three branches — compact fullscreen (:296), compact drawer (:360), and desktop via `cn(\"content-start\", className)` (:382). One correction matters to the executor: because every branch merges `className` last, `content-start` passed on the gallery's own DialogContent (card-gallery.tsx:245-248, which sets `fullscreenOnMobile`) reaches the compact branches too, so §3.1 as written does cover the phone. The finding's 'widen the render check to the compact branch' is a check, not a second edit; say so, or the executor adds an anchor that is already there."
+    }
+  ],
+  "questions": [
+    {
+      "id": "VQ1",
+      "question": "VER-01 — critique-review is right that the composer defaults to started, but its remedy is defeated: every open runs `reset()` (use-project-seed.ts:20-26), whose `resetOnOpen` sets startImmediately back to true (create-build-dialog.tsx:105). Does this card thread a parked default all the way through `reset` (one prop on CreateBuildDialog consumed by both the initial state and the reset), or does it keep the composer default and restate the acceptance line as 'uncheck Start immediately → the card appears in the Bucket'? This decides whether the card's own acceptance test can pass on the happy path."
+    },
+    {
+      "id": "VQ2",
+      "question": "VER-02 — the composed block will sit under a DialogDescription that already says 'Captured, nothing running yet.' (card-gallery.tsx:200-204, 308-317), giving three statements of emptiness in one dialog, while the critique's duplicate-copy finding fired at a hill branch that cannot render. Does the composition keep a new headline and drop the description for the empty case, or keep the description and let `emptyText` be the block's only sentence?"
+    },
+    {
+      "id": "VQ3",
+      "question": "VER-04 — the positive wiring pin cannot live in the existing panel tests (tests/helpers/build-panel-stubs.mjs:92 stubs the gallery to a marker; panel-header-responsive.test.mjs:146 asserts the children list). Does the plan name a new tests/bucket-gallery-empty.test.mjs using the existing `statefulRenderer` pattern (bucket-order-modal.test.mjs:312) to pin both hosts, and accept that §4 IN's 'one test' becomes two?"
+    }
+  ],
+  "verdict": "needs-revision"
+}

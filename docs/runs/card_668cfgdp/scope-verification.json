@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck -> tsc --noEmit, exit 0"
+    },
+    {
+      "id": "lint",
+      "status": "passed",
+      "evidence": "npm run lint -> 39 findings, all inherited against scripts/lint-baseline.json (0 new)"
+    },
+    {
+      "id": "source-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape -> no changed line over 160 chars; budgets: card-gallery 352/400, gallery-tiles 69, gallery-empty 39, create-build-dialog useCreateBuildSubmit 53 (baseline 57, ledger lowered); test boot cost under ceiling"
+    },
+    {
+      "id": "bucket-suite",
+      "status": "passed",
+      "evidence": "npm run test:bucket -> 3 files (topology, order, order-modal) + tests/bucket-gallery-empty.test.mjs, all pass"
+    },
+    {
+      "id": "kanban-layout",
+      "status": "passed",
+      "evidence": "npm run test:kanban-layout -> pass, including explore-panel-state (3rd optional param keeps its stub valid) and panel-header-responsive"
+    },
+    {
+      "id": "rendered-ui",
+      "status": "passed",
+      "evidence": "npm run test:rendered-ui -> pass"
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test -> exit 0, 0 failures"
+    },
+    {
+      "id": "empty-state-red-green",
+      "status": "passed",
+      "evidence": "mutation 1: rendering the action button unconditionally in gallery-empty.tsx makes test 1 fail (2 pass / 1 fail), restored 3/3; mutation 2 (independent, by the fresh-context author): dropping createAction at BucketGalleryButton makes test 3 fail"
+    },
+    {
+      "id": "no-phantom-affordance",
+      "status": "passed",
+      "evidence": "tests/bucket-gallery-empty.test.mjs pins zero buttons in the composed block when no action is passed; hill-board.tsx and the composer-mounted copies pass no action"
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "branch fix/bucket-empty-state-action at origin/master 14265e60 (0.106.0)",
+    "worktree /home/deploy/tmp/bco-empty-state (node_modules symlinked to the shared checkout)",
+    "npm test exit 0; npm run test:bucket, test:kanban-layout, test:rendered-ui exit 0; quality:shape exit 0; typecheck exit 0",
+    "empty-state pin verified by breaking it on purpose twice and restoring"
+  ]
+}

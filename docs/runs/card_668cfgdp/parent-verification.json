@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "id": "merged-tree-behaviour",
+      "status": "passed",
+      "evidence": "single scope set on one branch; the full suite ran on the merged tree (npm test exit 0)"
+    },
+    {
+      "id": "anchoring",
+      "status": "passed",
+      "evidence": "content-start added to the gallery's own DialogContent className; DialogContent merges className last in all three branches, so it reaches the desktop box and the compact drawer"
+    },
+    {
+      "id": "ticket-acceptance",
+      "status": "passed",
+      "evidence": "composed block anchored at top with one primary action (Build), action renders only when the host passes one, composer opens parked so a created card lands in the Bucket"
+    },
+    {
+      "id": "scope-limits",
+      "status": "skipped",
+      "evidence": "Research/Explore triggers intentionally unwired: CreateTrackDialog also defaults to started and has no parked default (spec v2 8.3)"
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "npm test exit 0 on the merged tree",
+    "git status shows only this card's files changed"
+  ]
+}

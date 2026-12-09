@@ -1,0 +1,111 @@
+{
+  "scopes": [
+    {
+      "id": "anchor-and-composed-empty",
+      "status": "done",
+      "dependsOn": [],
+      "targetFiles": [
+        "components/board/card-gallery.tsx",
+        "components/board/gallery-empty.tsx",
+        "components/board/gallery-tiles.tsx"
+      ]
+    },
+    {
+      "id": "optional-action-prop",
+      "status": "done",
+      "dependsOn": [],
+      "targetFiles": [
+        "components/board/card-gallery.tsx",
+        "components/panels/build-header-actions.tsx",
+        "components/panels/build-panel-view.tsx",
+        "components/panels/build-panel.tsx"
+      ]
+    },
+    {
+      "id": "parked-composer-default",
+      "status": "done",
+      "dependsOn": [],
+      "targetFiles": [
+        "components/creation/create-build-dialog.tsx",
+        "components/panels/build-panel-dialogs.tsx"
+      ]
+    },
+    {
+      "id": "pins-and-docs",
+      "status": "done",
+      "dependsOn": [
+        "anchor-and-composed-empty",
+        "optional-action-prop"
+      ],
+      "targetFiles": [
+        "tests/bucket-gallery-empty.test.mjs",
+        "tests/bucket-topology.test.mjs",
+        "tests/debt-baseline.test.mjs",
+        "FEATURES.md"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "path": "FEATURES.md",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/board/card-gallery.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/board/gallery-empty.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/board/gallery-tiles.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/creation/create-build-dialog.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/panels/build-header-actions.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/panels/build-panel-dialogs.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/panels/build-panel-view.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "components/panels/build-panel.tsx",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "tests/bucket-gallery-empty.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "tests/bucket-topology.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    },
+    {
+      "path": "tests/debt-baseline.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "held"
+    }
+  ],
+  "status": "verified"
+}

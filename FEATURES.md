@@ -561,7 +561,14 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   "park in Bucket" copy through one shared opener; the checkbox word rides
   the board label map, never a pasted string. Moving a card that already has a
   worker into the Bucket is refused with a named exit (parking it would
-  orphan the worker) — archive it or move it to a phase instead.
+  orphan the worker) — archive it or move it to a phase instead. An **empty** Bucket is
+  a composed block anchored at the top of that modal, not a sentence floating in it: the
+  Bucket's own icon, a headline, the mechanism line ("new cards land here until their
+  worker starts"), and one primary action that opens the same creation dialog **parked**,
+  so the card the reader creates lands in the Bucket that offered it. The action is a
+  prop the host passes: a hill pile's gallery (and the gallery copy mounted inside the
+  creation dialog itself) renders the same block with no button at all, never a disabled
+  one.
 - **The bucket is ordered by what the reader came to find** (`lib/bucket-order.mjs`,
   the modal's control band). Four orders, in one `<select>` painted with the same perimeter
   as the outline `Button` beside it (the native control stays underneath: platform keyboard
