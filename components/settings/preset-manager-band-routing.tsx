@@ -99,6 +99,39 @@ function PresetSelect({
   );
 }
 
+/**
+ * A phase-band write, including the refusal `setBandPreset` RESOLVES with
+ * rather than rejects. Ignoring it snapped the select back with no message —
+ * the same defect the singleton assignment had, one function away.
+ */
+function setPhaseBand(
+  rpc: ManagerRpc,
+  bandName: string,
+  presetId: string | null,
+  actions: Pick<
+    PresetManagerBandRoutingProps,
+    "onChanged" | "onBandsChange" | "onMessage" | "onBusyChange"
+  >,
+) {
+  actions.onBusyChange(true);
+  void rpc
+    .call("setBandPreset", { band: bandName, presetId })
+    .then((result) => {
+      const refusal = assignmentRefusal(result);
+      if (refusal.failed) {
+        actions.onMessage(refusal.message);
+        return;
+      }
+      void actions.onChanged();
+      void rpc
+        .call("listBandPresets", {})
+        .then((next) => actions.onBandsChange(next.bands))
+        .catch(() => actions.onBandsChange([]));
+    })
+    .catch(() => actions.onMessage("Failed to set phase preset."))
+    .finally(() => actions.onBusyChange(false));
+}
+
 function BandRow({
   label,
   band,
@@ -114,6 +147,7 @@ function BandRow({
     <div className="flex items-center gap-2 text-sm">
       <span className="w-24 shrink-0 capitalize">{label}</span>
       <PresetSelect
+        ariaLabel={`${label} phase preset`}
         value={band.presetId ?? ""}
         presets={presets}
         emptyLabel="Use card default"
@@ -183,20 +217,8 @@ export function PresetManagerBandRouting(props: PresetManagerBandRoutingProps) {
     onMessage,
     onBusyChange,
   } = props;
-  const setBand = (bandName: string, presetId: string | null) => {
-    onBusyChange(true);
-    void rpc
-      .call("setBandPreset", { band: bandName, presetId })
-      .then(() => {
-        void onChanged();
-        void rpc
-          .call("listBandPresets", {})
-          .then((result) => onBandsChange(result.bands))
-          .catch(() => onBandsChange([]));
-      })
-      .catch(() => onMessage("Failed to set phase preset."))
-      .finally(() => onBusyChange(false));
-  };
+  const setBand = (bandName: string, presetId: string | null) =>
+    setPhaseBand(rpc, bandName, presetId, { onChanged, onBandsChange, onMessage, onBusyChange });
   const extra = bands.filter((entry) => !KNOWN_BANDS.has(entry.band));
   return (
     <>
@@ -284,11 +306,20 @@ function assignDelegatedPreset(
     .finally(() => actions.onBusyChange(false));
 }
 
+/** One delegated write, from a select's value to the panel's effects. */
+function changeDelegated(
+  props: PresetManagerBandRoutingProps,
+  method: DelegatedMethod,
+  value: string | null,
+  update: (preset: AssignedPreset) => void,
+) {
+  assignDelegatedPreset(props.rpc, { method, value, update }, props);
+}
+
 export function PresetManagerDelegatedWork(
   props: PresetManagerBandRoutingProps,
 ) {
   const {
-    rpc,
     presets,
     reliablePreset,
     generationPreset,
@@ -305,38 +336,20 @@ export function PresetManagerDelegatedWork(
           hint="reliable tier"
           description={RELIABLE_DELEGATED_GUIDANCE}
           emptyLabel="Use band preset"
+          ariaLabel="Reliable tier preset"
           value={reliablePreset?.id ?? ""}
           presets={presets}
-          onChange={(value) =>
-            assignDelegatedPreset(
-              rpc,
-              {
-                method: "assignReliablePreset",
-                value,
-                update: onReliableChange,
-              },
-              props,
-            )
-          }
+          onChange={(value) => changeDelegated(props, "assignReliablePreset", value, onReliableChange)}
         />
         <DelegatedSelect
           label="⚡ Generation"
           hint="draft bursts"
           description={GENERATION_DELEGATED_GUIDANCE}
           emptyLabel="Use band preset"
+          ariaLabel="Generation preset"
           value={generationPreset?.id ?? ""}
           presets={presets}
-          onChange={(value) =>
-            assignDelegatedPreset(
-              rpc,
-              {
-                method: "assignGenerationPreset",
-                value,
-                update: onGenerationChange,
-              },
-              props,
-            )
-          }
+          onChange={(value) => changeDelegated(props, "assignGenerationPreset", value, onGenerationChange)}
         />
         <p className="text-[11px] leading-5 text-muted-foreground">
           Rule of thumb: when the worker rewrites over 20% of a burst&apos;s
@@ -352,17 +365,7 @@ export function PresetManagerDelegatedWork(
           ariaLabel="Artifact reviewer preset"
           value={reviewerPreset?.id ?? ""}
           presets={presets}
-          onChange={(value) =>
-            assignDelegatedPreset(
-              rpc,
-              {
-                method: "assignReviewPreset",
-                value,
-                update: onReviewerChange,
-              },
-              props,
-            )
-          }
+          onChange={(value) => changeDelegated(props, "assignReviewPreset", value, onReviewerChange)}
         />
       </div>
     </>

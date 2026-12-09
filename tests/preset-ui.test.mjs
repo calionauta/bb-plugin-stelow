@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { loadComponent, renderTree, walk } from "./helpers/render-component.mjs";
 import {
   assignmentRefusal,
   classifyPresetSelection,
@@ -183,3 +184,67 @@ assert.deepEqual(
   { failed: false, message: null },
   "an RPC that answers nothing is not turned into a false refusal",
 );
+
+// The extraction above is only worth anything if the panel CALLS it. This
+// renders the real component with an rpc that resolves a refusal, because a
+// one-line regression that drops the result again would leave every assertion
+// above green — the exact defect the helper exists to end.
+const REFUSAL = 'Provider "pi" declares only "full", and a card-title burst is a disposable';
+
+function delegatedPanel(rpc) {
+  const Delegated = loadComponent(
+    "components/settings/preset-manager-band-routing.tsx",
+    "PresetManagerDelegatedWork",
+    // The tiers table loads the Stelow stage catalog, which validates data this
+    // panel does not read; the refusal helper under test is left real.
+    { "../../lib/preset-staleness.mjs": { PRESET_TIERS: [], tierBandForStage: () => null } },
+  );
+  const seen = { messages: [], changed: 0 };
+  const tree = renderTree(Delegated({
+    rpc,
+    presets: [{ id: "preset_pi", name: "Pi generation" }],
+    bands: [],
+    reliablePreset: null,
+    generationPreset: null,
+    reviewerPreset: null,
+    busy: false,
+    onChanged: async () => { seen.changed += 1; },
+    onBandsChange: () => {},
+    onMessage: (message) => seen.messages.push(message),
+    onBusyChange: () => {},
+    onReliableChange: () => {},
+    onGenerationChange: () => {},
+    onReviewerChange: () => {},
+  }));
+  const selects = [];
+  walk(tree, (node) => {
+    if (node.type === "select") selects.push(node);
+  });
+  return { selects, seen, tree };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+{
+  const { selects, seen } = delegatedPanel({
+    call: async (method) => (method === "assignGenerationPreset" ? { ok: false, error: REFUSAL } : {}),
+  });
+  const generation = selects.find((node) => node.props["aria-label"] === "Generation preset");
+  assert.ok(generation, "the generation select is reachable by its accessible name");
+  generation.props.onChange({ target: { value: "preset_pi" } });
+  await flush();
+  assert.deepEqual(seen.messages, [REFUSAL], "the refusal reaches the person who made the write");
+  assert.equal(seen.changed, 0, "a refused write does not refresh the designations");
+}
+
+{
+  const { selects } = delegatedPanel({ call: async () => ({ ok: true, error: null }) });
+  for (const node of selects) {
+    assert.ok(
+      typeof node.props["aria-label"] === "string" && node.props["aria-label"].length > 0,
+      `every preset select needs an accessible name, got ${JSON.stringify(node.props["aria-label"])}`,
+    );
+  }
+}
+
+console.log("preset assignment refusal ui ok: the panel shows a resolved refusal and names every select");
