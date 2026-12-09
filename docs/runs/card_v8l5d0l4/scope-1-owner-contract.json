@@ -1,0 +1,26 @@
+{
+  "acceptance_criteria": [
+    "`bb stelow ask` with no --owner is refused and the refusal names product|flow|blocked and the product default",
+    "An ask with --owner product reaches the gate unchanged"
+  ],
+  "verify_commands": [
+    "node --test tests/ask-gate.test.mjs",
+    "node --test tests/question-ownership.test.mjs"
+  ],
+  "target_files": [
+    "server/runtime/cli/cli-ask-gate.ts",
+    "lib/question-gate.mjs"
+  ],
+  "test_map": {
+    "tests/ask-gate.test.mjs": [
+      "`bb stelow ask` with no --owner is refused and the refusal names product|flow|blocked and the product default",
+      "An ask with --owner product reaches the gate unchanged"
+    ]
+  },
+  "freeze_sha": "b465057f4a3f462e8f26838ae34bce1fca9e25c1b890dfc43242e479de5a06d8",
+  "red_proof": {
+    "failed_command": "node --test tests/ask-gate.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

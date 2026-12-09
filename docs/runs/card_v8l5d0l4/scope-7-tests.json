@@ -1,0 +1,39 @@
+{
+  "acceptance_criteria": [
+    "The ownership, policy, metrics and point tests pass and fail when their behavior is inverted"
+  ],
+  "verify_commands": [
+    "node --test tests/question-ownership.test.mjs",
+    "node --test tests/question-policy.test.mjs",
+    "node --test tests/question-ownership-metrics.test.mjs",
+    "node --test tests/decision-question-ownership.test.mjs",
+    "node --test tests/ask-gate.test.mjs"
+  ],
+  "target_files": [
+    "tests/question-ownership.test.mjs",
+    "tests/question-policy.test.mjs",
+    "tests/decision-question-ownership.test.mjs",
+    "tests/question-ownership-metrics.test.mjs",
+    "tests/ask-gate.test.mjs"
+  ],
+  "test_map": {
+    "tests/question-ownership.test.mjs": [
+      "The ownership, policy, metrics and point tests pass and fail when their behavior is inverted"
+    ],
+    "tests/question-policy.test.mjs": [
+      "The ownership, policy, metrics and point tests pass and fail when their behavior is inverted"
+    ],
+    "tests/question-ownership-metrics.test.mjs": [
+      "The ownership, policy, metrics and point tests pass and fail when their behavior is inverted"
+    ],
+    "tests/decision-question-ownership.test.mjs": [
+      "The ownership, policy, metrics and point tests pass and fail when their behavior is inverted"
+    ]
+  },
+  "freeze_sha": "a8d97c1e643257caa7b8896e44f75499b8e7c720f9387285c0e2138169391f8c",
+  "red_proof": {
+    "failed_command": "node --test tests/question-ownership.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

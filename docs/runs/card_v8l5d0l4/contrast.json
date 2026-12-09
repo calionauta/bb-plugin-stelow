@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "disposition": "existing-interface-no-comparison",
+  "criteria": [],
+  "scores": {},
+  "winner": "existing-interface-no-comparison",
+  "loser_reasons": {},
+  "note": "No user-facing interface ships this cycle; the decided-row is OUT by the shadow-first rule."
+}

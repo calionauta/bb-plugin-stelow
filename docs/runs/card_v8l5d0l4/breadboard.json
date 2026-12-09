@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "interfaceId": "ask-ownership-shadow",
+  "selectedBy": "llm",
+  "places": [
+    { "id": "P1", "name": "bb stelow ask (CLI)", "description": "The one blocking host call a worker makes; parses argv and opens the card." },
+    { "id": "P2", "name": "Ask gate", "description": "The single refusal point; decideAskGate runs the precedence chain." },
+    { "id": "P3", "name": "Pure rule modules", "description": "Ownership shape, policy table, and metrics — no BB host dependency." },
+    { "id": "P4", "name": "Decision store", "description": "Receipts and points; where a shadow decision is recorded.", "system": "bb plugin host (sqlite decision tables + action log)" },
+    { "id": "P5", "name": "Card", "description": "The card the ask opens on; unchanged this cycle." }
+  ],
+  "affordances": [
+    { "id": "N0", "kind": "code", "name": "parseAskIntent() reads --owner", "place": "P1", "control": "call", "wiresOut": ["N1"] },
+    { "id": "N1", "kind": "code", "name": "gateAsk() forwards owner", "place": "P2", "control": "call", "wiresOut": ["N2"] },
+    { "id": "N2", "kind": "code", "name": "decideAskGate() calls ownershipRefusal()", "place": "P2", "control": "call", "wiresOut": ["N3"] },
+    { "id": "N3", "kind": "code", "name": "ownershipRefusal({owner, groups, declaredScopeFiles})", "place": "P3", "control": "call", "returnsTo": ["N2"] },
+    { "id": "N4", "kind": "code", "name": "recordShadowOwnership()", "place": "P1", "control": "call", "wiresOut": ["N5", "N6"] },
+    { "id": "N5", "kind": "code", "name": "resolvePolicyDecision({situation, attempts, madeProgress})", "place": "P3", "control": "call", "returnsTo": ["N4"] },
+    { "id": "S1", "kind": "store", "name": "decision_receipts (question-ownership, shadow:true)", "place": "P4", "control": "write" },
+    { "id": "N6", "kind": "code", "name": "action-log line (rule id + would-be choice)", "place": "P4", "control": "write" },
+    { "id": "N7", "kind": "code", "name": "aggregateShadow(rows) -> {perCard, parkedHoursOnFlow}", "place": "P3", "control": "call" },
+    { "id": "N8", "kind": "code", "name": "blockOnAnswer() (unchanged; ask opens)", "place": "P1", "control": "call", "wiresOut": ["P5"] }
+  ],
+  "scopeCoverage": [
+    { "scopeId": "scope-1-owner-contract", "effect": "served", "note": "U1+N1 carry the owner" },
+    { "scopeId": "scope-2-ownership-shape", "effect": "served", "note": "N2+N3 refuse a mislabelled flow" },
+    { "scopeId": "scope-3-policy-table", "effect": "served", "note": "N5 names the rule and escalation" },
+    { "scopeId": "scope-4-decision-point", "effect": "served", "note": "registry entry; no affordance beyond the store" },
+    { "scopeId": "scope-5-shadow-recorder", "effect": "served", "note": "N4+N6 write the shadow receipt" },
+    { "scopeId": "scope-6-measurement", "effect": "served", "note": "N7 reads the recorded rows" },
+    { "scopeId": "scope-7-tests", "effect": "served", "note": "tests pin U1..N7" }
+  ]
+}

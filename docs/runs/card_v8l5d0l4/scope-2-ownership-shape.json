@@ -1,0 +1,26 @@
+{
+  "acceptance_criteria": [
+    "A flow owner whose option changes scope, acceptance, a file outside the declared scope, or cost is refused and names product as the exit",
+    "A flow owner whose options only change how the same delivery happens is allowed"
+  ],
+  "verify_commands": [
+    "node --test tests/question-ownership.test.mjs"
+  ],
+  "target_files": [
+    "lib/question-ownership.mjs",
+    "lib/question-ownership.d.mts",
+    "lib/question-gate.mjs"
+  ],
+  "test_map": {
+    "tests/question-ownership.test.mjs": [
+      "A flow owner whose option changes scope, acceptance, a file outside the declared scope, or cost is refused and names product as the exit",
+      "A flow owner whose options only change how the same delivery happens is allowed"
+    ]
+  },
+  "freeze_sha": "30ecd2016f4da94a6d4b1c41b4984e30613b3ed4694bc3083d6968ff7c64e419",
+  "red_proof": {
+    "failed_command": "node --test tests/question-ownership.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

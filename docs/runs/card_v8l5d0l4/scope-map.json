@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "mapId": "card-v8l5d0l4-scope-map-v1",
+  "status": "approved",
+  "shapeVersion": "spec-product_v1",
+  "provenance": [
+    "plans/spec-product_v1.md",
+    "critiques/critique-report.md",
+    "context/tech-preview.md",
+    "context/recon-receipt.json",
+    "state.md",
+    "lib/question-gate.mjs",
+    "lib/transient-run-retry.mjs",
+    "lib/decision-points.mjs",
+    "lib/decision-challenge.mjs",
+    "lib/decision-receipts.mjs",
+    "server/runtime/cli/cli-ask.ts",
+    "server/runtime/cli/cli-ask-gate.ts",
+    "tests/ask-gate.test.mjs",
+    "docs/decision-routing.md"
+  ],
+  "openDecisions": [
+    "Approved under review_mode Auto (review_gates: []): the worker decides and records; no human gate was parked. Spec approved:true and gate-approved.md record the same decision.",
+    "Exact storage of the shadow receipt is settled in practice by reuse: one decision receipt at point question-ownership with shadow:true plus one action-log line. Measurement reads the action log; the receipt is the challengeable object. Confirmed at counter: the decision receipt tables already exist in server/decision-store.ts.",
+    "The enforcing flip (suppress a valid flow ask, decided-row UI) is OUT this cycle by the spec's shadow-first rule; it is a later card, not a deferred item of this map.",
+    "The shape classifier reads declared scope through the same card-workspace seam as readCardReviewMode; when unreadable it fails open (cues only, never block) so an unreadable state.md can never silence a real ask."
+  ],
+  "scopes": [
+    {
+      "id": "scope-1-owner-contract",
+      "title": "Required --owner on every ask, parsed and threaded to the gate",
+      "outcome": "Every `bb stelow ask` carries an owner (product|flow|blocked); a missing or unknown owner is refused before any interaction opens, with both exits named.",
+      "capabilities": [
+        "cli-ask-gate AskIntent.owner",
+        "--owner parse in parseAskIntent",
+        "ASK_USAGE carries --owner",
+        "decideAskGate receives owner",
+        "missing/unknown-owner refusal naming product|flow|blocked and the default exit"
+      ],
+      "inScope": [
+        "`parseAskIntent` (server/runtime/cli/cli-ask-gate.ts:72) reads --owner into AskIntent and rejects an unknown value by name.",
+        "`ASK_USAGE` (server/runtime/cli/cli-ask-gate.ts:37) lists --owner product|flow|blocked.",
+        "`decideAskGate` input in server/runtime/cli/cli-ask-gate.ts:204 (gateAsk) forwards owner; lib/question-gate.mjs:245 accepts it.",
+        "A missing owner is refused by the gate (not the parser) so the refusal text lives with every other ask refusal and names both exits: pass one of the three classes, or treat an unclassifiable question as product."
+      ],
+      "outOfScope": [
+        "Any routing or suppression of a flow ask.",
+        "Changing how product or blocked asks are ultimately displayed."
+      ],
+      "dependsOn": [],
+      "status": "planned"
+    },
+    {
+      "id": "scope-2-ownership-shape",
+      "title": "Classification by shape: a flow label whose options change what is delivered is refused",
+      "outcome": "A worker cannot dodge a product question by labelling it flow: if any option changes scope, acceptance, a file outside the declared scope, or cost, the gate refuses the flow owner and names product as the exit; an unreadable scope fails open to cue-only.",
+      "capabilities": [
+        "lib/question-ownership.mjs pure module",
+        "OWNERSHIP_CLASSES constant",
+        "ownershipRefusal({owner, groups, declaredScopeFiles, scopeReadable})",
+        "flow shape refusal wired into lib/question-gate decideAskGate",
+        "fail-open when scope cannot be read"
+      ],
+      "inScope": [
+        "New lib/question-ownership.mjs with the three classes, the shape cues (scope, acceptance, files outside declared scope, cost), and ownershipRefusal returning a refusal sentence or null.",
+        "Wire the refusal into lib/question-gate.mjs decideAskGate after the substance floor and before scope shape, so the precedence matrix stays documented in one place.",
+        "declaredScopeFiles is read through the same card-workspace seam as readCardReviewMode; absent/unreadable scope sets scopeReadable false and only obvious cues fire."
+      ],
+      "outOfScope": [
+        "A model or API call to classify ownership (deterministic cues only).",
+        "Suppressing the ask; this scope only refuses a mislabelled flow."
+      ],
+      "dependsOn": ["scope-1-owner-contract"],
+      "status": "planned"
+    },
+    {
+      "id": "scope-3-policy-table",
+      "title": "Policy table of situations to decisions, by rule id",
+      "outcome": "The five named situations answer by a deterministic rule id, ordered first-match, and a rule that answers twice with no progress escalates to the person carrying what was already tried.",
+      "capabilities": [
+        "lib/question-policy.mjs pure module",
+        "named rule ids mirroring lib/transient-run-retry.mjs",
+        "resolvePolicyDecision({situation, attempts, madeProgress})",
+        "second-without-progress escalation"
+      ],
+      "inScope": [
+        "New lib/question-policy.mjs: a frozen array of rules {id, when, decision} for dirty-shared-checkout -> side worktree (never stash/reset/checkout), transient-run-failure -> retry in budget, question-unanswered -> re-ask once then decide by policy, host-saturated -> wait and ask nothing, done-in-worktree -> land when the tree frees.",
+        "One pure resolvePolicyDecision that returns {ruleId, decision, escalate}; escalate is true when the same ruleId has attempts >= 1 and madeProgress is false, and carries the prior ruleId and what was tried.",
+        "No I/O, no host dependency; pinned by a node test."
+      ],
+      "outOfScope": [
+        "Executing worktree/stash/reset actions; the module only names the decision.",
+        "Per-card ad-hoc judgement outside the table."
+      ],
+      "dependsOn": [],
+      "status": "planned"
+    },
+    {
+      "id": "scope-4-decision-point",
+      "title": "question-ownership registered as a rules-default decision point",
+      "outcome": "question-ownership exists in the decision registry with defaultMode rules, sits at no stage transition or artifact acceptance, and adds no provider or model call.",
+      "capabilities": [
+        "DECISION_POINT_QUESTION_OWNERSHIP constant",
+        "registry entry with defaultMode rules",
+        "POINT_QUESTION_KINDS entry",
+        "invariant test: no point at a transition or acceptance"
+      ],
+      "inScope": [
+        "lib/decision-points.mjs: add the constant, the DECISION_POINTS entry (label, description, rules, thresholdLabel, modes, defaultMode: \"rules\", defaultThresholds), and a POINT_QUESTION_KINDS entry for its question shape.",
+        "A test asserting docs/decision-routing.md:14's invariant holds for the new point.",
+        "No provider pin, no preset judge, no new model call."
+      ],
+      "outOfScope": [
+        "api/preset modes for this point beyond what modesForPoint derives.",
+        "Routing stage transitions or artifact acceptance (explicitly forbidden)."
+      ],
+      "dependsOn": [],
+      "status": "planned"
+    },
+    {
+      "id": "scope-5-shadow-recorder",
+      "title": "Record what a valid flow classification would have decided, and still open the ask",
+      "outcome": "A valid flow-owned ask is recorded as a shadow decision naming its rule and would-be choice, plus one action-log line, and the ask still opens; product and blocked asks record nothing extra.",
+      "capabilities": [
+        "recorder called after the gate and before blockOnAnswer",
+        "decision receipt at question-ownership with shadow:true",
+        "action-log trail line",
+        "never records product or blocked"
+      ],
+      "inScope": [
+        "server/runtime/cli/cli-ask-gate.ts: a recordShadowOwnership step in askRefusals (cli-ask.ts) after gateAsk, before declareAskContracts, that fires only for a valid flow owner.",
+        "Uses the existing decision receipt seam (lib/decision-receipts.mjs / server/decision-store.ts) with point question-ownership and shadow:true, resolving the would-be decision from lib/question-policy.mjs.",
+        "One action-log line names the rule id and what it would have chosen.",
+        "The ask continues to blockOnAnswer untouched: nothing on the card is opened, closed, or suppressed beyond the normal ask."
+      ],
+      "outOfScope": [
+        "Suppressing the flow ask or rendering a decided row.",
+        "Recording anything for product or blocked."
+      ],
+      "dependsOn": ["scope-2-ownership-shape", "scope-4-decision-point"],
+      "status": "planned"
+    },
+    {
+      "id": "scope-6-measurement",
+      "title": "Flow share per card and parked hours on flow questions",
+      "outcome": "A read reports how many questions per card are flow and how long a card spends parked on a flow question, from the recorded rows, without new timers.",
+      "capabilities": [
+        "pure aggregator over shadow receipts + question open/answer times",
+        "flow count per card",
+        "parked hours on flow questions",
+        "a read surface reachable from the CLI/read path"
+      ],
+      "inScope": [
+        "New lib/question-ownership-metrics.mjs: pure aggregate(rows) -> {perCard: [{cardId, flow, total}], parkedHoursOnFlow}, reading existing question open/answer timestamps already on the rows.",
+        "Wire to the lightest existing read surface so a worker can obtain the number; no new timer, no new table.",
+        "Pinned by a node test over fixture rows."
+      ],
+      "outOfScope": [
+        "A dashboard or UI chart.",
+        "Estimating quality of product questions."
+      ],
+      "dependsOn": ["scope-5-shadow-recorder"],
+      "status": "planned"
+    },
+    {
+      "id": "scope-7-tests",
+      "title": "Behavior-first tests and wiring pins",
+      "outcome": "The contract refusal, the shape-refusal matrix, the policy rule ids and escalation, the registry defaultMode and invariant, the shadow recorder, and the metrics aggregator all have tests that fail if the behavior breaks.",
+      "capabilities": [
+        "tests/question-ownership.test.mjs",
+        "tests/question-policy.test.mjs",
+        "tests/decision-question-ownership.test.mjs",
+        "extended tests/ask-gate.test.mjs",
+        "tests/question-ownership-metrics.test.mjs"
+      ],
+      "inScope": [
+        "Node tests asserting outputs for each pure module; server wiring pinned only where logic cannot be extracted (owner threading, recorder call site).",
+        "A regression test that a flow label on a scope/cost-changing option is refused and names product.",
+        "A test that no registered point is coupled to a stage transition or artifact acceptance."
+      ],
+      "outOfScope": [
+        "Full-suite execution in the edit loop (CI gate).",
+        "Copy/CSS/existence pins."
+      ],
+      "dependsOn": ["scope-1-owner-contract", "scope-2-ownership-shape", "scope-3-policy-table", "scope-4-decision-point", "scope-5-shadow-recorder", "scope-6-measurement"],
+      "status": "planned"
+    }
+  ],
+  "approvedBy": "worker (Auto)",
+  "approvedAt": "2026-12-09"
+}

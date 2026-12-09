@@ -1,0 +1,12 @@
+{
+  "scanners": [
+    {
+      "name": "npm-audit",
+      "ran": true,
+      "scope": "production dependencies (npm audit --omit=dev)"
+    }
+  ],
+  "findings": [],
+  "scope": "production dependencies: 0 vulnerabilities (info 0, low 0, moderate 0, high 0, critical 0)",
+  "note": "Full tree (including devDependencies) is not scanned here; no candidate scanner for it exists on this host (no semgrep/trivy), so the gate reads the production surface."
+}

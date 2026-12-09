@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "stage": "interface",
+  "artifact": "plans/spec-product_v1.md",
+  "question": "Does this cycle change any user-facing interface?",
+  "disposition": "existing-interface-no-comparison",
+  "alternatives": [
+    {
+      "id": "A",
+      "name": "No interface change",
+      "summary": "The shadow cycle adds no UI: no decided-row, no new card control. The ask form is unchanged; the only visible change is a more specific refusal when an ask omits or mislabels its owner.",
+      "servesScopes": ["scope-1-owner-contract", "scope-2-ownership-shape", "scope-3-policy-table", "scope-4-decision-point", "scope-5-shadow-recorder", "scope-6-measurement", "scope-7-tests"],
+      "status": "chosen"
+    }
+  ],
+  "note": "The decided-row and its challenge door (spec item 4) are OUT by the shadow-first rule; they are a later card, not a deferred interface option here."
+}

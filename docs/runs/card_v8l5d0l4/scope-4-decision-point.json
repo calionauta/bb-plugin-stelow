@@ -1,0 +1,24 @@
+{
+  "acceptance_criteria": [
+    "question-ownership is registered with defaultMode rules",
+    "No registered decision point is coupled to a stage transition or artifact acceptance"
+  ],
+  "verify_commands": [
+    "node --test tests/decision-question-ownership.test.mjs"
+  ],
+  "target_files": [
+    "lib/decision-points.mjs"
+  ],
+  "test_map": {
+    "tests/decision-question-ownership.test.mjs": [
+      "question-ownership is registered with defaultMode rules",
+      "No registered decision point is coupled to a stage transition or artifact acceptance"
+    ]
+  },
+  "freeze_sha": "5eb1732b79f5aa3d5645b530d7c7d83128a5de84d0147514cdb1c7979e06cd26",
+  "red_proof": {
+    "failed_command": "node --test tests/decision-question-ownership.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

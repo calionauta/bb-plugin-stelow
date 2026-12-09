@@ -1,0 +1,23 @@
+{
+  "acceptance_criteria": [
+    "aggregateShadow returns per-card flow and total counts and parked hours on flow questions"
+  ],
+  "verify_commands": [
+    "node --test tests/question-ownership-metrics.test.mjs"
+  ],
+  "target_files": [
+    "lib/question-ownership-metrics.mjs",
+    "lib/question-ownership-metrics.d.mts"
+  ],
+  "test_map": {
+    "tests/question-ownership-metrics.test.mjs": [
+      "aggregateShadow returns per-card flow and total counts and parked hours on flow questions"
+    ]
+  },
+  "freeze_sha": "674fd0092e88635b4d975fada05247de399c14dc5c2338e87ebdbab5f887d0c6",
+  "red_proof": {
+    "failed_command": "node --test tests/question-ownership-metrics.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

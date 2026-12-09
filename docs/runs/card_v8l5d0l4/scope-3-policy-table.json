@@ -1,0 +1,25 @@
+{
+  "acceptance_criteria": [
+    "resolvePolicyDecision returns the first matching rule id for a situation that matches two rules",
+    "The same rule answering twice with no progress escalates and carries the prior rule id"
+  ],
+  "verify_commands": [
+    "node --test tests/question-policy.test.mjs"
+  ],
+  "target_files": [
+    "lib/question-policy.mjs",
+    "lib/question-policy.d.mts"
+  ],
+  "test_map": {
+    "tests/question-policy.test.mjs": [
+      "resolvePolicyDecision returns the first matching rule id for a situation that matches two rules",
+      "The same rule answering twice with no progress escalates and carries the prior rule id"
+    ]
+  },
+  "freeze_sha": "a48f656af7a0f010e00421e96ece3cc9e8280d80e8b64f41c567f249aa978dd4",
+  "red_proof": {
+    "failed_command": "node --test tests/question-policy.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}

@@ -1,0 +1,26 @@
+{
+  "acceptance_criteria": [
+    "A valid flow ask records one shadow receipt at question-ownership and one action-log line, and the ask still opens",
+    "A product ask records no shadow receipt"
+  ],
+  "verify_commands": [
+    "node --test tests/question-ownership.test.mjs"
+  ],
+  "target_files": [
+    "server/runtime/cli/cli-ask.ts",
+    "server/runtime/cli/cli-ask-gate.ts",
+    "lib/decision-receipts.mjs"
+  ],
+  "test_map": {
+    "tests/question-ownership.test.mjs": [
+      "A valid flow ask records one shadow receipt at question-ownership and one action-log line, and the ask still opens",
+      "A product ask records no shadow receipt"
+    ]
+  },
+  "freeze_sha": "c3879670e26525ebda67380b92705aa7729d175e0fe1c46cd815b2c38af52be6",
+  "red_proof": {
+    "failed_command": "node --test tests/question-ownership.test.mjs",
+    "exit_code": null
+  },
+  "baseline": {}
+}
