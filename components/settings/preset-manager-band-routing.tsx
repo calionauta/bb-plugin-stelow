@@ -1,4 +1,5 @@
 import { PRESET_TIERS } from "../../lib/preset-staleness.mjs";
+import { assignmentRefusal } from "../../lib/preset-assignment.mjs";
 import type { ManagerRpc } from "./decision-api-types";
 import type {
   BandPresetEntry,
@@ -253,7 +254,15 @@ function assignDelegatedPreset(
   actions.onBusyChange(true);
   void rpc
     .call(method, { presetId: value })
-    .then(() => {
+    .then((result) => {
+      // A refused assignment RESOLVES with { ok: false, error } — it does not
+      // reject. Discarding the result showed nothing and reverted the select,
+      // which is how a server-side refusal became invisible.
+      const refusal = assignmentRefusal(result);
+      if (refusal.failed) {
+        actions.onMessage(refusal.message);
+        return;
+      }
       void actions.onChanged();
       if (method === "assignReliablePreset")
         void rpc

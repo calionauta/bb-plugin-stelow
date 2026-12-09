@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  assignmentRefusal,
   classifyPresetSelection,
   runPresetAssignment,
 } from "../lib/preset-assignment.mjs";
@@ -151,3 +152,34 @@ assert.deepEqual(
 );
 
 console.log("preset ui test ok: BB pickers shared, hand-rolled selects gone, manager disclosed and bounded");
+
+// A singleton assignment REFUSES by resolving `{ ok: false, error }`; it does
+// not reject. A panel that only has a `.catch` shows nothing and silently
+// reverts the select, so this decision is the one that makes the refusal
+// visible — and it must never be read as success.
+assert.deepEqual(
+  assignmentRefusal({
+    ok: false,
+    error: 'Provider "pi" declares only "full", and a card-title burst is a disposable',
+  }),
+  {
+    failed: true,
+    message: 'Provider "pi" declares only "full", and a card-title burst is a disposable',
+  },
+  "a resolved refusal reaches the panel as a message",
+);
+assert.deepEqual(
+  assignmentRefusal({ ok: false, error: "" }),
+  { failed: true, message: "The assignment was refused." },
+  "a refusal with no text still says something rather than nothing",
+);
+assert.deepEqual(
+  assignmentRefusal({ ok: true, error: null }),
+  { failed: false, message: null },
+  "a successful write is not a refusal",
+);
+assert.deepEqual(
+  assignmentRefusal(undefined),
+  { failed: false, message: null },
+  "an RPC that answers nothing is not turned into a false refusal",
+);

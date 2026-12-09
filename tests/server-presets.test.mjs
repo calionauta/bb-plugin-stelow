@@ -14,11 +14,25 @@ import {
  * is the whole reason the enum check alone was not enough.
  */
 const ROSTER = [
-  { id: "pi", reasoningLevels: ["none", "low", "medium", "high", "xhigh", "max"] },
-  { id: "acp-opencode", reasoningLevels: ["low", "medium", "high", "xhigh", "max"] },
+  // `pi` declares only `full`, so it can never spawn a disposable burst; the
+  // ACP providers declare a mode `assertDisposableSpawn` accepts.
+  {
+    id: "pi",
+    reasoningLevels: ["none", "low", "medium", "high", "xhigh", "max"],
+    capabilities: { permissionModes: ["full"] },
+    available: true,
+  },
+  {
+    id: "acp-opencode",
+    reasoningLevels: ["low", "medium", "high", "xhigh", "max"],
+    capabilities: { permissionModes: ["accept-edits", "full"] },
+    available: true,
+  },
 ].map((provider) => ({
   id: provider.id,
   reasoningLevels: provider.reasoningLevels.map((id) => ({ id, label: id })),
+  capabilities: provider.capabilities,
+  available: provider.available,
 }));
 
 function harness({ roster = ROSTER } = {}) {
@@ -281,7 +295,9 @@ test("card creation accessors preserve the base environment and assignment times
 test("band, singleton, default, and unassignment mutations persist and publish", async () => {
   const { db, server, events } = harness();
   const review = await addPreset(server, { name: "Reviewer" });
-  const generation = await addPreset(server, { name: "Generation" });
+  // Not `pi`: a full-only provider can never host the disposable the
+  // generation preset exists to spawn, and the designation now refuses it.
+  const generation = await addPreset(server, { name: "Generation", providerId: "acp-opencode" });
   const worktree = await addPreset(server, {
     name: "Worktree",
     environmentKind: "new-worktree",
@@ -314,4 +330,68 @@ test("band, singleton, default, and unassignment mutations persist and publish",
   assert.equal(server.hasCardPreset("card-1"), false);
   assert.ok(events.some((event) => event.event === "card-state"));
   assert.ok(events.some((event) => event.event === "board-changed"));
+});
+
+test("a generation preset on a provider that cannot host a disposable is refused, naming one that can", async () => {
+  const { server } = harness();
+  const piPreset = await addPreset(server, { name: "Pi generation", providerId: "pi" });
+  const refusal = await server.handlers.assignGenerationPreset({ presetId: piPreset.preset.id });
+  assert.equal(refusal.ok, false, "the write is refused rather than stored");
+  assert.match(refusal.error, /Provider "pi"/, "names the provider that cannot host it");
+  assert.match(refusal.error, /acp-opencode/, "and a provider that can");
+  assert.equal(server.getGenerationPresetId(), null, "nothing was designated");
+  assert.equal((await server.handlers.getGenerationPreset()).preset, null);
+});
+
+test("the same designation succeeds for a provider that declares a disposable-safe mode", async () => {
+  const { server } = harness();
+  const safe = await addPreset(server, { name: "Opencode", providerId: "acp-opencode" });
+  assert.deepEqual(
+    await server.handlers.assignGenerationPreset({ presetId: safe.preset.id }),
+    { ok: true, error: null },
+  );
+  assert.equal(server.getGenerationPresetId(), safe.preset.id);
+});
+
+test("an unreadable roster never blocks the designation", async () => {
+  const { server } = harness({ roster: new Error("sdk unavailable") });
+  const preset = await addPreset(server, { name: "Pi", providerId: "pi" });
+  assert.deepEqual(
+    await server.handlers.assignGenerationPreset({ presetId: preset.preset.id }),
+    { ok: true, error: null },
+    "a host hiccup must not make the settings form unusable",
+  );
+});
+
+test("editing the designated generation preset to a dead provider is refused; other presets stay legal", async () => {
+  const { server } = harness();
+  const designated = await addPreset(server, { name: "Gen", providerId: "acp-opencode" });
+  await server.handlers.assignGenerationPreset({ presetId: designated.preset.id });
+
+  await assert.rejects(
+    server.handlers.upsertPreset({
+      ...designated.input,
+      id: designated.preset.id,
+      providerId: "pi",
+    }),
+    /acp-opencode/,
+    "the other write path to the same dead designation is closed",
+  );
+  assert.equal(server.getGenerationPresetId(), designated.preset.id, "the designation survives the refusal");
+
+  const worker = await addPreset(server, { name: "Pi worker", providerId: "pi" });
+  assert.ok(worker.preset.id, "a pi preset that is not the designation is a legitimate worker preset");
+});
+
+test("when no available provider can host a disposable the refusal names no phantom provider", async () => {
+  const roster = [
+    { id: "pi", reasoningLevels: [{ id: "medium" }], capabilities: { permissionModes: ["full"] }, available: true },
+    { id: "acp-opencode", reasoningLevels: [{ id: "medium" }], capabilities: { permissionModes: ["accept-edits"] }, available: false },
+  ];
+  const { server } = harness({ roster });
+  const preset = await addPreset(server, { name: "Pi", providerId: "pi" });
+  const refusal = await server.handlers.assignGenerationPreset({ presetId: preset.preset.id });
+  assert.equal(refusal.ok, false);
+  assert.match(refusal.error, /No installed provider offers accept-edits or auto/, "the impossible case says so");
+  assert.doesNotMatch(refusal.error, /acp-opencode/, "an unavailable provider is not offered as the fix");
 });

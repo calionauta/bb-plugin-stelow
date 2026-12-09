@@ -47,6 +47,8 @@ export type CommentContext = {
   presetName?: string;
   presetSource?: string | null;
   retried?: boolean;
+  /** The thrown spawn message, verbatim; rendered single-line and capped. */
+  reason?: string | null;
 };
 
 export declare function isRecordable(outcome: string): boolean;

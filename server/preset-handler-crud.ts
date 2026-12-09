@@ -6,6 +6,10 @@ import {
   PRESET_REASONING_LEVELS,
   unsupportedLevelMessage,
 } from "../lib/preset-reasoning-level.mjs";
+import {
+  canHostDisposable,
+  undesignatableMessage,
+} from "../lib/preset-provider-modes.mjs";
 import type { PresetAccessors } from "./preset-accessors.js";
 import type {
   PresetRow,
@@ -25,7 +29,24 @@ import type {
  */
 type ProviderRoster = Parameters<typeof isLevelDeclaredForProvider>[0];
 
-async function readProviderRoster(deps: PresetServerDeps): Promise<ProviderRoster> {
+/**
+ * The roster rows the generation guard reads, as plain data. Exported because
+ * the assignment handlers ask the same question of the same read: a provider
+ * that declares only `full` can never spawn a disposable.
+ */
+export type ProviderRosterRow = {
+  id: string;
+  reasoningLevels?: readonly { id: string; label: string }[] | null;
+  // Passed through whole: `lib/preset-provider-modes.mjs` reads
+  // `capabilities.permissionModes` and `available` from the same shape the
+  // host reports, so there is one roster vocabulary and not a second mapping.
+  capabilities?: { permissionModes?: readonly string[] } | null;
+  available?: boolean;
+};
+
+export async function readProviderRoster(
+  deps: PresetServerDeps,
+): Promise<ProviderRosterRow[] | null> {
   // Read inside the try, not just the `.catch`: the SDK's own contract is that
   // touching `sdk` before the host binds it throws, so a `.catch` on the call
   // would not see a throw from reaching the call. An unavailable roster is a
@@ -36,6 +57,8 @@ async function readProviderRoster(deps: PresetServerDeps): Promise<ProviderRoste
     return providers.map((provider) => ({
       id: provider.id,
       reasoningLevels: provider.reasoningLevels,
+      capabilities: provider.capabilities,
+      available: provider.available,
     }));
   } catch {
     return null;
@@ -54,20 +77,14 @@ export function createPresetCrudHandlers(
     if (!trimmed) throw new Error("Preset name is required.");
     assertSpawnableReasoningLevel(input.reasoningLevel);
     await assertProviderHonoursReasoningLevel(deps, input.providerId, input.reasoningLevel);
-    const id = input.id || `preset_${Math.random().toString(36).slice(2, 10)}`;
-    const collision = db.prepare(`
-      SELECT id FROM presets WHERE LOWER(name) = LOWER(?) AND id != ?
-    `).get(trimmed, id);
-    if (collision) throw new Error(`A preset named "${trimmed}" already exists.`);
-    if (input.id === null && id === "preset_default") {
-      throw new Error("Built-in presets cannot be replaced.");
-    }
+    const id = resolvePresetWriteId(db, input, trimmed);
     const existing = db.prepare("SELECT built_in, environment_kind FROM presets WHERE id = ?")
       .get(id) as { built_in: number; environment_kind: string } | undefined;
     if (existing?.built_in === 1 && input.id !== id) {
       throw new Error("Built-in presets cannot be renamed or duplicated; create a new one instead.");
     }
     refuseBuiltInEnvironmentChange(existing, input);
+    await refuseDeadGenerationDesignation(deps, accessors, id, input.providerId);
     writePreset(db, input, trimmed, id, now());
     return { preset: { id, name: trimmed } };
   }
@@ -163,6 +180,27 @@ async function assertProviderHonoursReasoningLevel(
 }
 
 /**
+ * The same trap as `assignGenerationPreset`, reached by the other write path:
+ * editing the preset that is CURRENTLY designated for Generation and moving it
+ * to a provider that can never spawn a disposable leaves the designation 400ing
+ * on every burst. Only that one row is refused — a `pi` preset that is not the
+ * designation is a legitimate worker preset and stays legal.
+ *
+ * Refused on POSITIVE knowledge only, exactly like the level check above.
+ */
+async function refuseDeadGenerationDesignation(
+  deps: PresetServerDeps,
+  accessors: PresetAccessors,
+  id: string,
+  providerId: string,
+): Promise<void> {
+  if (accessors.getSingletonPresetId("generation_preset") !== id) return;
+  const roster = await readProviderRoster(deps);
+  if (canHostDisposable(roster, providerId) !== false) return;
+  throw new Error(undesignatableMessage(roster, providerId));
+}
+
+/**
  * Every stored preset, each carrying whether the host's roster says its
  * provider honours its level: `true`/`false` on a declared ladder, `null` when
  * the roster is unreadable or the provider declares none.
@@ -226,6 +264,27 @@ function writePreset(
       built_in, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
   `).run(id, ...values, timestamp, timestamp);
+}
+
+/**
+ * The id a save lands on, or the error that stops it before anything is
+ * written. Split out because it is the only part of `upsertPreset` that decides
+ * between create and update, and the function budget says so.
+ */
+function resolvePresetWriteId(
+  db: PresetServerDeps["db"],
+  input: PresetUpsertInput,
+  trimmed: string,
+): string {
+  const id = input.id || `preset_${Math.random().toString(36).slice(2, 10)}`;
+  const collision = db.prepare(`
+    SELECT id FROM presets WHERE LOWER(name) = LOWER(?) AND id != ?
+  `).get(trimmed, id);
+  if (collision) throw new Error(`A preset named "${trimmed}" already exists.`);
+  if (input.id === null && id === "preset_default") {
+    throw new Error("Built-in presets cannot be replaced.");
+  }
+  return id;
 }
 
 function publicPreset(row: PresetRow, roster: ProviderRoster | null) {

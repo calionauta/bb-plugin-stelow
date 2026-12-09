@@ -2958,7 +2958,11 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   of eleven named outcomes (`lib/title-outcome.mjs`) and every non-delivery
   leaves exactly one trail comment naming the cause, the preset that actually
   ran, the retry state, and the next move — so a failure is countable instead
-  of inferred. Three outcomes deliberately leave no comment and go to the daemon
+  of inferred. When the spawn itself is refused, that
+  comment carries the host's own message verbatim (one line, capped at 300
+  characters) and names the configuration move — a different generation preset,
+  or one at all when the band fallback ran — so the next reader starts where the
+  diagnosis ended. Three outcomes deliberately leave no comment and go to the daemon
   log instead: `card_gone` (no row left to comment on), `renamed_mid_burst`
   (a human just named the card) and `archived_mid_burst` (a terminal card takes
   no writes). A burst that timed out gets one retry on the same resolved preset,
@@ -3198,6 +3202,17 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   Not to be confused with the retired supervision knob: that asked the worker
   to re-read its own work on a cadence, and was removed in 0.83.0. This asks
   whether anyone should visit a card at all.
+- **Generation preset designation** (`getGenerationPreset`,
+  `assignGenerationPreset`, `generation_preset` table). One singleton preset for
+  the disposable bursts (drafts, card titles, briefings), refused at the save
+  boundary when its provider declares only `full`: a disposable never spawns
+  with full permission, so that designation would guarantee a dead burst. The
+  refusal names providers that work — available ones only, from the host roster —
+  and when none does it says the burst is impossible rather than misconfigured.
+  Editing the designated preset to such a provider is refused the same way,
+  while any other preset on it stays legal (a `pi` worker preset is fine). A
+  refused assignment surfaces in the dialog instead of silently reverting the
+  select.
 - **Reviewer preset designation** (`getReviewPreset`,
   `assignReviewPreset`, `review_preset` table). One singleton preset
   marked as artifact reviewer (different model family, low reasoning,
