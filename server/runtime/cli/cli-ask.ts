@@ -53,7 +53,6 @@ async function askRefusals(
 ): Promise<Refusal | null> {
   const gated = await gateAsk(deps, cardId, liveAsks, intent.tag, intent.groups, argv, intent.owner);
   if (gated) return gated;
-  recordShadowOwnership(deps, cardId, intent.owner, intent.groups);
   const contracts = await declareAskContracts(
     deps,
     cardId,
@@ -70,7 +69,7 @@ async function askRefusals(
 async function blockOnAnswer(
   deps: CliDeps,
   cardId: string,
-  intent: { threadId: string; tag: AskTag; groups: AskGroup[]; batched: boolean },
+  intent: { threadId: string; tag: AskTag; owner: string | null; groups: AskGroup[]; batched: boolean },
   signal: AbortSignal | undefined,
   timeoutMs: number,
 ): Promise<CliResult> {
@@ -83,6 +82,12 @@ async function blockOnAnswer(
     cardId,
     groups.flatMap((group) => group.options),
   );
+  // The shadow record is written HERE, with the ask, not while the refusals are
+  // still deciding: a question refused after classification never reached the
+  // person, so recording it would count a wait that never happened. It stays
+  // the row immediately before `question.asked`, which is what
+  // `shadowRowsFromActions` pairs on.
+  recordShadowOwnership(deps, cardId, intent.owner, groups);
   const askedAt = deps.now();
   deps.actions?.record({
     kind: "question.asked",

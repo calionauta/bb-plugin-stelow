@@ -1184,8 +1184,10 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
   A genuinely `flow` ask (a how/when choice) is recorded in shadow this cycle —
   the `question-ownership` point (rules-first, no model call) names the rule and
   the would-be decision in the action log and a card trail comment — and the
-  question still reaches me. Suppressing it, the decided row, and the challenge
-  door wait for the measured flow share and parked hours.
+  question still reaches me. The number that gates enforcement is readable per
+  card: `bb stelow metrics` reports how many of a card's questions were `flow`
+  and how long it waited on them, paired from the action log's own rows.
+  Suppressing it, the decided row, and the challenge door wait for that number.
 
 - **Inbox** (`InboxPanel`, `listNotifications`). **Needs attention**
   (question/error/paused, whether already read), recent completions, an All-clear empty state,

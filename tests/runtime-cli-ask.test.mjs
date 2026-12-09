@@ -195,6 +195,29 @@ test("a persisted timeout ask kicks an early sync for its expired rows", async (
   assert.equal(cleared.length, 1, "only the live-path kick is cancelled; the expired-row kick fires");
 });
 
+test("a flow ask that times out leaves its shadow row before the persisted row", async () => {
+  // The shadow record is written with the ask, so the timeout path keeps it:
+  // the measurement pairs an ownership row before `question.asked` even when
+  // the question then moves onto the card.
+  const harness = cliHarness({
+    requestInput: () => ({ outcome: "cancelled", reason: "timeout" }),
+  });
+  harness.deps.actions = {
+    record: (entry) => harness.calls.push(["action", entry]),
+  };
+  const result = await harness.invoke([
+    "ask", "--owner", "flow", "--thread", "thr_worker",
+    "--question", "The shared tree is dirty — side worktree or keep it parked?",
+    "--option", "Side worktree", "--option", "Keep parked",
+  ]);
+  assert.equal(result.exitCode, 1);
+  assert.deepEqual(
+    callsNamed(harness.calls, "action").map(([, entry]) => entry.kind),
+    ["question.ownership", "question.asked", "question.persisted"],
+    "the shadow row is written at open, before the wait can time out",
+  );
+});
+
 test("a submitted ask records the split selection the executor trusts", async () => {
   const { invoke, calls } = cliHarness({
     stage: "triage",

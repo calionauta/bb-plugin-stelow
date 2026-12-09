@@ -8,6 +8,11 @@ import {
 import { excerptMetricLine, summarizeExcerpts } from "../../../lib/review-truncation.mjs";
 import { reviewExcerptRecords } from "../../../lib/review-verdict.mjs";
 import { reworkMetricLine, summarizeRework } from "../../../lib/rework-metrics.mjs";
+import {
+  aggregateShadow,
+  QUESTION_ACTION_KINDS,
+  shadowRowsFromActions,
+} from "../../../lib/question-ownership-metrics.mjs";
 import type { GapTotals } from "../../../lib/metrics-format.mjs";
 import { noCardInContext, scanCardId, unknownCard } from "./cli-contract.js";
 import type { CliCommandFn, CliResult } from "./cli-contract.js";
@@ -210,7 +215,10 @@ async function cardMetrics(
   const gapState =
     card.kind === "build" ? await deps.gapState(card).catch(() => null) : null;
   const reviews = await reviewerCoverage(deps, card);
-  const payload = cardMetricsPayload(card, cardId, timeline, gapState, reviews);
+  const payload = {
+    ...cardMetricsPayload(card, cardId, timeline, gapState, reviews),
+    questionOwnership: questionOwnership(deps, cardId),
+  };
   if (json)
     return { exitCode: 0, stdout: JSON.stringify(payload, null, 2) };
   const lines = [
@@ -222,6 +230,8 @@ async function cardMetrics(
   if (gapState?.matched) lines.push(...gapLines(payload.gaps, payload));
   // Silent when nothing was ever cut, so a card whose reviews all saw their
   // whole document reads as a clean run rather than a metric full of zeros.
+  const ownership = questionOwnershipLine(payload.questionOwnership);
+  if (ownership) lines.push(ownership);
   const coverage = excerptMetricLine(reviews);
   if (coverage) lines.push(coverage);
   // And silent when the card was reviewed once, or the loop converged: a rework
@@ -279,6 +289,40 @@ function cardMetricsPayload(
       status: scope.status,
     })),
   };
+}
+
+type OwnershipSummary = {
+  flow: number;
+  total: number;
+  parkedHoursOnFlow: number;
+} | null;
+
+/** The shadow measurement the enforcing flip waits on: how many of this card's
+ * questions were `flow`, and how many hours it waited on them. Reads the action
+ * log's own rows — no timer, no second store — and resolves null when the card
+ * asked nothing, so a quiet card reads as "no questions" rather than "0 of 0". */
+function questionOwnership(deps: CliDeps, cardId: string): OwnershipSummary {
+  const actions = deps.actions;
+  if (!actions) return null;
+  const rows = QUESTION_ACTION_KINDS.flatMap((kind) =>
+    actions.list({ cardId, kind, limit: 5000 }),
+  );
+  const summary = aggregateShadow(shadowRowsFromActions(rows));
+  const entry = summary.perCard.find((row) => row.cardId === cardId);
+  if (!entry) return null;
+  return {
+    flow: entry.flow,
+    total: entry.total,
+    parkedHoursOnFlow: summary.parkedHoursOnFlow,
+  };
+}
+
+/** Silent until the card has asked something: a zero-question card has no
+ * shadow number to report, and printing one would look like a measured zero. */
+function questionOwnershipLine(summary: OwnershipSummary): string | null {
+  if (!summary) return null;
+  const parked = formatDuration(summary.parkedHoursOnFlow * 3_600_000);
+  return `Questions: ${summary.flow} of ${summary.total} were flow · ${parked} parked on flow`;
 }
 
 function stageLines(byStage: CardTimeline["byStage"]): string[] {
