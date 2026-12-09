@@ -1,0 +1,189 @@
+---
+stage: verification
+task: ui-review
+skill: stelow-workflow-testing-execution
+appetite: Lean
+review_mode: Auto
+ui_scope_present: true
+product_type: software
+status: partial
+checkout_of_record: /home/deploy/tmp/bco-empty-state
+branch: fix/bucket-empty-state-action
+head: 14265e60 (base 0.106.0) + uncommitted working tree
+base: 14265e60
+detected_at: 2026-12-08
+---
+
+# UI review — the Bucket's empty state
+
+## Verdict
+
+**`partial`.** The design half of the ticket is met and holds up under the
+repo's own UI gates: the empty Bucket is now a composed block (icon, headline,
+mechanism line, one primary action) anchored at the top of the 80dvh dialog,
+the action reaches only the host that can keep it, and no hill pile or
+composer-mounted gallery grows a button. Two findings stand between this and a
+green pass, and only one of them is a UI defect:
+
+- **B1 (blocks the commit, not the design)** — `npm run quality:shape` exits 1
+  on this branch: the new test file declares an unused `dialogBody` helper.
+  Re-ran it here; the same single new finding. The pre-commit hook fails with it.
+- **S1** — the button says **"New issue"** and the composer it opens is titled
+  **"Start new issue"**, while that open is seeded with `startImmediately=false`,
+  so the card is in fact *parked*. The composer's own checkbox and the toast
+  state the mechanism correctly; the title asserts the opposite. Honest copy is
+  a product rule here, and this is the one place the change breaks it.
+
+Everything else below is polish or an honest limit of static review.
+
+## Phase routing (per the skill's decision tree)
+
+| Phase | Ran | Result |
+|---|---|---|
+| P1 E2E browser | **Skipped — not possible** | No DOM test env and no browser in this environment; the change is uncommitted in a worktree that is not the plugin path the running BB loaded. A live 80dvh check needs a build + reload of the daemon. |
+| P2 UI quality audit | **Yes — Codebase mode (~80% coverage)** | two lenses: affordance/honesty, and a11y/semantics; every finding hand-verified against source |
+| P3 Unit tests | **Yes (subset)** | the UI-relevant gates, re-run here: `card-design-tokens` 14/14, `card-surface-consistency` 9/9, `bucket-gallery-empty` + `bucket-topology` 10/10 |
+| P4 Subagent review | **Folded into P2** | the red-proof table in `verification/tests.json` is the third lens and it holds: both mutations fail exactly one test |
+| P5 Final checklist | **Yes** | below |
+
+Live Site mode was unavailable, so **contrast ratios, real keyboard traversal,
+focus order across the dialog→composer hand-off, and the visual rhythm at
+80dvh are unverified**. None of them should be read as passing.
+
+## What was verified, and how
+
+| Claim | Evidence |
+|---|---|
+| One primary affordance, and it is a real control | `components/board/gallery-empty.tsx:32` renders `ui/Button` (`variant` defaults to `default` = filled `bg-foreground text-background`, `components/ui/button.tsx:14,33`), a native `<button>`, text + `aria-hidden` icon, `min-h-11 cursor-pointer` — reachable by keyboard, 44px target |
+| No phantom affordance anywhere else | `components/board/hill-board.tsx:117` passes no `action`; both `useBucketGallery` calls in `components/panels/track-panel.tsx` (lines 62, 243) pass 2 args; the composer-mounted copy (`components/panels/build-panel.tsx:139`) passes 2 args. Only `components/panels/build-header-actions.tsx:45` supplies `createAction` |
+| A host with no action renders no button at all | `tests/bucket-gallery-empty.test.mjs` test 1 counts zero `button` nodes inside the `[data-gallery-empty]` block; the red-proof in `verification/tests.json` (unconditional render) fails exactly that test |
+| Header controls do not act on nothing | `components/board/card-gallery.tsx:155` — the sort control and the Bucket check are both behind `sortable && !empty` |
+| Anchored at the top, in both dialog branches | `content-start` rides the `className` that `components/ui/dialog.tsx` merges last into the desktop `grid` and into `CompactFullscreenContent`'s `grid`; with `md:h-[80dvh]` and auto rows, `align-content: start` packs the block at the top instead of centring it |
+| Design-system vocabulary reused, not invented | the surface (`rounded-md border border-dashed bg-muted/30 p-6 text-center`) is `EmptyBuildState`'s (`components/panels/build-panel-view.tsx:97`) verbatim; icons are the two already in this neighbourhood — `PackageReceive` is the Bucket trigger's own icon (`card-gallery.tsx:336`), `Plus` is the header's "New issue" icon (`build-header-actions.tsx:39`) |
+| Type sizes are named steps | `text-sm` / `text-xs` only, no arbitrary size — `card-design-tokens` 14/14 green |
+| The copy stays honest about the mechanism | `emptyText` is unchanged ("new cards land here until their worker starts"); the paragraph is the same sentence, larger measure, not a new claim |
+| The feature is recorded | `FEATURES.md` updated in the same working tree, including the no-button rule for hill piles |
+| Ratchets moved the right way | `scripts/source-debt.json` lowers `useCreateBuildSubmit` 57 → 53 (not raised to fit); `tests/bucket-topology.test.mjs` re-points its tile pin at the extracted `gallery-tiles.tsx` instead of deleting it |
+
+## Findings
+
+### 🚨 B1 — the branch fails its own shape gate
+
+`npm run quality:shape` → `QUALITY_SHAPE_EXIT=1`, `FAIL: 1 new lint finding(s)`:
+`tests/bucket-gallery-empty.test.mjs :: no-unused-vars :: Function 'dialogBody'
+is declared but never used` (defined at line 97, referenced nowhere; the tests
+use `emptyBlock`). The pre-commit hook runs this gate. Not a UI defect — the
+block it was presumably written for is asserted by `emptyBlock` instead — but
+it must be deleted before the commit, not baselined.
+
+### 🤔 S1 — "New issue" opens a dialog titled "Start new issue" that will not start it
+
+The chain, in source: `gallery-empty.tsx` button label ←
+`build-header-actions.tsx:45` `label: "New issue"` → `createFromEmpty()` →
+`openParkedCreate()` sets `createParked` → `build-panel-dialogs.tsx`
+`defaultStartImmediately={!props.createParked}` → `false`. The composer then
+renders `title="Start new issue"` hard-coded (`components/creation/create-build-dialog.tsx:196`)
+with the "Start immediately" checkbox unchecked and the helper text "uncheck to
+park in Bucket and start later".
+
+So the mechanism is stated — twice, correctly — underneath a title that says
+the opposite of what the submit will do. This is the same class of defect the
+ticket was filed about (a surface that asserts one thing and does another), one
+layer down. Fix is copy-sized: derive the shell's title from the seeded
+default, e.g. `title={defaultStartImmediately ? "Start new issue" : "New issue"}`,
+or name the destination (`"New issue in the Bucket"`). Do not fix it by making
+the empty state start the card: parking is right, because the reader is looking
+at the place the card will land.
+
+### 🤔 S2 — an empty hill pile says the same thing twice
+
+`GalleryEmpty` always renders the headline "Nothing here yet" plus `text`. The
+hill pile passes `emptyText="No cards here."` (`hill-board.tsx:122`), so that
+surface reads:
+
+```
+Nothing here yet
+No cards here.
+```
+
+Neither line is false; together they are one fact told twice, which is exactly
+what a designed empty state is meant to stop doing. Two cheap exits: drop the
+hard-coded headline when the host's line is already a full sentence, or give the
+host the headline too (`{ headline, text, action }`). Note this path is
+practically unreachable — a hill cluster only exists because cards do — so the
+real exposure is the composer-mounted gallery, whose wording ("Bucket's empty —
+new cards land here until their worker starts.") does read correctly under
+"Nothing here yet".
+
+### 🤔 S3 — suppressing the dialog description leaves the dialog with no accessible description
+
+`card-gallery.tsx:152` renders `<DialogDescription>` only when the gallery is
+non-empty. Radix sets `aria-describedby` only when a description is present
+(`node_modules/@radix-ui/react-dialog/dist/index.mjs:232`:
+`context.descriptionPresent ? context.descriptionId : void 0`), so an empty
+Bucket announces as just *"Bucket, dialog"*, and the mechanism sentence is
+reachable only by browsing the body.
+
+Suppressing the duplicate was the right instinct (the block already carries the
+sentence), and this is not a WCAG failure. But if "every reader hears why the
+Bucket is empty" is the intent, the smaller change is to keep
+`DialogDescription` and hide it visually (`sr-only`) rather than to remove it —
+one class, and the name/description pair survives.
+
+### 🔎 N1 — two h2s in one dialog
+
+`DialogTitle` renders `h2` "Bucket"; the block renders `h2` "Nothing here yet".
+Not wrong (siblings, not a skipped level), and it matches `EmptyBuildState`'s
+precedent, but a heading list inside the dialog now shows two top-level entries.
+A `h3`, or a styled `<p>`, keeps the outline flat. Cosmetic.
+
+### 🔎 N2 — the top anchor is guarded by a CSS string, not by placement
+
+The only pin that the block sits at the TOP is the class-string regex in
+`tests/bucket-topology.test.mjs` (`/className="content-start overflow-y-auto
+md:h-\[80dvh\]/`). AGENTS.md bans copy/CSS/existence pins precisely because
+they pass on broken logic. It is an inherited pin, re-pointed rather than new,
+so this is debt and not a regression — but the cheapest real guard is one line
+in `tests/bucket-gallery-empty.test.mjs`: assert the `[data-gallery-empty]`
+block is the dialog body's last child. Then a reordering that kills the anchor
+fails in the tree, not in a string.
+
+### 🔎 N3 — unverified by construction
+
+- **Contrast.** `--foreground`, `--muted-foreground`, `--muted`, `--border` and
+  `--primary` are not defined anywhere in this checkout (`components/app-support/stelow-styles.css`
+  is the only CSS file; grep finds no declarations), so the ratios the host
+  theme actually renders cannot be computed here. The block uses the same token
+  pair as `EmptyBuildState`, so it inherits that surface's ratio — whatever it is.
+- **Focus hand-off gallery → composer.** `createFromEmpty()` closes the gallery
+  and runs the action in one commit; Radix's `onCloseAutoFocus` returns focus to
+  the trigger while the composer mounts and autofocuses. Ordering here decides
+  whether the reader lands in the composer or back on the Bucket button. Needs
+  a browser; the source cannot answer it.
+- **Keyboard traversal and 80dvh rhythm** — same limit.
+
+## Final checklist
+
+| Item | Result |
+|---|---|
+| Empty state composed, not announced | ✅ icon + headline + one supporting line + action |
+| Starts at the top of the dialog | ✅ statically (`content-start` on both dialog branches); rendered check unverified |
+| Exactly one primary affordance | ✅ and it is the only button in the block |
+| Action opens the existing composer | ✅ same `CreateBuildDialog`, opened parked |
+| A created card lands in the Bucket | ✅ mechanism: `defaultStartImmediately=false` + toast "Card parked in Bucket"; **not pinned by a test** (recorded as skipped in `verification/tests.json`) |
+| No action on a hill pile | ✅ none passed, none rendered, pinned |
+| No action in the composer-mounted copy | ✅ 2-arg call, same pin covers the render |
+| Honest copy | ⚠️ S1 — the composer's title contradicts the parked default |
+| Design-system vocabulary | ✅ existing surface + existing icons + named type steps |
+| Destructive/blast-radius honesty | n/a — nothing destructive |
+| Gates | ⚠️ UI gates green (`card-design-tokens` 14/14, `card-surface-consistency` 9/9, bucket suites 10/10); `quality:shape` red on B1 |
+
+## Rework requested
+
+1. **B1** — delete the unused `dialogBody` helper (or use it in place of
+   `emptyBlock`). One line; unblocks the commit gate.
+2. **S1** — make the composer's title agree with the default it was opened
+   with. Copy-sized change in `create-build-dialog.tsx`.
+
+S2, S3 and the notes are recorded, not demanded — the appetite is `Lean` and
+none of them is a defect in behaviour.

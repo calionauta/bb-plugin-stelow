@@ -1,0 +1,73 @@
+{
+  "checks": [
+    {
+      "id": "new-tests-green",
+      "status": "passed",
+      "evidence": "cd /home/deploy/tmp/bco-empty-state (branch fix/bucket-empty-state-action @ b2c37703, clean tree) && node --test tests/bucket-gallery-empty.test.mjs -> ok 1..4, # tests 4, # pass 4, # fail 0. Tests: 'the empty gallery renders no button when the host supplies no action'; 'a supplied action renders exactly one button, which runs that action once'; 'BucketGalleryButton opens its gallery carrying the createAction it was given'; 'the composer's open reset keeps the parked default the empty Bucket asks for'."
+    },
+    {
+      "id": "red-proof-no-action-is-load-bearing",
+      "status": "passed",
+      "evidence": "Mutated components/board/gallery-empty.tsx to render <Button onClick={action?.run}>{action?.label ?? \"New card\"}</Button> unconditionally (the `action ? ... : null` conditional removed): node --test tests/bucket-gallery-empty.test.mjs -> 'not ok 1 - the empty gallery renders no button when the host supplies no action', ok 2, ok 3, ok 4, # pass 3 # fail 1. Restored from a byte copy: md5 13fd22b194291e2a2859597a7b12f627 matched the pre-mutation file and the suite went 4/4 again. This is the acceptance pin 'a test pins that the gallery renders no action when its host passes none'."
+    },
+    {
+      "id": "red-proof-prop-reaches-the-dialog",
+      "status": "passed",
+      "evidence": "Mutated components/board/card-gallery.tsx:330 useBucketGallery(cards, onOpenCard, createAction) -> useBucketGallery(cards, onOpenCard): 'not ok 3 - BucketGalleryButton opens its gallery carrying the createAction it was given', ok 1, ok 2, ok 4, # pass 3 # fail 1. Restored: md5 c4684ee5684d116fe3894580e1f7a0ff matched, 4/4 green."
+    },
+    {
+      "id": "red-proof-parked-composer-default",
+      "status": "passed",
+      "evidence": "Mutated components/creation/create-build-dialog.tsx:115 inside resetOnOpen, setStartImmediately(defaultStartImmediately) -> setStartImmediately(true): 'not ok 4 - the composer's open reset keeps the parked default the empty Bucket asks for', ok 1-3, # pass 3 # fail 1. Restored from a byte copy; `git status --short` empty afterwards, so the file is identical to HEAD again."
+    },
+    {
+      "id": "test-wired-into-suite",
+      "status": "passed",
+      "evidence": "package.json test:bucket ends with '&& node --test tests/bucket-gallery-empty.test.mjs'; `npm run test:bucket` -> 48 pass + 20 pass + 8 pass + 4 pass, 0 fail across the four node --test invocations."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "`npm test` on the pristine tree (/home/deploy/tmp/bco-full-test.log) -> EXIT=0; tally of the '# tests/# pass/# fail' summaries: tests 1835, pass 1835, fail 0, skipped 0; `grep -c '^not ok'` -> 0."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "`npm run typecheck` (tsc --noEmit) -> TYPECHECK_EXIT=0, no output."
+    },
+    {
+      "id": "shape-and-lint-baseline",
+      "status": "passed",
+      "evidence": "`npm run quality:shape` -> QUALITY_SHAPE_EXIT=0: 'source shape ok: 11 source file(s) ... no changed line over 160 characters', 'source budgets: 11 changed owned files ... debt baseline 207d0d48...' with only an inherited over-budget note (create-build-dialog.tsx:useCreateBuildSubmit#1 53 lines, baseline 57), 'lint ok: 39 finding(s), all inherited \u2014 39 recorded in scripts/lint-baseline.json'. `npx oxlint tests/bucket-gallery-empty.test.mjs components/board/gallery-empty.tsx` -> no findings, exit 0. The previous run's only failure (no-unused-vars on `dialogBody` at tests/bucket-gallery-empty.test.mjs:97) is gone: `rg -n dialogBody tests/` returns nothing."
+    },
+    {
+      "id": "acceptance-anchored-at-top",
+      "status": "passed",
+      "evidence": "components/board/card-gallery.tsx:202 passes className=\"content-start overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]\"; components/ui/dialog.tsx merges className last into both branches (desktop DialogPrimitive.Content cn at ~line 380, compact drawer cn at ~line 359 with the caller className before the final max-w-none), so content-start reaches the 80dvh grid and the empty block sits at the top next to where tiles start. Caveat: origin/master (207d0d48, PR #570) already carries the identical content-start class in its own card-gallery.tsx:175 \u2014 the anchoring half of this card is duplicated work after a rebase; only the composed empty state and the action are still unique to it."
+    },
+    {
+      "id": "acceptance-no-phantom-affordance",
+      "status": "passed",
+      "evidence": "GalleryEmpty renders the Button only under `action ? ... : null` (components/board/gallery-empty.tsx:30) and the hook maps an absent createAction to undefined (card-gallery.tsx:311). Every non-Bucket host passes none: components/board/hill-board.tsx:117 <CardGalleryDialog> has no action prop; components/panels/track-panel.tsx:62 and :243 call useBucketGallery with two arguments; the gallery mounted inside the composer comes from build-panel.tsx:139, also a two-argument call. Only BuildHeaderActions supplies createAction (build-header-actions.tsx:45)."
+    },
+    {
+      "id": "acceptance-action-opens-parked-composer",
+      "status": "passed",
+      "evidence": "Static trace of the one path that carries the action: components/panels/build-panel.tsx:205 onCreateFromBucket={dialogs.openParkedCreate} -> build-panel-view.tsx:308 -> build-header-actions.tsx:45 createAction={...} -> card-gallery.tsx:330 -> useBucketGallery -> :311 action -> :297 createFromEmpty closes the gallery then runs it -> openParkedCreate sets createParked=true (build-panel.tsx:136) -> build-panel-dialogs.tsx:92 defaultStartImmediately={!props.createParked} = false -> create-build-dialog.tsx:196 title follows the default and :115 resetOnOpen restores it. A card created there starts parked, which is the state the Bucket holds. NOT observed in a browser: no rendered 80dvh dialog, no click, no created card \u2014 this is source reasoning plus the rendered-tree pins above."
+    },
+    {
+      "id": "branch-integrates-with-current-master",
+      "status": "failed",
+      "evidence": "The branch was cut from 14265e60 (0.106.0) but origin/master is now 207d0d48 (PR #570, the sibling Bucket-gallery toolbar card, merged ~20 minutes after this branch started). `git merge-tree --write-tree HEAD origin/master` exits 1 with `git merge --no-commit origin/master` in a throwaway worktree showing 5 conflict hunks in 3 files: components/board/card-gallery.tsx (3 hunks \u2014 master extracted BucketGalleryHeader/BucketGalleryHeader props and imports while this branch kept an inline BucketSortControl and rewrote the same dialog body and content area), package.json (1 hunk \u2014 both sides appended a test file to the test:bucket chain: this branch tests/bucket-gallery-empty.test.mjs, master tests/bucket-gallery-toolbar.test.mjs; the resolution is both), tests/bucket-topology.test.mjs (1 hunk \u2014 the same content-start assertion, differently worded). So the branch cannot be merged or PR'd as it stands, and after a rebase master's toolbar test (tests/bucket-gallery-toolbar.test.mjs, tests/helpers/bucket-gallery.mjs, components/board/bucket-gallery-header.tsx) will run for the first time against this branch's rewritten card-gallery.tsx \u2014 none of it is exercised by this artifact's green runs, which all ran on the branch's own stale base. Probe worktree removed; the branch worktree is clean at b2c37703."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Verified tree: /home/deploy/tmp/bco-empty-state, branch fix/bucket-empty-state-action, HEAD b2c37703 ('chore: patch the two advisories the security gate reads') on top of 30701004 ('feat: compose the Bucket's empty state and give it a way out'), 0.106.0 base 14265e60, `git status --short` empty before and after every mutation.",
+    "The workflow's own checkout (/home/deploy/repos/bb-plugin-stelow, fix/bucket-gallery-toolbar) does not contain this card's change; all commands ran in the card's worktree, which is the checkout of record recorded by the previous verification run.",
+    "All test gates are green: new file 4/4, test:bucket 80/80 across four invocations, full `npm test` 1835/1835 exit 0, typecheck exit 0, quality:shape exit 0 (39 inherited lint findings, none new), oxlint clean.",
+    "All three behavior pins were observed failing under a targeted mutation and passing again after restore from byte copies with matching md5 (gallery-empty.tsx 13fd22b194291e2a2859597a7b12f627, card-gallery.tsx c4684ee5684d116fe3894580e1f7a0ff, create-build-dialog.tsx restored to HEAD-clean status).",
+    "Four acceptance criteria: three hold in the branch's tree with static and rendered-tree evidence; the browser step (open an empty Bucket at 80dvh, press the action, see the card land) was not performed in this environment and is claimed only as source reasoning.",
+    "The single failure is integration, not behavior: origin/master moved to 207d0d48 (#570) after this branch was cut, and merging produces 5 conflict hunks in card-gallery.tsx, package.json and tests/bucket-topology.test.mjs \u2014 the same file the card rewrote, plus a duplicated content-start anchor that #570 already shipped. Rework is a rebase onto origin/master (keep BucketGalleryHeader, re-add the action prop and the composed empty state on top of it, keep both test files in the test:bucket chain) followed by a re-run of this artifact against the merged tree."
+  ]
+}

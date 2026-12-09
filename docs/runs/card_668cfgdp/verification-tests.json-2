@@ -1,0 +1,68 @@
+{
+  "checks": [
+    {
+      "id": "new-test-green",
+      "status": "passed",
+      "evidence": "cd /home/deploy/tmp/bco-empty-state && node --test tests/bucket-gallery-empty.test.mjs -> # tests 3, # pass 3, # fail 0"
+    },
+    {
+      "id": "red-proof-conditional-action",
+      "status": "passed",
+      "evidence": "mutated components/board/gallery-empty.tsx to render the Button unconditionally (action?.run / action?.label ?? \"New card\"): not ok 1 - the empty gallery renders no button when the host supplies no action; ok 2, ok 3; # pass 2 # fail 1. Restored, md5 13fd22b194291e2a2859597a7b12f627 matched the pre-mutation copy and the file went 3/3 green again."
+    },
+    {
+      "id": "red-proof-prop-passthrough",
+      "status": "passed",
+      "evidence": "mutated components/board/card-gallery.tsx: useBucketGallery(cards, onOpenCard, createAction) -> useBucketGallery(cards, onOpenCard): not ok 3 - BucketGalleryButton opens its gallery carrying the createAction it was given; ok 1, ok 2; # pass 2 # fail 1. Restored, md5 c4684ee5684d116fe3894580e1f7a0ff matched, 3/3 green."
+    },
+    {
+      "id": "test-wired-into-suite",
+      "status": "passed",
+      "evidence": "package.json test:bucket now ends with 'node --test tests/bucket-gallery-empty.test.mjs'; npm run test:bucket -> 48 pass + 20 pass + 8 pass + 3 pass, 0 fail. The full suite (which runs test:bucket) also ran it: EXIT=0."
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) -> TYPECHECK_EXIT=0, no output."
+    },
+    {
+      "id": "lint-baseline",
+      "status": "failed",
+      "evidence": "npm run quality:shape -> QUALITY_SHAPE_EXIT=1, 'FAIL: 1 new lint finding(s)'. npx oxlint tests/bucket-gallery-empty.test.mjs -> 'no-unused-vars: Function 'dialogBody' is declared but never used'. grep confirms dialogBody appears only at its definition (tests/bucket-gallery-empty.test.mjs:97). Simulating scripts/git-hooks/pre-commit (lint + check-lint-baseline + quality:shape + suite-wiring) -> PRECOMMIT_GATE_EXIT=1. The 39 other findings are recorded in scripts/lint-baseline.json and do not fail the gate."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test on /home/deploy/tmp/bco-empty-state -> EXIT=0; tally from the log: tests 1834, pass 1834, fail 0, 0 'not ok' lines."
+    },
+    {
+      "id": "anchor-at-top-of-surface",
+      "status": "passed",
+      "evidence": "components/board/card-gallery.tsx passes className=\"content-start overflow-y-auto md:h-[80dvh] md:w-[80vw] md:max-w-[80vw]\"; components/ui/dialog.tsx merges that className last into both branches (desktop DialogPrimitive.Content grid at ~line 380, and CompactFullscreenContent's grid at ~line 359), so content-start reaches the 80dvh box and the compact drawer. The class string is pinned by the updated tests/bucket-topology.test.mjs assertion, green in npm run test:bucket."
+    },
+    {
+      "id": "no-phantom-affordance",
+      "status": "passed",
+      "evidence": "GalleryEmpty renders the Button only when action is truthy, and test 1 counts zero buttons inside the [data-gallery-empty] block when no action is passed. rg over the tree shows the three non-Bucket hosts pass no action: components/board/hill-board.tsx:117 <CardGalleryDialog> has no action prop; components/panels/track-panel.tsx calls useBucketGallery with 2 args twice; the composer-mounted gallery (components/panels/build-panel.tsx:139) also passes 2 args, while only build-header-actions.tsx:45 supplies createAction."
+    },
+    {
+      "id": "parked-default-pinned",
+      "status": "skipped",
+      "skipReason": "No test on this branch references defaultStartImmediately or createParked (rg over tests/ returns nothing), so the 'created card lands in the Bucket' half of acceptance has no executable pin. The ticket only requires the no-action pin, which exists."
+    },
+    {
+      "id": "browser-e2e",
+      "status": "skipped",
+      "skipReason": "The implementation is uncommitted in /home/deploy/tmp/bco-empty-state, a worktree that is not the plugin path registered in the running BB. A live 80dvh check requires building and reloading the live plugin into this daemon, which is out of scope for the tests task and would disturb the running BB thread."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Verified against /home/deploy/tmp/bco-empty-state, branch fix/bucket-empty-state-action (base 14265e60 = 0.106.0), where the card's implementation is uncommitted; the origin checkout /home/deploy/repos/bb-plugin-stelow is on fix/bucket-gallery-toolbar and does not contain the empty-state change.",
+    "npm test -> exit 0, 1834 tests pass, 0 fail.",
+    "npm run test:bucket -> 48/48 + 20/20 + 8/8 + 3/3 pass (the new file is the last band).",
+    "npm run typecheck -> exit 0; npm run lint -> exit 0 with 41 inherited warnings.",
+    "npm run quality:shape -> exit 1: tests/bucket-gallery-empty.test.mjs declares an unused dialogBody helper (line 97), which check-lint-baseline classifies as a NEW finding; a simulated pre-commit hook run also exits 1.",
+    "Both red-proofs were observed: unconditional button -> test 1 red; dropped createAction -> test 3 red; each mutation failed exactly one test and the files were restored byte-for-byte (md5 verified)."
+  ]
+}

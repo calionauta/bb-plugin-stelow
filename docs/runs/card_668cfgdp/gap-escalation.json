@@ -1,0 +1,66 @@
+{
+  "scopes": [],
+  "claims": [
+    {
+      "path": "FEATURES.md",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/board/card-gallery.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/board/gallery-empty.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/board/gallery-tiles.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/creation/create-build-dialog.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/panels/build-header-actions.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/panels/build-panel-dialogs.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/panels/build-panel-view.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "components/panels/build-panel.tsx",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "tests/bucket-gallery-empty.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "tests/bucket-topology.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    },
+    {
+      "path": "tests/debt-baseline.test.mjs",
+      "owner": "card_668cfgdp",
+      "status": "released"
+    }
+  ],
+  "status": "verified"
+}
