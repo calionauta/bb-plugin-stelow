@@ -9,14 +9,7 @@ import { parseAskGroups } from "../../../lib/question-batch.mjs";
 import { flagValue } from "../../../lib/cli-argv.mjs";
 import { englishQuestionContentError } from "../../../lib/question-presentation.mjs";
 import { retiredQuestionVocabularyError } from "../../../lib/retired-question-vocabulary.mjs";
-import {
-  SPLIT_KEEP_LABEL,
-  splitEligibility,
-  validateSplitAskOptions,
-  validateSplitSlices,
-  withStandardSplitDisclosure,
-} from "../../../lib/split-proposal.mjs";
-import { splitQuestionText } from "../../../lib/question-presentation.mjs";
+import { shadowRecord } from "../../../lib/question-ownership.mjs";
 import { parseWorkflowConfig } from "../../../lib/workflow-config.mjs";
 import { SCOPE_ADJUST_TAG } from "../../../lib/question-gate.mjs";
 import { refuse, type Refusal } from "./cli-contract.js";
@@ -24,7 +17,7 @@ import type { CliDeps, PendingAsk } from "./cli-deps.js";
 import type { WorkerCard } from "../../workers-types.js";
 
 export const ASK_USAGE =
-  "Usage: bb stelow ask --thread <thr_id> [--tag split|scope-adjust] --question <text> [--multiple] "
+  "Usage: bb stelow ask --thread <thr_id> --owner product|flow|blocked [--tag split|scope-adjust] --question <text> [--multiple] "
   + "--option <label> [--selected] [--recommended] [--needs-note] [--desc <text>] [--preview <text>] [--artifact <path>]...";
 
 /** Machine tags a worker ask can carry. `split` owns split mechanics;
@@ -62,6 +55,9 @@ export type AskGroup = {
 export type AskIntent = {
   threadId: string;
   tag: AskTag;
+  // product | flow | blocked; null when omitted (the gate then refuses when
+  // required). Machine tags default to product in gateAsk.
+  owner: string | null;
   groups: AskGroup[];
   batched: boolean;
 };
@@ -78,6 +74,7 @@ export function parseAskIntent(
   if ("refusal" in scanned) return scanned;
   const tag = askTag(scanned.tag);
   if ("refusal" in tag) return tag;
+  const owner = scanned.owner.trim() ? scanned.owner.trim() : null;
   const parsed = parseAskGroups(scanned.askArgv);
   if (!threadId) return refuse({ exitCode: 2, stderr: "Missing --thread <thr_id>." });
   if (parsed.error || !parsed.groups)
@@ -107,12 +104,17 @@ export function parseAskIntent(
   return {
     threadId,
     tag: tag.tag,
+    owner,
     groups,
     batched: groups.length > 1,
   };
 }
 
-type AskArgv = { askArgv: string[]; tag: "split" | typeof SCOPE_ADJUST_TAG | "other" | null } | Refusal;
+type AskArgv = {
+  askArgv: string[];
+  owner: string;
+  tag: "split" | typeof SCOPE_ADJUST_TAG | "other" | null;
+} | Refusal;
 
 /** Worker tags are machine-readable: `split` for card-split proposals at
  * triage, `scope-adjust` for scope IN/OUT confirms. Any other value refuses
@@ -133,10 +135,16 @@ function askTag(raw: "split" | typeof SCOPE_ADJUST_TAG | "other" | null): { tag:
  * everything else is the question parser's business. */
 function scanAskArgv(argv: string[]): AskArgv {
   const tagValues: string[] = [];
+  const ownerValues: string[] = [];
   const askArgv: string[] = [];
   for (let index = 1; index < argv.length; index++) {
     if (argv[index] === "--tag") {
       tagValues.push(argv[index + 1] ?? "");
+      index++;
+      continue;
+    }
+    if (argv[index] === "--owner") {
+      ownerValues.push(argv[index + 1] ?? "");
       index++;
       continue;
     }
@@ -149,6 +157,7 @@ function scanAskArgv(argv: string[]): AskArgv {
   }
   return {
     askArgv,
+    owner: ownerValues.length > 0 ? ownerValues[ownerValues.length - 1]! : "",
     tag:
       tagValues.length > 0
         ? (tagValues[tagValues.length - 1] as "split" | typeof SCOPE_ADJUST_TAG | "other")
@@ -208,8 +217,13 @@ export async function gateAsk(
   tag: AskTag,
   groups: AskGroup[],
   argv: string[],
+  owner: string | null = null,
 ): Promise<Refusal | null> {
   const gateCard = deps.getCard(cardId);
+  // A machine tag already classifies the ask: split and scope-adjust change
+  // scope by definition, so they are product and need no --owner. A standard
+  // ask must name its owner; the gate refuses a missing one with both exits.
+  const effectiveOwner = owner ?? (tag !== null ? "product" : null);
   const decision = decideAskGate({
     liveCount: liveAsks.length,
     expiredCount: deps.openExpiredQuestionIds(cardId).length,
@@ -220,9 +234,36 @@ export async function gateAsk(
     forced: argv.includes("--force"),
     groups,
     reviewMode: gateCard ? await readCardReviewMode(deps, gateCard) : null,
+    owner: effectiveOwner ?? undefined,
+    ownerRequired: tag === null,
   });
   if (decision.allowed) return null;
   return refuse({ exitCode: decision.code, stderr: decision.reason! });
+}
+
+/**
+ * Shadow record for a valid `flow` ask. Nothing about the card changes: the ask
+ * still opens. The record is an action-log entry (measurement reads it) plus a
+ * trail comment naming the rule that would have answered (a person can see and,
+ * once enforcing, challenge it). Non-flow owners record nothing.
+ */
+export function recordShadowOwnership(
+  deps: CliDeps,
+  cardId: string,
+  owner: string | null,
+  groups: AskGroup[],
+): void {
+  const record = shadowRecord({ cardId, owner, groups });
+  if (!record) return;
+  deps.actions?.record({ kind: "question.ownership", outcome: "ok", cardId, detail: record });
+  const answer = record.ruleId ? `rule ${record.ruleId} -> ${record.decision}` : "no rule names it yet";
+  deps.logCardComment(
+    cardId,
+    "card",
+    cardId,
+    "agent",
+    `Decided by the agent (shadow): ${answer}. The ask still reaches you this cycle.`,
+  );
 }
 
 /**
@@ -291,107 +332,5 @@ export async function declareAskContracts(
   return null;
 }
 
-/** A split proposal ask (lib/split-proposal): options are proposed child
- * cards, recorded by the host and executed by `bb stelow split` after
- * approval. Validated and stored BEFORE the blocking call — a refused shape
- * never pings the human. */
-export async function recordSplitProposal(
-  deps: CliDeps,
-  cardId: string,
-  groups: AskGroup[],
-): Promise<Refusal | null> {
-  const shape = splitAskShape(groups);
-  if (shape) return shape;
-  const gate = await splitAskGate(deps, cardId);
-  if (gate) return gate;
-  return persistSplitProposal(deps, cardId, groups[0]!);
-}
-
-/** A split ask is exactly one multi-select question: the proposed cards are
- * its options, plus one keep option the renderer and the executor own. */
-function splitAskShape(groups: AskGroup[]): Refusal | null {
-  if (groups.length !== 1)
-    return refuse({
-      exitCode: 2,
-      stderr:
-        'A split ask carries exactly one question: the proposed cards as its options, plus one "Keep as one card" option.',
-    });
-  if (!groups[0]!.multiple)
-    return refuse({
-      exitCode: 2,
-      stderr:
-        "A split ask must use --multiple so the user can approve more than one substantial deliverable (or choose Keep as one card).",
-    });
-  return null;
-}
-
-/** Single-source split gate (lib/split-proposal): state.md is truth, never the
- * DB cache. */
-async function splitAskGate(
-  deps: CliDeps,
-  cardId: string,
-): Promise<Refusal | null> {
-  const splitCard = deps.getCard(cardId);
-  if (!splitCard) return refuse({ exitCode: 2, stderr: `Unknown card "${cardId}".` });
-  const gate = splitEligibility({
-    kind: splitCard.kind,
-    stage: await deps.cardStageSlug(splitCard),
-  });
-  if (!gate.ok) return refuse({ exitCode: 2, stderr: gate.error! });
-  return null;
-}
-
-function persistSplitProposal(
-  deps: CliDeps,
-  cardId: string,
-  group: AskGroup,
-): Refusal | null {
-  const options = group.options;
-  const invalidOptions = validateSplitAskOptions(options);
-  if (invalidOptions) return refuse({ exitCode: 2, stderr: invalidOptions });
-  const slices = proposedSlices(options);
-  const invalid = validateSplitSlices(slices);
-  if (invalid) return refuse({ exitCode: 2, stderr: invalid });
-  // The worker supplies the candidate slices, but the host owns the irreversible
-  // semantics. State each consequence once: candidates are a multi-select,
-  // while the keep option is an exclusive alternative handled by the renderer
-  // and the split executor.
-  group.question = splitQuestionText(group.question);
-  deps.db
-    .prepare(
-      "INSERT OR REPLACE INTO split_proposals (card_id, question, slices, selected, asked_at, answered_at, consumed_at, created) VALUES \
-(?, ?, ?, NULL, ?, NULL, NULL, '[]')",
-    )
-    .run(cardId, group.question, JSON.stringify(slices), deps.now());
-  return null;
-}
-
-/** The proposed child cards: every option except the keep option, which is
- * the human's veto rather than a slice. */
-function proposedSlices(
-  options: AskOption[],
-): Array<{ title: string; desc: string | undefined }> {
-  return options
-    .filter(
-      (option) => option.label.trim().toLowerCase() !== SPLIT_KEEP_LABEL.toLowerCase(),
-    )
-    .map((option) => ({ title: option.label, desc: option.description }));
-}
-
-/** Standard questions at the split point read like split decisions but
- * execute nothing: host-append the consequence disclosure to every group (live
- * form and persisted expired rows carry it alike), decided through the same
- * shared gate on slug truth. */
-export async function discloseStandardSplit(
-  deps: CliDeps,
-  cardId: string,
-  groups: AskGroup[],
-): Promise<void> {
-  const card = deps.getCard(cardId);
-  const stage = card ? await deps.cardStageSlug(card) : null;
-  if (!card) return;
-  const gate = splitEligibility({ kind: card.kind, stage });
-  if (!gate.ok) return;
-  for (const group of groups)
-    group.question = withStandardSplitDisclosure(group.question);
-}
+// Split-proposal mechanics live in cli-ask-split; re-exported so callers keep one import.
+export { recordSplitProposal, discloseStandardSplit } from "./cli-ask-split.js";

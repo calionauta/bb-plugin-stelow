@@ -209,6 +209,11 @@ const METRIC_OWNERS_OUTSIDE = new Map([
     "lib/rework-metrics.mjs",
     "the rework rate — it deliberately resolves null for a single-round card, and its own test pins that; listed here so it is a decision, not an oversight",
   ],
+  [
+    "lib/question-ownership-metrics.mjs",
+    "shadow measurement of flow questions and parked hours — feeds the worker's decision "
+      + "to enforce, returns no board rate; its own test pins that unanswered rows add no hours",
+  ],
 ]);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

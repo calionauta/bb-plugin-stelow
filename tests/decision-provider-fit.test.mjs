@@ -62,7 +62,7 @@ assert.equal(needsSchemaForPoint("no-such-point"), "jev", "unknown points fail c
 // The served list is derived, never pasted: adding a Choice point updates it.
 assert.deepEqual(
   pointsServedBySchema("labels").sort(),
-  ["Preset tier", "Triage intent"],
+  ["Preset tier", "Question ownership", "Triage intent"],
   "labels serve exactly the Choice points",
 );
 assert.equal(

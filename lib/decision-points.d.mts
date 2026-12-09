@@ -5,6 +5,7 @@ export declare const DECISION_POINT_INBOX_SEVERITY: string;
 export declare const DECISION_POINT_RETRY_TRANSIENT: string;
 export declare const DECISION_POINT_PRESET_TIER: string;
 export declare const DECISION_POINT_STRATEGY_SUGGESTION: string;
+export declare const DECISION_POINT_QUESTION_OWNERSHIP: string;
 
 export declare const PRESET_JUDGE_POINTS: string[];
 

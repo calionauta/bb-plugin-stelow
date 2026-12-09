@@ -8,7 +8,7 @@ import { callsNamed, firstCall, cliHarness } from "./helpers/cli-harness.mjs";
 test("ask refuses a thread that owns no card", async () => {
   const { invoke, calls } = cliHarness();
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_other",
     "--question",
@@ -30,7 +30,7 @@ test("ask refuses a thread that owns no card", async () => {
 test("ask refuses --locale: question content is English-only", async () => {
   const { invoke, calls } = cliHarness();
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--question",
@@ -46,7 +46,7 @@ test("ask refuses --locale: question content is English-only", async () => {
 test("ask refuses an unknown --tag by name", async () => {
   const { invoke, calls } = cliHarness();
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--tag",
@@ -64,7 +64,7 @@ test("ask with an open question refuses before the human is pinged again", async
     pendingAsks: [{ id: "int_1", status: "pending" }],
   });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--question",
@@ -85,7 +85,7 @@ test("a placeholder probe never reaches the human", async () => {
   // interrupted a human with a nonsense form. The ask never fired.
   const { invoke, calls } = cliHarness();
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--question",
@@ -113,7 +113,7 @@ test("an unanswered ask is persisted as an expired row, never dropped", async ()
     requestInput: () => ({ outcome: "cancelled", reason: "timeout" }),
   });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--question",
@@ -153,7 +153,7 @@ test("an answered ask cancels its early sync kick instead of leaking the timer",
   globalThis.clearTimeout = (timer) => { cleared.push(timer); };
   try {
     const result = await invoke([
-      "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
+      "ask", "--owner", "product", "--thread", "thr_worker", "--question", "Which slice ships first?",
       "--option", "First slice ships first", "--option", "Second slice ships first",
     ]);
     assert.equal(result.exitCode, 0);
@@ -179,7 +179,7 @@ test("a persisted timeout ask kicks an early sync for its expired rows", async (
   globalThis.clearTimeout = (timer) => { cleared.push(timer); };
   try {
     const result = await invoke([
-      "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
+      "ask", "--owner", "product", "--thread", "thr_worker", "--question", "Which slice ships first?",
       "--option", "First slice ships first", "--option", "Second slice ships first",
     ]);
     assert.equal(result.exitCode, 1);
@@ -204,7 +204,7 @@ test("a submitted ask records the split selection the executor trusts", async ()
     }),
   });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--tag",
@@ -238,7 +238,7 @@ test("a submitted ask records the split selection the executor trusts", async ()
 test("a split ask needs exactly one keep option", async () => {
   const { invoke, calls } = cliHarness({ stage: "triage" });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--tag",
@@ -263,7 +263,7 @@ test("a split ask needs exactly one keep option", async () => {
 test("a split ask refuses --needs-note: proposals have no note box", async () => {
   const { invoke, calls } = cliHarness({ stage: "triage" });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--tag",
@@ -291,7 +291,7 @@ test("a split ask refuses --needs-note: proposals have no note box", async () =>
 test("a split ask refuses a preselected keep: the veto stays the human's call", async () => {
   const { invoke, calls } = cliHarness({ stage: "triage" });
   const result = await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--tag",
@@ -319,7 +319,7 @@ test("a split ask refuses a preselected keep: the veto stays the human's call", 
 test("a standard ask at the split point carries the consequence disclosure", async () => {
   const { invoke, calls } = cliHarness({ stage: "triage" });
   await invoke([
-    "ask",
+    "ask", "--owner", "product",
     "--thread",
     "thr_worker",
     "--question",
@@ -346,7 +346,7 @@ test("a submitted standard answer mentioning split points at the formal split no
     requestInput: () => ({ outcome: "submitted", value: { answers: ["Split A and B"] } }),
   });
   const result = await invoke([
-    "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
+    "ask", "--owner", "product", "--thread", "thr_worker", "--question", "Which slice ships first?",
     "--option", "First slice ships first", "--option", "Second slice ships first",
   ]);
   assert.equal(result.exitCode, 0);
@@ -362,7 +362,7 @@ test("a submitted standard answer without a split mention keeps the base reminde
     requestInput: () => ({ outcome: "submitted", value: { answers: ["First slice ships first"] } }),
   });
   const result = await invoke([
-    "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
+    "ask", "--owner", "product", "--thread", "thr_worker", "--question", "Which slice ships first?",
     "--option", "First slice ships first", "--option", "Second slice ships first",
   ]);
   assert.equal(result.exitCode, 0);

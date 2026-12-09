@@ -11,6 +11,7 @@ import {
   discloseStandardSplit,
   gateAsk,
   parseAskIntent,
+  recordShadowOwnership,
   recordSplitProposal,
   verifyAskSurface,
   type AskGroup,
@@ -47,11 +48,12 @@ async function askRefusals(
   deps: CliDeps,
   cardId: string,
   liveAsks: PendingAsk[],
-  intent: { tag: AskTag; groups: AskGroup[] },
+  intent: { tag: AskTag; owner: string | null; groups: AskGroup[] },
   argv: string[],
 ): Promise<Refusal | null> {
-  const gated = await gateAsk(deps, cardId, liveAsks, intent.tag, intent.groups, argv);
+  const gated = await gateAsk(deps, cardId, liveAsks, intent.tag, intent.groups, argv, intent.owner);
   if (gated) return gated;
+  recordShadowOwnership(deps, cardId, intent.owner, intent.groups);
   const contracts = await declareAskContracts(
     deps,
     cardId,

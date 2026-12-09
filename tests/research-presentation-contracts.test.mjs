@@ -8,6 +8,7 @@ import {
   serverWorkerRetry,
   cliAsk,
   cliAskRun,
+  cliAskSplit,
   app,
   boardCards,
   routeAdapters,
@@ -221,7 +222,7 @@ assert.doesNotMatch(
   "no detached Show label explains the read filter",
 );
 assert.match(
-  cliAsk,
+  cliAskSplit,
   /group\.question = splitQuestionText\(group\.question\)/,
   "the split question is host-enriched in English before it reaches the user",
 );

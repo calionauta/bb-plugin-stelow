@@ -18,6 +18,10 @@ export declare function decideAskGate(input: {
   forced?: unknown;
   groups?: unknown;
   reviewMode?: unknown;
+  owner?: unknown;
+  ownerRequired?: boolean;
+  declaredScopeFiles?: string[];
+  scopeReadable?: boolean;
 }): { allowed: boolean; reason: string | null; code: 0 | 1 | 2 };
 
 /* from lib/scope-ask-gate.d.mts */

@@ -1173,6 +1173,20 @@ Source of truth for "what can this plugin do"; see `AGENTS.md`
 ## 3. Decide and unblock
 *When the agent needs me, I want to answer or approve fast.*
 
+- **A question reaches me only when its answer changes what ships**
+  (`lib/question-ownership.mjs`, `lib/question-policy.mjs`). Every
+  `bb stelow ask` names an owner — `product`, `flow`, or `blocked` — and a
+  missing one is refused with both exits named, so an unclassifiable question
+  defaults to product rather than to nothing. The flow guard is by shape, not
+  by the label: a `flow` ask whose options change scope, acceptance, cost, or a
+  file outside the card's declared scope is refused and redirected to
+  `product`, because a worker that avoids asking would otherwise just relabel.
+  A genuinely `flow` ask (a how/when choice) is recorded in shadow this cycle —
+  the `question-ownership` point (rules-first, no model call) names the rule and
+  the would-be decision in the action log and a card trail comment — and the
+  question still reaches me. Suppressing it, the decided row, and the challenge
+  door wait for the measured flow share and parked hours.
+
 - **Inbox** (`InboxPanel`, `listNotifications`). **Needs attention**
   (question/error/paused, whether already read), recent completions, an All-clear empty state,
   resolved history last, read; per-item **Mark as read** / **Show again**

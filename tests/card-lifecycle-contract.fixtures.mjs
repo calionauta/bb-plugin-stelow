@@ -51,6 +51,10 @@ export const cliAskRun = readFileSync(
   join(root, "server", "runtime", "cli", "cli-ask.ts"),
   "utf8",
 );
+export const cliAskSplit = readFileSync(
+  join(root, "server", "runtime", "cli", "cli-ask-split.ts"),
+  "utf8",
+);
 export const cliDone = [
   readFileSync(join(root, "server", "runtime", "cli", "cli-done.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "cli", "cli-done-build.ts"), "utf8"),
