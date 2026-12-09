@@ -1,0 +1,101 @@
+{
+  "verdict": "needs-revision",
+  "findings": [
+    {
+      "id": "confirm-upsert-guard-hole",
+      "severity": "high",
+      "evidence": "Confirmed against the code. `upsertPreset` rewrites the provider of an existing row: `writePreset` runs `UPDATE presets SET name = ?, provider_id = ?, model_id = ? ...` (`server/preset-handler-crud.ts:215`), and the only provider-aware guard on that path is `assertProviderHonoursReasoningLevel` (`:154`, reasoning levels only). The editor sends the row's id, so a save is an update: `savePayload` returns `id: form.id` (`components/settings/preset-manager-crud.ts`, `savePayload`), and the row's Edit button is unconditional — it is rendered for every preset, including built-ins and the designated one (`components/settings/preset-manager-preset-row.tsx:102-112`). So editing the currently designated generation preset to a `full`-only provider leaves `generation_preset` untouched and reproduces the exact state S3 exists to prevent. Shape alternative D rejected refusing a `pi` preset at creation (a `pi` worker preset is legitimate); the narrower rule the reviewer proposes — refuse an upsert that retargets the designated generation preset — is compatible with D and is the missing half."
+    },
+    {
+      "id": "confirm-exit-only-on-band-fallback",
+      "severity": "high",
+      "evidence": "Confirmed. `resolveGenerationPreset` sets `source: resolved.presetId === generation?.id ? \"board\" : resolved.presetId ? \"band\" : null` (`server/drafting.ts:120-136`), so a legacy, imported or upsert-created designation on `pi` resolves as a board preset. Spec S1 appends the named exit only 'When the preset that ran was the band fallback', and the shape's own test pins the same narrow trigger ('the exit sentence when `getGenerationPresetId()` returns `null`', shape §4-D1). The ticket requires the same named message for 'no designation' and 'designation that can never host a disposable'; the second state would ship with the host message and no configuration exit, reachable after this fix through finding 1 and through any pre-existing row."
+    },
+    {
+      "id": "partial-empty-candidate",
+      "severity": "low",
+      "evidence": "Half confirmed, and the review's own evidence argues against its severity. S2 defines `undesignatableMessage(providerId, workingProviderIds)` and acceptance 3 requires naming 'at least one provider that works', but the empty list has no defined copy — true. What does not hold is the parenthetical 'this host's default provider is `full`-only': `readProviderRoster` maps the whole roster (`server/preset-handler-crud.ts:28-46`), not the default, and shape §2.4 records six providers declaring `accept-edits`, so the empty case needs a host whose entire declared roster is `full`-only (a fresh install with only `pi`). It is a real edge that should be defined, not a medium defect on this host."
+    },
+    {
+      "id": "confirm-availability-unfiltered",
+      "severity": "medium",
+      "evidence": "Confirmed. `providerInfoSchema.available` is `z.ZodBoolean` (`node_modules/@get-bb/plugin-sdk/bundled-types/bb-plugin-sdk.d.ts:4046`) and the shape's own live table reads that column (`shape.md:210-218`, every row `available: true` today). Spec S3 extends the roster to carry `capabilities.permissionModes` only, and S2 builds `workingProviderIds` from the roster with no availability filter, so the refusal can name a declared-but-uninstalled provider as the fix. All rows are available on this host, so the defect is latent rather than live — but the one thing the refusal must get right is the provider it recommends."
+    },
+    {
+      "id": "partial-panel-home",
+      "severity": "medium",
+      "evidence": "Diagnosis confirmed, prescription partly wrong. `assignDelegatedPreset` is a module-private function in a 361-line component (`components/settings/preset-manager-band-routing.tsx:244-276`) and `tests/preset-ui.test.mjs:1-6` imports only `lib/preset-assignment.mjs`, so that test cannot reach the branch S5 asks for. But `runPresetAssignment` in that same module is the picker/card-override flow (`lib/preset-assignment.mjs:50-80`), not the singleton `assignGenerationPreset` path the panel calls, so naming it as the destination is not automatically the right extraction. The repo does have a component-render precedent the review itself names (`tests/preset-level-support-ui.test.mjs`). Either the decision is extracted into `lib/` with a node test or S5 names the render harness — what it cannot do is leave the branch inline and cite a test that cannot see it."
+    },
+    {
+      "id": "confirm-blueprint-commit-missing",
+      "severity": "medium",
+      "evidence": "Confirmed. S2 adds a portable `lib/` module (`lib/preset-provider-modes.mjs` + `.d.mts`) and S1 changes a lifecycle message the card receives, while S5's scope is 'tests + prose' with `FEATURES.md` only. Repo AGENTS.md · Upstream blueprint: 'Any commit that adds or changes a user-facing pattern, lifecycle rule, or portable `lib/` module must also propose the matching blueprint edit upstream (separate commit in the stelow checkout)'. No task or Definition of Done item names that commit, so an executor following the scope table finishes without it."
+    },
+    {
+      "id": "partial-helper-home-swap",
+      "severity": "low",
+      "evidence": "Confirmed as a documentation gap, not as the medium it was filed at. Shape §6-F explicitly sanctions the swap — 'Put the pure helper in a new `lib/preset-disposable-capability.mjs`. Defensible ... If the reviewer prefers the mirror, F is a clean swap' — and §10 records 'New files 0'. Spec S2 takes F without saying so, so the gate is asked to approve a scope table whose file count differs from the evidence behind it. One sentence in S2 ('shape §6-F swap, +2 files against the 0 in §10') closes it."
+    },
+    {
+      "id": "confirm-wanted-item-3-unowned",
+      "severity": "medium",
+      "evidence": "Confirmed. The spec answers the card's item 3 correctly (no `tools`/`allowedTools`/`disallowedTools` key in the 23-key `createThreadRequestSchema`; the shape measured it at §2.3) and then parks it in 'Out of scope' as 'Recorded on the card as the answer to wanted-item 3', but no scope S1-S5, no acceptance criterion and no Definition of Done item produces that record. The one deliverable that answers a card requirement is the only one with no owner."
+    },
+    {
+      "id": "confirm-reason-unbounded",
+      "severity": "low",
+      "evidence": "Confirmed. S1 appends the thrown message 'verbatim', `spawnThread` rethrows the SDK error unchanged (`server/runtime/disposable-spawn.ts:26-35`), and nothing normalises it; `lib/title-outcome.mjs` documents itself as 'The single trail line. One sentence naming cause ...' and its `spawn_failed` string is a single line (`:114`). A multi-line SDK/JSON error breaks that contract, and an empty `Error(\"\")` message renders 'the spawn was refused: .' — the spec should state single-line normalisation, a truncation bound, and the empty-message fallback."
+    },
+    {
+      "id": "partial-exit-copy-ambiguity",
+      "severity": "low",
+      "evidence": "Partly confirmed. The quoted sentence ('Designate a generation preset whose provider can host a read-only burst (accept-edits or auto) in Settings → Presets; this one cannot.') lives in shape §4-A (`shape.md:463-464`), not in S1: S1 delegates the wording to 'the same words the RPC refusal uses (S3)'. The ambiguity is real for any implementation that adopts the shape's copy after a clause that renders as '<bandName> (generation preset unset)' (`lib/title-outcome.mjs:97-100`), but the review attributes it to the spec sentence that does not exist."
+    },
+    {
+      "id": "confirm-empty-permissionModes",
+      "severity": "low",
+      "evidence": "Confirmed. S2 defines `declaredPermissionModes(roster, providerId) -> string[] | null` with `null` meaning 'the host did not say (absent provider, no capabilities)' and leaves `capabilities.permissionModes: []` undefined, which would fall through to a positive 'cannot host'. The precedent it mirrors collapses 'declares nothing' to `null`: `declaredProviderLevels` returns `null` when the filtered ladder is empty (`lib/preset-reasoning-level.mjs:74-88`). Two helpers answering the same shape differently is the drift the S2 module exists to prevent."
+    },
+    {
+      "id": "confirm-renderer-test-missing",
+      "severity": "low",
+      "evidence": "Confirmed. `tests/title-outcome.test.mjs:9-15` imports and exercises `titleOutcomeComment`, and `:22-36` pins the eleven-value taxonomy. S5 lists `tests/title-path.test.mjs`, `tests/title-behaviour.test.mjs`, `tests/server-presets.test.mjs` and `tests/preset-ui.test.mjs` — not the file that owns the pure renderer, so the new `reason` clause would be asserted only through the server fixture, against AGENTS.md · Test value ('logic that matters lives in `lib/` with a node test')."
+    },
+    {
+      "id": "new-exit-sentence-wording-contradiction",
+      "severity": "medium",
+      "evidence": "Not caught by the review. S1 says the extra sentence names the exit 'in the same words the RPC refusal uses (S3)', but S3's refusal names providers ('Pick a preset on one of: ...') and the comment renderer is pure and roster-free — the shape says so explicitly: that sentence is 'deliberately provider-agnostic: the comment has no roster, and naming `acp-opencode` in a card comment would be a second, drifty source of truth' (shape §4-A, §7 Q4). As written the spec asks for copy it cannot have, and an executor may hardcode provider ids into `lib/title-outcome.mjs` or drop the sentence. State the literal comment copy and drop the 'same words' clause."
+    },
+    {
+      "id": "new-roster-stub-not-extended",
+      "severity": "medium",
+      "evidence": "Not caught by the review. The only roster fixture the assignment tests use is `tests/server-presets.test.mjs:16-23`, which carries `{ id, reasoningLevels }` and no `capabilities`; `assignGenerationPreset` appears once, on the positive path (`:296`). A guard that copies the reasoning-level degrade rule reads `capabilities.permissionModes` as `undefined` there and allows, so the refusal test S5 asks for would pass without ever exercising the guard — the vacuous test AGENTS.md · Test value forbids and shape §2.7 warns about. S5 must name the stub change (`pi -> [\"full\"]`, `acp-opencode -> [\"accept-edits\",\"full\"]`) and assert the refusal actually fires."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-exit-sentence-scope",
+      "question": "Should the named exit sentence appear on every refused `spawn_failed` (including a designated-but-dead preset, which resolves as `presetSource: \"board\"`), or only when the band fallback ran? The ticket requires the same named message for both states and the spec currently names only the fallback."
+    },
+    {
+      "id": "q-upsert-guard",
+      "question": "Should the disposable-capability check also refuse `upsertPreset` when it retargets the preset currently designated for Generation, or is that hole accepted with a recorded revisit trigger?"
+    },
+    {
+      "id": "q-exit-sentence-copy",
+      "question": "What is the literal comment sentence for the exit? The shape's copy is provider-agnostic and the RPC refusal names providers, so 'the same words the RPC refusal uses' cannot be implemented in the pure `lib/title-outcome.mjs` renderer."
+    },
+    {
+      "id": "q-empty-candidate",
+      "question": "When the readable roster contains no provider declaring `accept-edits`/`auto`, what should the refusal say and what action should it name, given the burst is then impossible rather than misconfigured?"
+    },
+    {
+      "id": "q-panel-logic-home",
+      "question": "Should the refusal-handling branch be extracted into `lib/` with a node test (as AGENTS.md requires for new state-machine logic), or does S5 name `tests/preset-level-support-ui.test.mjs`-style component rendering as its test home?"
+    },
+    {
+      "id": "q-wanted-item-3-record",
+      "question": "Which scope or Definition of Done item writes the tool-allowlist answer (wanted item 3) to the card, since no scope currently produces it?"
+    }
+  ]
+}

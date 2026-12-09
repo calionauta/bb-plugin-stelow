@@ -1,0 +1,11 @@
+{
+  "scanners": [
+    {
+      "name": "npm-audit",
+      "ran": true
+    }
+  ],
+  "findings": [],
+  "scope": "production dependencies (npm audit --omit=dev --audit-level=high): 0 vulnerabilities",
+  "note": "Full tree (including devDependencies) reports 1 moderate (hono) and 1 high (ws), both pre-existing on origin/master (91941e86) and unchanged by this branch: package-lock.json is untouched by both commits."
+}

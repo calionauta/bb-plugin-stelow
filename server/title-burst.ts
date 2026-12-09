@@ -73,13 +73,15 @@ async function runAttempt(
   card: TitleCard,
   params: Record<string, unknown>,
   polls: number,
-): Promise<{ outcome: TitleOutcome; name: string | null }> {
+): Promise<{ outcome: TitleOutcome; name: string | null; reason: string | null }> {
   const originalTitle = titleOf(card);
   let thread: { id: string };
   try {
     thread = await deps.spawnTitle(card, params);
-  } catch {
-    return { outcome: "spawn_failed", name: null };
+  } catch (error) {
+    // The host's own words are the diagnosis. Dropping them made a provider
+    // refusal look like a preset refusal, which cost an hour to rediscover.
+    return { outcome: "spawn_failed", name: null, reason: error instanceof Error ? error.message : String(error) };
   }
   const completion = await deps.waitForThread(thread.id, polls, TITLE_POLL_MS);
   const ended = completion.status === "failed" || completion.status === "error" || completion.timedOut;
@@ -96,7 +98,7 @@ async function runAttempt(
     originalTitle,
     archived: live ? deps.isArchivedCard(live) : false,
   });
-  return { outcome, name: outcome === "delivered" ? validated?.name ?? null : null };
+  return { outcome, name: outcome === "delivered" ? validated?.name ?? null : null, reason: null };
 }
 
 /**
@@ -164,6 +166,9 @@ async function runBurst(
 ): Promise<void> {
   let outcome: TitleOutcome;
   let retried = false;
+  // Carried with the attempt that decided the outcome: a timeout followed by a
+  // refused retry must report the retry's message, not the first attempt's.
+  let reason: string | null = null;
   let context: Record<string, unknown> = { presetName: "unknown", presetSource: null, retried: false };
   try {
     const resolution = deps.resolveGenerationPreset(card);
@@ -171,6 +176,7 @@ async function runBurst(
     context = { presetName: resolution.preset.name, presetSource: resolution.source, retried: false };
     const first = await runAttempt(deps, card, params, TITLE_POLLS);
     outcome = first.outcome;
+    reason = first.reason;
     if (first.outcome === "delivered" && first.name) deps.writeTitle(cardId, first.name);
     if (isRetryable(outcome) && retriesInFlight < TITLE_RETRY_INFLIGHT) {
       // Re-read before retrying: a post-hoc comparison can only see a rename
@@ -184,6 +190,7 @@ async function runBurst(
         try {
           const second = await runAttempt(deps, current, params, TITLE_RETRY_POLLS);
           outcome = second.outcome;
+          reason = second.reason;
           if (second.outcome === "delivered" && second.name) {
             deps.writeTitle(cardId, second.name);
             outcome = "delivered_after_retry";
@@ -194,10 +201,10 @@ async function runBurst(
       }
     }
     const wrote = outcome === "delivered" || outcome === "delivered_after_retry";
-    if (record(deps, cardId, outcome, { ...context, retried }) || wrote) refresh(deps, cardId);
+    if (record(deps, cardId, outcome, { ...context, retried, reason }) || wrote) refresh(deps, cardId);
   } catch {
     // The resolved preset and the retried flag are in scope even here, so
     // the record still names the evidence it was supposed to name.
-    record(deps, cardId, "internal_error", { ...context, retried });
+    record(deps, cardId, "internal_error", { ...context, retried, reason });
   }
 }

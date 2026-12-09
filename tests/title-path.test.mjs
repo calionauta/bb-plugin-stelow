@@ -58,7 +58,9 @@ function burstFixture(overrides = {}) {
     log: (message) => calls.logs.push(message),
     spawnTitle: async () => {
       calls.spawns += 1;
-      if (overrides.spawnThrows) throw new Error("spawn refused");
+      if (overrides.spawnThrows && calls.spawns > (overrides.spawnThrowsAt ?? 0)) {
+        throw new Error(overrides.spawnMessage ?? "spawn refused");
+      }
       return { id: `thread_${calls.spawns}` };
     },
   };
@@ -176,4 +178,34 @@ test("the spawn-site count stays at two literal sites; a retry must call spawnTi
 test("the title path is not a silent no-op when output is unusable", () => {
   assert.equal(validateCardName("").ok, false);
   assert.equal(validateCardName("   ").ok, false);
+});
+
+// The host's actual answer on this host. A fixture throwing a placeholder
+// ("spawn refused") would let a hardcoded comment pass.
+const HOST_REFUSAL = "HTTP 400: Provider pi only supports full permission mode.";
+
+test("a burst whose spawn throws records the host's own message on the card", async () => {
+  const f = burstFixture({ spawnThrows: true, spawnMessage: HOST_REFUSAL, presetSource: "board" });
+  await f.suggest("card_title");
+  assert.equal(f.calls.spawns, 1, "a refused spawn is not retried");
+  const [, body] = f.calls.comments.at(-1);
+  assert.ok(
+    body.includes(HOST_REFUSAL),
+    `the card must carry the host's words, got: ${body}`,
+  );
+  assert.match(body, /Designate a different generation preset/, "and the exit that fixes it");
+});
+
+test("a refused retry reports the retry's message, not the first attempt's timeout", async () => {
+  const f = burstFixture({
+    completions: [{ status: "idle", timedOut: true }],
+    spawnThrows: true,
+    spawnThrowsAt: 1,
+    spawnMessage: HOST_REFUSAL,
+  });
+  await f.suggest("card_title");
+  assert.equal(f.calls.spawns, 2, "the timeout still earned its retry");
+  const [, body] = f.calls.comments.at(-1);
+  assert.ok(body.includes(HOST_REFUSAL), `the cause is the retry's refusal, not the earlier timeout, got: ${body}`);
+  assert.match(body, /No retry applies to this cause/, "and it is classified as a refusal, not a timeout");
 });

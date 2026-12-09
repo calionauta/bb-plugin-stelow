@@ -61,8 +61,12 @@ const inheritedBaseline = [
   // Split out of PresetManagerBandRouting when the model-tier group was added:
   // the router function carries both halves, so the delegated-work section is
   // its own symbol rather than a fourth branch inside one long render.
-  "components/settings/preset-manager-band-routing.tsx:PresetManagerBandRouting#1: 68 lines (baseline 68)",
-  "components/settings/preset-manager-band-routing.tsx:PresetManagerDelegatedWork#1: 84 lines (baseline 84)",
+  // Both shrank below their fork-point ceilings when the phase-band write and
+  // the delegated onChange closures moved out to named helpers: 68→56 and
+  // 84→55. Splits, not lines shaved — the recorded ceilings ratchet down with
+  // them, which is why the parenthesised numbers stay at 68 and 84.
+  "components/settings/preset-manager-band-routing.tsx:PresetManagerBandRouting#1: 56 lines (baseline 68)",
+  "components/settings/preset-manager-band-routing.tsx:PresetManagerDelegatedWork#1: 55 lines (baseline 84)",
   "components/settings/preset-onboarding.tsx:PresetOnboardingDialog#1: 51 lines (baseline 53)",
   "components/settings/workflow-dependency-card.tsx:WorkflowDependencyCard#1: 67 lines (recorded 67)",
   // The drawer shell gained a second edge (`side`), which pushed it to 184 lines; the

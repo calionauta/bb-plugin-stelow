@@ -1,0 +1,106 @@
+{
+  "checks": [
+    {
+      "id": "targeted-title-outcome",
+      "status": "passed",
+      "evidence": "node --test tests/title-outcome.test.mjs -> 14 tests, 14 pass, 0 fail. The three new cases (host message verbatim, one-line 300-char cap keeping the leading diagnosis, empty message named) plus 'both designation states name the action that ends the refusal' all pass."
+    },
+    {
+      "id": "targeted-title-path",
+      "status": "passed",
+      "evidence": "npm run test:draft -> tests/title-path.test.mjs 12 tests 12 pass; the new 'a burst whose spawn throws records the host's own message on the card' and 'a refused retry reports the retry's message, not the first attempt's timeout' pass, and the 20 behaviour tests in tests/title-behaviour.test.mjs stay green."
+    },
+    {
+      "id": "targeted-server-presets",
+      "status": "passed",
+      "evidence": "npm run test:presets -> tests/server-presets.test.mjs 15 tests 15 pass (and its four chained suites 12/6/11/7 pass). New coverage: designation refused with the provider named plus a working provider; the same designation accepted on acp-opencode; an unreadable roster (roster = Error) allowed; editing the designated preset to pi rejected while a pi worker preset stays legal; the impossible case says 'No installed provider offers accept-edits or auto' and names no unavailable provider."
+    },
+    {
+      "id": "targeted-preset-ui",
+      "status": "passed",
+      "evidence": "npm run test:preset-ui -> all five tests exit 0. The four new assignmentRefusal cases (resolved refusal, empty text, { ok: true }, undefined) pass."
+    },
+    {
+      "id": "red-proof-host-message",
+      "status": "passed",
+      "evidence": "Mutated lib/title-outcome.mjs reasonClause() to return '' (in a throwaway worktree at b03acb86). tests/title-outcome.test.mjs: not ok 11 'a refused spawn carries the host's own message verbatim', not ok 12 'the reason is collapsed to one line and bounded', not ok 13 'an empty thrown message says so instead of trailing a colon' -> 11 pass / 3 fail. File restored, suite back to 14/14."
+    },
+    {
+      "id": "red-proof-exit-clause",
+      "status": "passed",
+      "evidence": "Mutated exitClause() in lib/title-outcome.mjs to always return designatedPresetClause(). tests/title-outcome.test.mjs: not ok 14 'both designation states name the action that ends the refusal' -> 13 pass / 1 fail. Restored."
+    },
+    {
+      "id": "red-proof-designation-guard",
+      "status": "passed",
+      "evidence": "Mutated lib/preset-provider-modes.mjs canHostDisposable() to return true (guard never fires). tests/server-presets.test.mjs: not ok 11 (designation refused, naming one that can), not ok 14 (editing the designated preset refused), not ok 15 (no phantom provider offered) -> 12 pass / 3 fail. Restored."
+    },
+    {
+      "id": "red-proof-spawn-reason-capture",
+      "status": "passed",
+      "evidence": "Mutated the catch in server/title-burst.ts runAttempt() back to 'reason: null'. tests/title-path.test.mjs: not ok 11 (host message on the card), not ok 12 (retry's message) -> 10 pass / 2 fail. Restored."
+    },
+    {
+      "id": "red-proof-retry-reason",
+      "status": "passed",
+      "evidence": "Removed 'reason = second.reason' from the retry branch of server/title-burst.ts runBurst(). tests/title-path.test.mjs: not ok 12 'a refused retry reports the retry's message, not the first attempt's timeout' -> 11 pass / 1 fail. Restored."
+    },
+    {
+      "id": "red-proof-panel-refusal-read",
+      "status": "passed",
+      "evidence": "Mutated lib/preset-assignment.mjs assignmentRefusal() to never report a failure (if (false)). node tests/preset-ui.test.mjs exits 1 with a deepStrictEqual AssertionError. Restored."
+    },
+    {
+      "id": "full-suite",
+      "status": "passed",
+      "evidence": "npm test exited 0 in a clean worktree at b03acb86 (node_modules symlinked to the checkout). 169 '# pass' summaries, zero '# fail [1-9]' anywhere in the 476 KB log, copied to verification/npm-test.log. This satisfies the card's 'npm test green' acceptance."
+    },
+    {
+      "id": "typecheck-lint-shape",
+      "status": "passed",
+      "evidence": "npm run typecheck -> tsc --noEmit exit 0. npm run lint -> 'lint ok: 39 finding(s), all inherited'. npm run quality:shape -> 'source shape ok: 11 source file(s) ..., no changed line over 160 characters' and only inherited budgets (preset-manager-band-routing PresetManagerBandRouting 68/84 baseline)."
+    },
+    {
+      "id": "guard-reads-the-real-sdk-shape",
+      "status": "passed",
+      "evidence": "server/preset-handler-crud.ts readProviderRoster() maps provider.capabilities and provider.available from deps.bb.sdk.providers.list(); @get-bb/plugin-sdk bundled-types bb-plugin-sdk.d.ts providerInfoSchema declares exactly available: boolean and capabilities.permissionModes: ('accept-edits'|'auto'|'full')[]. So the guard is driven by the field the host actually reports, not an invented one."
+    },
+    {
+      "id": "sdk-has-no-spawn-tool-allowlist",
+      "status": "passed",
+      "evidence": "ThreadSpawnArgs = Omit<CreateThreadRequest,...> and createThreadRequestSchema (bb-plugin-sdk.d.ts:11717) has no tools/allowedTools/disallowedTools field — the only disallowedTools in the SDK belongs to the thread.start bridge-launch descriptor, not to sdk.threads.spawn. The card's 'the SDK's spawn request has no tool allowlist' claim therefore holds, and item (3) of the card correctly stops at the write-boundary refusal."
+    },
+    {
+      "id": "no-designation-is-named-not-bare",
+      "status": "passed",
+      "evidence": "tests/title-outcome.test.mjs 'both designation states name the action that ends the refusal' pins both halves of the config-fragility case: presetSource 'board' -> 'Designate a different generation preset in Settings → Presets ...', presetSource 'band' -> 'No generation preset is designated, so the band preset ran — designate one in Settings → Presets ...'. Neither is a bare refusal, and the band path is the one a cascade-deleted designation (or a fresh install) reaches."
+    },
+    {
+      "id": "docs-updated",
+      "status": "passed",
+      "evidence": "FEATURES.md in the same commit b03acb86 documents both behaviours: the burst comment carrying the host's message (300-char cap) and the generation-preset designation being refused at the save boundary with available providers named, including the 'any other preset on pi stays legal' distinction."
+    },
+    {
+      "id": "e2e-browser",
+      "status": "skipped",
+      "skipReason": "No browser E2E harness exists in this workspace for the BB settings dialog; the surface is three <select>s with no multi-step flow. The rendered panel path was exercised by the sibling UI-review task through tests/helpers/render-component.mjs (verification/ui-review.md §1), not by me, and no live burst was spawned (that would create real threads against the running host).",
+      "evidence": "Not run. Protocol Phase 1 is not applicable to this surface: three <select>s in a settings dialog, no multi-step user flow, and no browser harness in the workspace. verification/ui-review.md §1 covers the rendered panel path via tests/helpers/render-component.mjs."
+    },
+    {
+      "id": "panel-refusal-display-regression-pin",
+      "status": "skipped",
+      "skipReason": "Gap, not a pass: tests/preset-ui.test.mjs pins assignmentRefusal() but nothing pins that components/settings/preset-manager-band-routing.tsx calls it (line 261) instead of discarding the result again — a one-line regression would go green. Independently found and recorded as §4.2 of verification/ui-review.md. Not repaired here: this task writes verification artifacts, and repository test edits belong to execution. The card's own test clause ('asserting what the card says and what the RPC refuses — not a regex over the source') does not require it.",
+      "evidence": "Not pinned. tests/preset-ui.test.mjs covers assignmentRefusal() only; no test references components/settings/preset-manager-band-routing.tsx except the debt baseline, so the wiring at line 261 is verified by inspection, not by a regression test. Same finding as verification/ui-review.md §4.2."
+    }
+  ],
+  "passed": true,
+  "evidence": [
+    "Verification run on commit b03acb86 (branch fix/title-burst-spawn-why), origin tree clean before and after; all mutations were performed in a throwaway git worktree at /home/deploy/tmp/mut-b03acb86 with node_modules symlinked, so the checkout was never touched.",
+    "Acceptance 1 — a burst whose spawn throws records the host's message verbatim on the card: tests/title-path.test.mjs 'a burst whose spawn throws records the host's own message on the card' asserts body.includes('HTTP 400: Provider pi only supports full permission mode.') and the exit clause; red-proved by restoring 'reason: null' in server/title-burst.ts (2 tests fail). The retry case is separately pinned and separately red-proved.",
+    "Acceptance 2 — assigning a pi-only preset is refused naming a provider that works: tests/server-presets.test.mjs pins { ok: false, error matching /Provider \"pi\"/ and /acp-opencode/ }, no designation stored, and getGenerationPreset() returning null; red-proved by making canHostDisposable() always true (3 tests fail).",
+    "Acceptance 3 — npm test green: exit 0, 169 suite summaries, no failing test; log at .stelow/2026-12-08/sw-card_lm4w5mi0/runs/exec_o7w8k3qu/verification/npm-test.log. typecheck, lint (all findings inherited) and quality:shape are also green.",
+    "Test-value read: the new assertions are behavioural (comment text, refusal shapes, stored state), not source regexes — the ticket's 'not a regex over the source' constraint is respected. Every new assertion set was observed failing against an inverted implementation before being trusted.",
+    "Residual gap, deliberately not hidden: the panel's use of assignmentRefusal() has no regression test (see the skipped check and ui-review.md §4.2). The product behaviour is correct today; a future regression that discards the RPC result again would not be caught by the suite.",
+    "Phase 1/2 of the protocol (E2E, UI quality) are out of scope for this task and are covered by the sibling ui-review artifact; this artifact is the Phase 3/5 unit-test evidence."
+  ]
+}

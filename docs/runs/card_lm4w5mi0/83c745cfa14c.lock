@@ -1,0 +1,7 @@
+{
+  "acquired_at": "2026-12-09T02:13:35.551584+00:00",
+  "expires_at": "2026-12-09T02:43:35.551606+00:00",
+  "file": "lib/preset-provider-modes.mjs",
+  "scope_id": "scope-2-provider-modes-module",
+  "ttl_seconds": 1800
+}

@@ -1,0 +1,15 @@
+{
+  "card": "card_lm4w5mi0",
+  "verdict": "pass",
+  "summary": "All five acceptance criteria of plans/spec-product_v2.md are met and asserted by behaviour tests; the two critique 'high' findings (the second write path, the missing exit on a designated-but-dead preset) are closed in code. Wanted item 3 is answered with measured evidence and recorded for the card in audit.md.",
+  "criteria": [
+    { "id": 1, "status": "met", "where": "tests/title-outcome.test.mjs, tests/title-path.test.mjs" },
+    { "id": 2, "status": "met", "where": "tests/title-path.test.mjs (refused retry)" },
+    { "id": 3, "status": "met", "where": "tests/title-outcome.test.mjs (both exits)" },
+    { "id": 4, "status": "met", "where": "tests/server-presets.test.mjs (pi refused, unavailable provider not named)" },
+    { "id": 5, "status": "met", "where": "tests/server-presets.test.mjs (designated edit refused; other preset legal)" },
+    { "id": 6, "status": "met", "where": "tests/server-presets.test.mjs (safe provider, unreadable roster)" },
+    { "id": 7, "status": "met", "where": "tests/preset-ui.test.mjs + components/settings/preset-manager-band-routing.tsx" },
+    { "id": 8, "status": "met", "where": "npm test, typecheck, lint, quality:shape" }
+  ]
+}

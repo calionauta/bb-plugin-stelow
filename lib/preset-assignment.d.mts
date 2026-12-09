@@ -41,3 +41,8 @@ export function runPresetAssignment(input: {
   customValue: PresetExecutionValue;
   defaultPreset: PresetDefault | null;
 }): Promise<PresetAssignment>;
+
+/** A singleton assignment RPC resolves `{ ok, error }`; it never rejects. */
+export function assignmentRefusal(result: unknown):
+  | { failed: true; message: string }
+  | { failed: false; message: null };

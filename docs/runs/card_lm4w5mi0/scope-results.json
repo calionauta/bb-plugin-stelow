@@ -1,0 +1,44 @@
+{
+  "card": "card_lm4w5mi0",
+  "checkout": "/home/deploy/repos/bb-plugin-stelow",
+  "branch": "fix/title-burst-spawn-why",
+  "base": "91941e86",
+  "mode": "coordinator-sequential (host fallback: bugfix route has no spec-tech; scopes come from plans/spec-product_v2.md)",
+  "scopes": [
+    {
+      "id": "scope-1-burst-reason-captured",
+      "status": "done",
+      "outcome": "runAttempt returns the thrown message (reason) and runBurst carries the reason of the attempt that decided the outcome, so a refused retry reports itself; titleOutcomeComment renders it single-line, trimmed, capped at 300 chars with an elision, and falls back to 'the host gave no message'; every spawn_failed names the configuration exit, chosen by presetSource (designated vs band fallback). Taxonomy stays at eleven."
+    },
+    {
+      "id": "scope-2-provider-modes-module",
+      "status": "done",
+      "outcome": "New lib/preset-provider-modes.mjs (+ .d.mts): DISPOSABLE_PERMISSION_MODES, declaredPermissionModes (empty and absent collapse to null), canHostDisposable, workingDisposableProviders (available only), undesignatableMessage, noWorkingProviderMessage, noDesignationClause, designatedPresetClause."
+    },
+    {
+      "id": "scope-3-refuse-dead-designations",
+      "status": "done",
+      "outcome": "readProviderRoster is exported and passes capabilities + available through; assignGenerationPreset refuses a preset whose provider declares no disposable-safe mode; upsertPreset refuses an edit that retargets the currently designated generation preset to such a provider, while any other preset on it stays legal. Both refuse on positive knowledge only."
+    },
+    {
+      "id": "scope-4-panel-shows-refusal",
+      "status": "done",
+      "outcome": "assignmentRefusal(result) in lib/preset-assignment.mjs (+ .d.mts, discriminated union) turns a resolved { ok:false, error } into a message; assignDelegatedPreset shows it through onMessage and does not fire onChanged, so the select keeps the stored designation."
+    },
+    {
+      "id": "scope-5-behaviour-tests",
+      "status": "done",
+      "outcome": "title-outcome: 4 renderer tests (verbatim host message, one-line + cap, empty-message fallback, both designation exits). title-path: 2 driven bursts (refused spawn records the host's words and the exit; a refused retry reports the retry's message, not the timeout). server-presets: 5 tests (pi refused naming acp-opencode, safe provider assigns, unreadable roster allows, designated-preset edit refused while other presets stay legal, no available provider names no phantom). preset-ui: 4 assertions on assignmentRefusal. Fixtures throw the host's real 400 string."
+    },
+    {
+      "id": "scope-6-features-prose",
+      "status": "done",
+      "outcome": "FEATURES.md: the card-titles entry states the host message and the configuration move on a refused spawn; a new Generation preset designation entry states the two refusals, the availability filter, the impossible case, and the visible-refusal behaviour."
+    },
+    {
+      "id": "scope-7-upstream-blueprint",
+      "status": "done",
+      "outcome": "Proposed upstream in /home/deploy/repos/stelow on branch docs/blueprint-designation-capability, commit 8b59d7b ('docs: a designation is refused when its provider cannot host the site that uses it'). Not pushed and no PR opened: publishing under the user's name needs explicit confirmation."
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import { STAGE_BANDS } from "../lib/workflow-vocabulary.mjs";
 import { PRESET_TIERS, tierBandForStage } from "../lib/preset-staleness.mjs";
+import { canHostDisposable, undesignatableMessage } from "../lib/preset-provider-modes.mjs";
 import { refreshRestartPending } from "../lib/worker-ledger.mjs";
+import { readProviderRoster } from "./preset-handler-crud.js";
 import type { PresetAccessors } from "./preset-accessors.js";
 import type {
   PresetRow,
@@ -152,6 +154,7 @@ function createSingletonHandlers(
     const row = id ? accessors.getPresetById(id) : null;
     return { preset: row ? singletonView(row) : null };
   }
+
   return {
     designate,
     getReviewPreset: async () => readSingleton("review_preset"),
@@ -159,11 +162,36 @@ function createSingletonHandlers(
       designate("review_preset", presetId),
     getGenerationPreset: async () => readSingleton("generation_preset"),
     assignGenerationPreset: async ({ presetId }: SingletonInput) =>
-      designate("generation_preset", presetId),
+      (await refuseUndesignatableGeneration(deps, accessors, presetId)) ?? designate("generation_preset", presetId),
     getReliablePreset: async () => readSingleton("reliable_preset"),
     assignReliablePreset: async ({ presetId }: SingletonInput) =>
       designate("reliable_preset", presetId),
   };
+}
+
+
+/**
+ * A generation preset resolves for the card-title burst, which is a disposable:
+ * `assertDisposableSpawn` refuses `full`, so a provider that declares only
+ * `full` can never start one. Storing that designation would be a setting that
+ * guarantees a dead burst — a trap with no door.
+ *
+ * Refused on POSITIVE knowledge only: an unreadable roster, an unknown provider
+ * and an undeclared capability list all pass, because a settings write must not
+ * fail when the host hiccups. Review and reliable are left unguarded on purpose
+ * — neither spawns a disposable.
+ */
+async function refuseUndesignatableGeneration(
+  deps: PresetServerDeps,
+  accessors: PresetAccessors,
+  presetId: string | null,
+) {
+  if (!presetId) return null;
+  const preset = accessors.getPresetById(presetId);
+  if (!preset) return null;
+  const roster = await readProviderRoster(deps);
+  if (canHostDisposable(roster, preset.provider_id) !== false) return null;
+  return { ok: false as const, error: undesignatableMessage(roster, preset.provider_id) };
 }
 
 function singletonView(preset: PresetRow) {

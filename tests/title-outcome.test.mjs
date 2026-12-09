@@ -122,3 +122,55 @@ test("an unknown outcome produces no comment rather than a throw", () => {
   assert.equal(isRecordable("not_a_real_outcome"), false);
   assert.equal(titleOutcomeComment("not_a_real_outcome", {}), null);
 });
+
+// The host's words, as this host actually answered them. A fixture throwing a
+// placeholder would let a hardcoded comment pass.
+const HOST_REFUSAL = "HTTP 400: Provider pi only supports full permission mode.";
+
+test("a refused spawn carries the host's own message verbatim", () => {
+  const body = titleOutcomeComment("spawn_failed", {
+    presetName: "Generation",
+    presetSource: "board",
+    reason: HOST_REFUSAL,
+  });
+  assert.match(
+    body,
+    /the spawn was refused: HTTP 400: Provider pi only supports full permission mode\./,
+    "the reader starts where the diagnosis ended",
+  );
+  assert.match(body, /No retry applies to this cause/, "the cause is still classified as not retryable");
+});
+
+test("the reason is collapsed to one line and bounded, keeping the leading diagnosis", () => {
+  const body = titleOutcomeComment("spawn_failed", {
+    presetName: "Generation",
+    presetSource: "board",
+    reason: `HTTP 400: first line\n   second   line\n${"x".repeat(600)}`,
+  });
+  assert.doesNotMatch(body, /\n/, "the trail comment is one sentence, not a stack trace");
+  assert.match(body, /HTTP 400: first line second line/, "whitespace collapses, the diagnosis leads");
+  assert.ok(body.includes("…"), "a long message is visibly clipped");
+  assert.ok(body.indexOf("x".repeat(300)) === -1, "no more than the cap survives");
+});
+
+test("an empty thrown message says so instead of trailing a colon", () => {
+  for (const reason of ["", "   ", null, undefined]) {
+    const body = titleOutcomeComment("spawn_failed", { presetName: "P", presetSource: "board", reason });
+    assert.match(body, /the spawn was refused: the host gave no message\./, "an empty message is still named");
+  }
+});
+
+test("both designation states name the action that ends the refusal", () => {
+  const designated = titleOutcomeComment("spawn_failed", { presetName: "Gen", presetSource: "board" });
+  assert.match(
+    designated,
+    /Designate a different generation preset in Settings → Presets/,
+    "a designated preset that cannot host a disposable still names the exit",
+  );
+  const fallback = titleOutcomeComment("spawn_failed", { presetName: "Default", presetSource: "band" });
+  assert.match(
+    fallback,
+    /No generation preset is designated, so the band preset ran — designate one/,
+    "the band fallback names why it ran and what to designate",
+  );
+});
