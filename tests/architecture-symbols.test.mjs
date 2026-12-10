@@ -15,7 +15,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decisionLines, findDeadSymbols } from "../scripts/check-architecture-symbols.mjs";
+import { decisionLines, findDeadSymbols, namelessDecisions } from "../scripts/check-architecture-symbols.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const register = readFileSync(join(root, "ARCHITECTURE.md"), "utf8");
@@ -41,6 +41,12 @@ test("every decision is one line in the only accepted shape", () => {
       `the decision names the symbol or path that expires it, or it cannot be removed: ${line.slice(0, 70)}…`,
     );
   }
+});
+
+test("a decision that names no symbol is reported, not counted as healthy", () => {
+  const planted = "- We keep the ghost, not the blank, because a name is the expiry trigger.\n";
+  assert.deepEqual(namelessDecisions(planted).length, 1);
+  assert.deepEqual(findDeadSymbols(planted, { sourceText: "" }), []);
 });
 
 test("every live decision still names something that exists", () => {

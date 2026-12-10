@@ -39,6 +39,15 @@ export function decisionLines(text) {
   return text.split("\n").filter((line) => line.startsWith("- We "));
 }
 
+/**
+ * Decisions that name nothing at all. A decision whose expiry trigger is
+ * missing can never expire, so it is the same defect as a dead symbol: the
+ * register is only self-cleaning while every line carries a name.
+ */
+export function namelessDecisions(text) {
+  return decisionLines(text).filter((line) => [...line.matchAll(/`([^`]+)`/g)].length === 0);
+}
+
 function sourceFiles(root, dirs = SOURCE_ROOTS) {
   const files = [];
   const walk = (dir) => {
@@ -73,6 +82,15 @@ export function findDeadSymbols(text, { root = ROOT, exists = existsSync, source
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const text = readFileSync(join(ROOT, REGISTER), "utf8");
   const dead = findDeadSymbols(text);
+  const nameless = namelessDecisions(text);
+  if (nameless.length > 0) {
+    console.error(
+      `${REGISTER} has ${nameless.length} decision(s) that name no symbol or path:\n`
+      + nameless.map((line) => `  - ${line.slice(0, 120)}`).join("\n")
+      + "\nAdd the symbol that expires the decision, or delete it.",
+    );
+    process.exit(1);
+  }
   if (dead.length > 0) {
     console.error(
       `${REGISTER} names ${dead.length} name(s) that no longer exist:\n`
