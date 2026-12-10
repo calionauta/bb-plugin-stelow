@@ -71,6 +71,17 @@ test("the stamped budget equals the live measurement", () => {
   );
 });
 
+test("the word ceiling may not be raised above the 1,200-word cap", () => {
+  // The stamp is a ratchet, and the ratchet is only a cap while its top is
+  // pinned. Without this, "lower the ceiling in the same commit as the shrink"
+  // has an exit: raise it. 1,200 is the cap AGENTS.md is held to; a shrink
+  // moves it down, never up.
+  assert.ok(
+    budget.maxWords <= 1200,
+    `the stamped ceiling is ${budget.maxWords} words; it may only ratchet down from 1,200`,
+  );
+});
+
 test("the CLI exits 0 on pass and 1 naming both violations on failure", () => {
   const tmpRoot = mkdtempSync(join(tmpdir(), "agents-budget-"));
   try {

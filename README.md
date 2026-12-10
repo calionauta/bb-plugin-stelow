@@ -62,6 +62,7 @@ CLI essentials: `bb stelow status`, `ask`, `advance`, `verify`, `review`,
 ## For maintainers
 
 - [FEATURES.md](./FEATURES.md) — internal feature inventory (job-grouped).
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — the decisions the code does not show, one line each.
 - [docs/README.md](./docs/README.md) — maintainer docs index and policy.
 - [CHANGELOG.md](./CHANGELOG.md) — per-release changes.
 - After any change: `npm run build:reload`. Never restart the host daemon
