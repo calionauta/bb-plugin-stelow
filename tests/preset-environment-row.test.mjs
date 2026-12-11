@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { join } from "node:path";
-import { findElementByClass, loadComponent, root, walk } from "./helpers/render-component.mjs";
+import { findElementByClass, loadComponent, walk } from "./helpers/render-component.mjs";
 
 /**
  * The preset list's row: how a worktree preset is told apart without opening it.

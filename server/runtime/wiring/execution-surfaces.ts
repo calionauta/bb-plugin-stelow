@@ -17,19 +17,16 @@ import { createBoundaryVersionReader } from "../../execution-boundary.js";
 import { createExecutionLifecycle } from "../../execution-lifecycle.js";
 import { createExecutionReconcile } from "../../execution-reconcile.js";
 import { createPublicationReconcile } from "../../publication-reconcile.js";
-import { createExecutionAdvance } from "../../execution-advance.js";
 import { createScopeMapReader } from "../../scope-map-reader.js";
 import { createWorktreeCleanup } from "../../worktree-cleanup.js";
 import { approveScopeMapOnCard, type ScopeMapApprovalDeps } from "../../scope-map-approval.js";
 import { researchRoundSpawner } from "./research-round-wiring.js";
 import { createResearchTrackSync } from "../research-track-sync.js";
-import type { HostReadStreak } from "../../../lib/host-read-streak.mjs";
 import { createBuildThreadSync } from "../build-thread-sync.js";
 import { readHostHold } from "../worker-hold.js";
 import { registerRuntimeLifecycle } from "../composition.js";
 import { recordTrackableEvent } from "../../../lib/trackable-events.mjs";
 import { isDoneStatus, isSkippedStatus } from "../../../lib/trackables.mjs";
-import { isArchivedCard } from "../../../lib/worker-action-policy.mjs";
 import type { WorkerCard } from "../../workers-types.js";
 import { readCardStatus } from "../../../lib/card-status.mjs";
 import { cardLiveRuns } from "../card-live-runs.js";
@@ -68,7 +65,6 @@ export function createExecutionSurfaces(deps: ExecutionSurfaceDeps) {
     executionNative,
     executionLifecycle,
     executionReconcile,
-    executionAdvance: buildAdvance(core, gates, executionNative, scopeMaps.scopeMapApproved),
     scopeMaps,
     approval: buildScopeMapApproval(core),
     worktreeCleanup: buildWorktreeCleanup(core),
@@ -175,51 +171,6 @@ function buildReconcile(
   });
 }
 
-/** The advance: the transition, and the evidence it leaves on the card. */
-function buildAdvance(
-  core: RuntimeCore,
-  gates: GateSurfaces,
-  native: ReturnType<typeof buildNative>,
-  scopeMapApproved: (stateDir: string | null) => Promise<boolean>,
-) {
-  const { bb, db, getCard, cardWorkspace, updateCard, presetServer, workers } = core;
-  const ERRORS = core.ERRORS;
-  return createExecutionAdvance({
-    errors: {
-      cardNotFound: ERRORS.cardNotFound,
-      cardArchived: ERRORS.cardArchived,
-      workspaceUnavailable: ERRORS.workspaceUnavailable,
-    },
-    db,
-    getCard,
-    getCardByWorkerThread: core.ledger.getCardByWorkerThread,
-    cardWorkspace,
-    projectRoot: (projectId) => core.projectRoot(bb, projectId),
-    stateDir: (card, rootPath) =>
-      core.workflowStateDir(bb, rootPath, card.id, card.dir_hash!),
-    // A broad refactor may not enter execution on scope blocks alone: it needs
-    // a recorded, approved map of what it delivers.
-    scopeMapApproved,
-    ensureArtifacts: (rootPath, stateDir, requireOwnedState) =>
-      core.ensureProjectArtifacts(bb, rootPath, stateDir, requireOwnedState),
-    questionGate: gates.questionContractsGate,
-    runHelper: core.runHelper,
-    native,
-    reworkNote: (card) => auditReworkNote(card, gates.critiqueGapState),
-    updateCard: (cardId, fields) =>
-      updateCard(cardId, fields as Parameters<typeof updateCard>[1]),
-    recordStageEvent: core.ledger.recordStageEvent,
-    recordExecutionEntry: (cardId, evidence, transition) =>
-      recordExecutionEntry(core.db, cardId, evidence, transition),
-    getReliablePreset: presetServer.getReliablePresetForBand,
-    getCardPresetId: (cardId) => presetServer.getPresetForCard(cardId).id,
-    scheduleRespawn: (cardId, presetId) => workers.scheduleRespawn(cardId, presetId),
-    suggestTier: (card, stage) => core.decision.suggestTierShadow(card, stage),
-    requestGatePreReview: core.requestGatePreReview,
-    publishCard: (cardId) => bb.realtime.publish("card-state", { cardId }),
-    isArchivedCard,
-  });
-}
 
 /** Cleanup: drop a worktree the card is done with, and say so on the card. */
 function buildWorktreeCleanup(core: RuntimeCore) {

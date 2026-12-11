@@ -1,45 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useDismissMenu } from "@/components/ui/use-dismiss-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { workerActionPolicy } from "../../lib/worker-action-policy.mjs";
-import { canReclassifyWorkflow } from "../../lib/workflow-intent-policy.mjs";
 
 // Card manage surface: the actions menu (policy-gated entries that always
-// confirm with their blast radius), the reclassify dialog, and outside /
-// Escape dismissal with focus return. Destructive entries never run inline.
+// confirm with their blast radius) and outside / Escape dismissal with focus
+// return. Destructive entries never run inline.
 
 // Structural view of the card under management: identity, display, type,
 // and the lifecycle state the action policy reads. Detail bodies pass
 // their full card; assignability keeps the menu honest about what it uses.
 export type ManageCardState = {
   id: string;
-  intent: string;
   displayName: string | null;
   name: string;
   projectName: string;
-  kind: string;
-  stage: string;
+  kind: "research" | "explore";
   activity: string;
   status: string;
   needsAttention: boolean;
-  /**
-   * The card's live worker, in the UI's own spelling.
-   *
-   * `workerActionPolicy` gates Pause on it, and reading the row's snake_case
-   * field here made that gate answer false for every card the menu ever saw.
-   */
-  workerThreadId: string | null;
 };
 
 // Dismiss-anywhere for popovers: an outside press or Escape closes and returns
@@ -57,67 +38,8 @@ const ENTRY_TONE = "hover:bg-state-hover focus-visible:outline focus-visible:out
 const ENTRY_DESTRUCTIVE_TONE = "text-destructive hover:bg-destructive/10 focus-visible:outline "
   + "focus-visible:outline-2 focus-visible:outline-primary";
 
-// Pause and Resume are one family and sit ABOVE the destructive divider: they
-// stop and continue work, they never end or destroy it. Extracted so the
-// popover stays inside its function budget now that it carries two more entries.
-function PauseEntries({ showPause, showResume, onPause, onResume }: {
-  showPause: boolean;
-  showResume: boolean;
-  onPause: () => void;
-  onResume: () => void;
-}) {
-  return (
-    <>
-      {showPause ? (
-        <button
-          type="button"
-          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
-          onClick={onPause}
-        >Pause card…</button>
-      ) : null}
-      {showResume ? (
-        <button
-          type="button"
-          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
-          onClick={onResume}
-        >Resume card…</button>
-      ) : null}
-    </>
-  );
-}
-
-// The menu's own recovery entries, above the pause family: they restart the
-// workflow rather than stopping or ending it. Extracted for the same reason as
-// the other two families — one budgeted function per family.
-function RecoveryEntries({ canReclassify, showRestartFresh, onPick, onReclassify, onRestartFresh }: {
-  canReclassify: boolean;
-  showRestartFresh: boolean;
-  onPick: (action: () => void) => void;
-  onReclassify: () => void;
-  onRestartFresh: () => void;
-}) {
-  return (
-    <>
-      {canReclassify ? (
-        <button
-          type="button"
-          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
-          onClick={() => onPick(onReclassify)}
-        >Reclassify workflow…</button>
-      ) : null}
-      {showRestartFresh ? (
-        <button
-          type="button"
-          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_TONE}
-          onClick={() => onPick(onRestartFresh)}
-        >Restart fresh…</button>
-      ) : null}
-    </>
-  );
-}
-
-// The entries that END something, below the divider. Extracted with PauseEntries
-// so the popover itself stays inside its function budget.
+// The entries that END something, below the divider, so the popover itself
+// stays inside its function budget.
 function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, onRestore }: {
   actions: { showArchive: boolean; showDiscard: boolean; showDelete: boolean; showRestore: boolean };
   onPick: (action: () => void) => void;
@@ -164,34 +86,27 @@ function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, o
  *  callback, and only the families change. */
 type MenuHandlers = {
   onRestartFresh: () => void;
-  onPause: () => void;
-  onResume: () => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
 };
 
-// The open menu: reclassify plus the policy-gated destructive entries,
-// separated when both families show.
-function MenuPopover({ cardId, canReclassify, actions, onPick, onReclassify, ...handlers }: MenuHandlers & {
+// The open menu: the recoverable restart plus the policy-gated destructive
+// entries, separated when both families show.
+function MenuPopover({ cardId, actions, onPick, ...handlers }: MenuHandlers & {
   cardId: string;
-  canReclassify: boolean;
   actions: {
     showRestartFresh: boolean;
-    showPause: boolean;
-    showResume: boolean;
     showArchive: boolean;
     showDiscard: boolean;
     showDelete: boolean;
     showRestore: boolean;
   };
   onPick: (action: () => void) => void;
-  onReclassify: () => void;
 }) {
-  const { showRestartFresh, showPause, showResume, showArchive, showDiscard, showDelete, showRestore } = actions;
-  const showDivider = (canReclassify || showRestartFresh || showPause || showResume)
-    && (showArchive || showDiscard || showDelete || showRestore);
+  const { showRestartFresh, showArchive, showDiscard, showDelete, showRestore } = actions;
+  const showDivider = showRestartFresh && (showArchive || showDiscard || showDelete || showRestore);
   return (
     <div
       id={`card-actions-${cardId}`}
@@ -199,19 +114,16 @@ function MenuPopover({ cardId, canReclassify, actions, onPick, onReclassify, ...
       aria-label="Card actions"
       className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border bg-popover p-1 text-sm shadow-md"
     >
-      <RecoveryEntries
-        canReclassify={canReclassify}
-        showRestartFresh={showRestartFresh}
-        onPick={onPick}
-        onReclassify={onReclassify}
-        onRestartFresh={handlers.onRestartFresh}
-      />
-      <PauseEntries
-        showPause={showPause}
-        showResume={showResume}
-        onPause={() => onPick(handlers.onPause)}
-        onResume={() => onPick(handlers.onResume)}
-      />
+      {showRestartFresh ? (
+        <button
+          type="button"
+          className={`${ENTRY_TONE} flex w-full items-center gap-2 rounded px-2 py-1.5 text-left`}
+          onClick={() => onPick(handlers.onRestartFresh)}
+        >
+          <Icon name="RotateCcw" className="size-3.5" aria-hidden />
+          Restart fresh…
+        </button>
+      ) : null}
       {showDivider ? <div className="my-1 border-t" /> : null}
       <DestructiveEntries
         actions={actions}
@@ -222,54 +134,6 @@ function MenuPopover({ cardId, canReclassify, actions, onPick, onReclassify, ...
         onRestore={handlers.onRestore}
       />
     </div>
-  );
-}
-
-// Reclassify dialog: pick a new workflow type and restart from triage.
-// Comments and history stay as the record; route, stages, and plan reset.
-// The select resets to the card's intent on every open.
-function ReclassifyDialog({ open, onOpenChange, intent, onReclassify }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  intent: string;
-  onReclassify: (intent: string) => Promise<boolean>;
-}) {
-  const [nextIntent, setNextIntent] = useState(intent);
-  const [reclassifying, setReclassifying] = useState(false);
-  // Reset on every open (the menu resets it on the opening click): a
-  // cancelled pick never leaks into the next open, and a changed card
-  // intent never rewrites a selection mid-dialog.
-  useEffect(() => { if (open) setNextIntent(intent); }, [open]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reclassify and restart from triage?</DialogTitle>
-          <DialogDescription>
-            This starts a fresh worker from triage on the selected workflow type. Existing comments and history stay as the record of the previous attempt; its route, pending stages, and plan are recalculated.
-          </DialogDescription>
-        </DialogHeader>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Workflow type</span>
-          <select value={nextIntent} onChange={(event) => setNextIntent(event.target.value)} className="h-10 rounded-md border bg-background px-2 text-sm">
-            <option value="new-product">New product</option>
-            <option value="feature">Feature</option>
-            <option value="bugfix">Bug fix</option>
-            <option value="refactor">Refactor</option>
-            <option value="investigate">Investigate</option>
-            <option value="unknown">Unknown intent</option>
-          </select>
-        </label>
-        <DialogFooter>
-          <DialogClose asChild><Button variant="outline" disabled={reclassifying}>Cancel</Button></DialogClose>
-          <Button disabled={reclassifying || nextIntent === intent} onClick={() => {
-            setReclassifying(true);
-            void onReclassify(nextIntent).then((restarted) => { if (restarted) onOpenChange(false); }).finally(() => setReclassifying(false));
-          }}>{reclassifying ? "Restarting…" : "Reclassify & restart"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -299,23 +163,18 @@ function MenuTrigger({ cardId, open, onToggle, triggerRef }: {
   );
 }
 
-export function CardActionsMenu({ card, onRestartFresh, onPause, onResume, onArchive, onDiscard, onDelete, onRestore, onReclassify }: {
+export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, onDelete, onRestore }: {
   card: ManageCardState;
   onRestartFresh: () => void;
-  onPause: () => void;
-  onResume: () => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
-  onReclassify: (intent: string) => Promise<boolean>;
 }) {
   const actions = workerActionPolicy(card, card.needsAttention);
   const [open, setOpen] = useState(false);
-  const [reclassifyOpen, setReclassifyOpen] = useState(false);
   const closeMenu = useCallback(() => setOpen(false), []);
   const { rootRef, triggerRef } = useDismissMenu(open, closeMenu);
-  const canReclassify = canReclassifyWorkflow(card);
   return (
     <>
       <div ref={rootRef} className="relative shrink-0">
@@ -328,21 +187,16 @@ export function CardActionsMenu({ card, onRestartFresh, onPause, onResume, onArc
         {open ? (
           <MenuPopover
             cardId={card.id}
-            canReclassify={canReclassify}
             actions={actions}
             onPick={(action) => { setOpen(false); action(); }}
             onRestartFresh={onRestartFresh}
-            onPause={onPause}
-            onResume={onResume}
             onArchive={onArchive}
             onDiscard={onDiscard}
             onDelete={onDelete}
             onRestore={onRestore}
-            onReclassify={() => { setOpen(false); setReclassifyOpen(true); }}
           />
         ) : null}
       </div>
-      <ReclassifyDialog open={reclassifyOpen} onOpenChange={setReclassifyOpen} intent={card.intent} onReclassify={onReclassify} />
     </>
   );
 }

@@ -70,7 +70,6 @@ const serverSource = [
     "gate-surfaces",
     "execution-surfaces",
     "host-surfaces",
-    "cli-surfaces",
     "rpc-surfaces",
   ].map((name) =>
     readFileSync(
@@ -93,7 +92,7 @@ for (const owner of scopeReads) {
 // here is how a second, unresolvable state directory gets created.
 const normalizedServerSource = serverSource.replace(/\s+/g, " ");
 const seedOwners = [...normalizedServerSource.matchAll(/seedWorkflow\( ?(?:bb|deps\.bb), [^,]+, ([^,]+),/g)].map((match) => match[1].trim());
-assert.ok(seedOwners.length >= 4, "every seed call site is covered by this contract");
+assert.ok(seedOwners.length >= 3, "every seed call site is covered by this contract");
 for (const owner of seedOwners) {
   assert.ok(
     /(\.id|Id|cardId)$/.test(owner) || owner.startsWith("workflowIdForName("),

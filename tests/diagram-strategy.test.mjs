@@ -15,37 +15,21 @@ assert.equal(PELE_PIN, "1.8.0", "pele pin stays on 1.8.0");
 assert.ok(PELE_REPO.includes("github.com/obsidianmd/pele"), "pele repo link points at obsidianmd/pele");
 assert.equal(PELE_HOMEPAGE, "https://pele.run", "pele homepage is pele.run");
 
-// --- Derived JSON/Markdown artifacts never hand-write pele syntax. ---------
-let rec = diagramForArtifact("interfaces/breadboard.json");
-assert.deepEqual(rec.kinds, ["flowchart"], "breadboard derives a flowchart");
-assert.equal(rec.derived, true, "breadboard diagram is derived");
-
-rec = diagramForArtifact("scope-map.json");
-assert.deepEqual(rec.kinds, ["flowchart"], "scope map derives a flowchart");
-
-rec = diagramForArtifact("interfaces/selected-interface.md");
-assert.ok(rec.kinds.includes("block-beta"), "selected interface recommends block-beta");
-
-rec = diagramForArtifact("plans/spec-product_v1.md");
-assert.ok(rec.kinds.includes("usecase-beta"), "product spec recommends usecase-beta");
-
-rec = diagramForArtifact("plans/spec-tech_v1.md");
-for (const kind of ["flowchart", "swimlane-beta", "sequence"]) {
-  assert.ok(rec.kinds.includes(kind), `tech spec recommends ${kind}`);
-}
-
-rec = diagramForArtifact("architecture/selected-architecture.md");
-assert.ok(rec.kinds.includes("C4Component"), "selected architecture recommends C4Component");
-
-rec = diagramForArtifact("x/breadboard.mmd");
+// --- A `.mmd` artifact is the universal case. ------------------------------
+// Any card, on any track, may ship Mermaid source; it needs no schema and no
+// derivation step, so it is the one row the table keeps.
+let rec = diagramForArtifact("x/breadboard.mmd");
+assert.deepEqual(rec.kinds, ["flowchart"], ".mmd renders as a flowchart");
 assert.equal(rec.derived, true, ".mmd diagram is derived");
+assert.equal(isDiagrammable("docs/diagram.mmd"), true, "any .mmd at any path is diagrammable");
 
 // --- Anything else has no recommendation, and the predicate agrees. ---------
 for (const path of ["state.md", "", null, 42]) {
   assert.equal(diagramForArtifact(path), null, `${String(path)} has no diagram`);
   assert.equal(isDiagrammable(path), false, `${String(path)} is not diagrammable`);
 }
-assert.equal(isDiagrammable("interfaces/breadboard.json"), true, "breadboard is diagrammable");
+assert.equal(isDiagrammable("notes/flow.mmd"), true, "a .mmd is diagrammable");
+assert.equal(isDiagrammable("interfaces/breadboard.json"), false, "a build-only artifact no longer recommends a diagram");
 
 // --- Playground links preload small sources and refuse broken ones. ---------
 assert.equal(pelePlaygroundUrl(""), PELE_PLAYGROUND, "empty source links the bare playground");
@@ -59,20 +43,13 @@ console.log("diagram strategy ok: pins, per-artifact kinds, and playground links
 
 import { derivedDiagram } from "../lib/artifact-diagram.mjs";
 
-// --- General interfaces/*.md branch sits AFTER the exact selected-interface.md branch. ---
-assert.deepEqual(
-  diagramForArtifact("interfaces/option-a.md"),
-  { kinds: ["block-beta", "flowchart"], source: "interfaces/*.md", derived: true },
-  "general interfaces file derives block-beta/flowchart",
-);
-assert.equal(isDiagrammable("interfaces/option-a.md"), true, "general interfaces file is diagrammable");
+// --- A fenced diagram inside a .mmd survives; build-only artifacts do not. ---
+const fenced = "flowchart TB\n  A-->B\n";
+const mmdOut = derivedDiagram("docs/flow.mmd", fenced, {});
 assert.equal(
-  diagramForArtifact("interfaces/selected-interface.md").source,
-  "selected-interface.md",
-  "exact selected-interface branch still wins over the general one",
+  mmdOut && mmdOut.mermaid.trim(),
+  "flowchart TB\n  A-->B",
+  "a .mmd artifact's own Mermaid source is passed through",
 );
-const interfacesFenced = "# Option A\n\n```mermaid\nflowchart TB\n  A-->B\n```\n";
-const interfacesOut = derivedDiagram("interfaces/option-a.md", interfacesFenced, {});
-assert.equal(interfacesOut && interfacesOut.mermaid, "flowchart TB\n  A-->B", "fenced interfaces option derives its block");
 
-console.log("diagram strategy ok: general interfaces/*.md branch pinned behind the exact one");
+console.log("diagram strategy ok: the universal .mmd row is the whole table");

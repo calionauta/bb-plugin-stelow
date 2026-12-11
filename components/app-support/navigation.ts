@@ -31,7 +31,7 @@ export function goToExecutionRun(
   run: { id: string; normalizedStatus: "queued" | "running" | "needs_input" | "succeeded" | "failed" | "cancelled" },
 ): boolean {
   const subPath = executionRunSubPath({
-    track: card.kind === "research" ? "research" : card.kind === "explore" ? "explore" : "build",
+    track: card.kind === "explore" ? "explore" : "research",
     cardId: card.id,
     localRunId: run.id,
     status: run.normalizedStatus,

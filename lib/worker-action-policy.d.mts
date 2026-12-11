@@ -1,5 +1,5 @@
 export declare type WorkerActionCard = {
-  /** `build`, `research` or `explore` — only a Build card keeps a stage to pause into. */
+  /** `research` or `explore`. */
   kind?: string | null;
   status?: string | null;
   activity?: string | null;
@@ -35,12 +35,9 @@ export declare function stripResuscitations(
 
 export declare function workerActionPolicy(card: WorkerActionCard, needsAttention?: boolean): {
   archived: boolean;
-  paused: boolean;
   hasActiveWorker: boolean;
   showPresetControls: boolean;
   showRestartFresh: boolean;
-  showPause: boolean;
-  showResume: boolean;
   showArchive: boolean;
   showDelete: boolean;
   showRestore: boolean;

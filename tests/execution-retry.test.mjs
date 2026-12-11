@@ -4,8 +4,7 @@ import { retryExecutionRun } from "../server/execution-lifecycle-retry.ts";
 import { createExecutionRun } from "../lib/execution-run-ledger.mjs";
 import { stageLabel } from "../lib/workflow-vocabulary.mjs";
 import { executionRunDb } from "./helpers/execution-run-harness.mjs";
-import { findElementByType, loadComponent, renderTree, treeText, walk } from "./helpers/render-component.mjs";
-import { runFailureSentence } from "../lib/run-failure.mjs";
+import { loadComponent, renderTree, treeText, walk } from "./helpers/render-component.mjs";
 
 /**
  * The door in the failed-run hold.
@@ -238,42 +237,7 @@ const run = (patch) => ({
 });
 
 /** A stateless hook runtime: the row's own open state lives behind useState. */
-const reactStub = {
-  useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
-  useCallback: (fn) => fn,
-  useEffect: () => {},
-};
 
-function renderSection({ stage = "execution", runs, blockingRunId = null }) {
-  const Section = loadComponent("components/detail/execution-runs-section.tsx", "ExecutionRunsSection", {
-    react: reactStub,
-    clsx: { clsx: (...values) => values.filter(Boolean).join(" "), default: (...values) => values.filter(Boolean).join(" ") },
-    "tailwind-merge": { twMerge: (...values) => values.filter(Boolean).join(" ") },
-    "@get-bb/plugin-sdk/app": { useBbNavigate: () => () => {} },
-    "../app-support/navigation": { goToExecutionRun: () => {} },
-    "../disclosure": {
-      DisclosureSection: ({ children, open }) => ({ type: "section", props: { open }, children }),
-      DisclosureChevron: () => ({ type: "chevron", props: {}, children: [] }),
-    },
-    "../../lib/execution-deep-link.mjs": { executionRunRowId: (id) => `execution-run-${id}` },
-    "./execution-run-detail": { ExecutionRunDetail: () => ({ type: "run-detail", props: {}, children: [] }) },
-    "../../lib/execution-run-presentation.mjs": { liveProgressNote: () => "" },
-    "../../lib/execution-run-ledger.mjs": { runStatusLabel: (status) => status },
-    "../../lib/workflow-vocabulary.mjs": { stageLabel: (value) => value },
-  });
-  return Section({
-    card: { id: "card_1", kind: "build", stage },
-    runs,
-    focusRunId: null,
-    stoppingRunId: null,
-    retryingRunId: null,
-    blockingRunId,
-    onCancel: () => {},
-    onRetry: () => {},
-  });
-}
-
-/** The tree the reader would get, then the single searchable text of it. */
 const shownText = (tree) => treeText(renderTree(tree));
 
 function retryButtons(tree) {
@@ -283,72 +247,3 @@ function retryButtons(tree) {
   });
   return count;
 }
-
-test("a stopped run is stated at its row, with its details still closed", () => {
-  const stopped = run({ errorCode: "the recipe exited 1" });
-  const tree = renderSection({ runs: [stopped], blockingRunId: stopped.id });
-  assert.ok(
-    shownText(tree).includes(runFailureSentence(stopped)),
-    "the row carries the sentence itself — not a status label the reader has to interpret",
-  );
-  assert.equal(findElementByType(renderTree(tree), "run-detail"), null, "and it is visible with the run's own disclosure shut");
-});
-
-test("the retry is offered once, on the row whose failure is shown", () => {
-  const blocking = run({ id: "exec_1" });
-  const older = run({ id: "exec_0", stage: "scope", normalizedStatus: "cancelled", errorCode: "user-cancelled" });
-  assert.equal(retryButtons(renderSection({ runs: [blocking], blockingRunId: blocking.id })), 1);
-  // Two stopped runs, one door: a second retry entry point is two spells of one
-  // rule, and the copy that drifts is the one a reader presses. The older run is
-  // history — it stopped at a stage the card has left — so it is shown and not
-  // offered.
-  assert.equal(
-    retryButtons(renderSection({ runs: [blocking, older], blockingRunId: blocking.id })),
-    1,
-    "a list of stopped runs still offers exactly one retry, on the row that can use it",
-  );
-});
-
-test("a stage that failed, was retried and failed again still has one door", () => {
-  // The ticket's own story, and the shape the first round missed: two stopped
-  // runs at ONE stage, both calling retry for it. The newest is the run the gate
-  // reads, so the door is there and nowhere else.
-  const again = run({ id: "exec_2", startedAt: 200 });
-  const first = run({ id: "exec_1", startedAt: 100 });
-  const tree = renderSection({ runs: [again, first] });
-  assert.equal(retryButtons(tree), 1, "one stage, one door — not one per failed attempt");
-  assert.ok(shownText(tree).includes(runFailureSentence(first)), "the attempt it replaced is still stated");
-});
-
-test("a failed row offers no door while its retry is running", () => {
-  // `startNativeStageForCard` refuses a card that already owns an active run, so
-  // this button would only ever produce a refusal toast — on screen straight
-  // after the press that started the run it refuses.
-  const failed = run({ id: "exec_1", startedAt: 100 });
-  const retrying = run({ id: "exec_2", normalizedStatus: "running", errorCode: null, startedAt: 200 });
-  const tree = renderSection({ runs: [retrying, failed] });
-  assert.equal(retryButtons(tree), 0, "the retry is already in flight");
-  assert.ok(shownText(tree).includes(runFailureSentence(failed)), "the failure that is being retried is still stated");
-});
-
-test("a cancelled run holds nothing, and still offers its retry at the card's stage", () => {
-  const cancelled = run({ id: "exec_audit", stage: "audit", normalizedStatus: "cancelled", errorCode: "user-cancelled" });
-  const here = renderSection({ stage: "audit", runs: [cancelled] });
-  assert.ok(shownText(here).includes(runFailureSentence(cancelled)), "the cancellation is stated too");
-  assert.equal(retryButtons(here), 1, "the work did not finish, so the run can be started again");
-  // The server refuses a retry for a stage the card has left — re-running it
-  // would write that stage's artifacts over work the card has done since.
-  const gone = renderSection({ stage: "execution", runs: [cancelled] });
-  assert.equal(retryButtons(gone), 0, "history keeps no door the server would close");
-  assert.ok(shownText(gone).includes(runFailureSentence(cancelled)), "the sentence stays: it happened");
-});
-
-test("a failure a later run finished reads as resolved, and asks for nothing", () => {
-  const failed = run({ id: "exec_1", startedAt: 100 });
-  const finished = run({ id: "exec_2", normalizedStatus: "succeeded", errorCode: null, startedAt: 200 });
-  const tree = renderSection({ runs: [finished, failed] });
-  const text = shownText(tree);
-  assert.ok(text.includes(runFailureSentence(failed, true)), "the retry that finished answers it, in words");
-  assert.ok(!text.includes(runFailureSentence(failed)), "and it does not still read as an open failure");
-  assert.equal(retryButtons(tree), 0, "there is nothing left to retry");
-});

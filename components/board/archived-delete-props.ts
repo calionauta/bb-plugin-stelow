@@ -33,7 +33,7 @@ export function archivedDeleteProps(input: {
   const projectNames = Object.fromEntries((input.projects ?? []).map((p) => [p.id, p.name]));
   return {
     cardIds: input.cards.map((card) => card.id),
-    filterLabel: describeBoardFilter(input.filters, { ...projectNames, ...(input.labels ?? {}) }),
+    filterLabel: describeBoardFilter(input.filters, { ...projectNames, ...input.labels }),
     onConfirm: input.onConfirm,
   };
 }

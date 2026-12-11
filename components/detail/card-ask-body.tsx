@@ -10,7 +10,7 @@ import { ArtifactViewerDialog } from "./artifact-viewer-dialog";
 import { SECTION_SURFACE } from "../disclosure";
 import { Button } from "../ui/button";
 import { cardTitle } from "../../lib/card-naming.mjs";
-import type { ViewerFile } from "./build-detail-view";
+import type { ViewerFile } from "./research-detail-types";
 
 /**
  * The narrow door onto a question: the ask itself, without the card.

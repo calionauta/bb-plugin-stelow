@@ -45,11 +45,11 @@ import { fileURLToPath } from "node:url";
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const read = (relative) => readFileSync(join(root, relative), "utf8");
 
-/** The three card bodies a reader can land in. Each owns one kind's receipt. */
+/** The card bodies a reader can land in. Each owns one kind's receipt. */
 const BODIES = [
   {
-    file: "components/detail/build-detail-body.tsx",
-    kind: "build",
+    file: "components/detail/card-detail-body.tsx",
+    kind: "card",
     status: "card?.status",
     receivesTheFetch: true,
   },
@@ -105,20 +105,20 @@ test("the completion receipt has exactly one call site per card kind, and every 
   }
 });
 
-test("the build body both fetches the card and spends the receipt, so no chosen card can lose its review", () => {
-  const body = read("components/detail/build-detail-body.tsx");
+test("the card body both fetches the card and spends the receipt, so no chosen card can lose its review", () => {
+  const body = read("components/detail/card-detail-body.tsx");
   assert.equal(
     (body.match(/rpc\.call\("cardDetail"/g) ?? []).length,
     1,
-    "cardDetail is fetched once, in the body that also spends the receipt — a build card is the "
-    + "one kind whose detail and whose review live in the same component",
+    "cardDetail is fetched once, in the body that also spends the receipt — the shell is the "
+    + "one place whose detail and whose review live in the same component",
   );
   // The receipt must be re-evaluated when the STATUS arrives, not only on mount:
   // `card` is null on first paint, so a mount-only read would clear nothing.
   assert.match(
     body,
     /useEffect\(\(\) => \{[\s\S]*?card\?\.status !== "completed"[\s\S]*?\}, \[cardId, card\?\.status, rpc\]\);/,
-    "the build receipt depends on the loaded status, because the card is null until cardDetail "
+    "the receipt depends on the loaded status, because the card is null until cardDetail "
     + "resolves — keying it on mount alone would clear the review for nobody",
   );
 });
@@ -139,15 +139,15 @@ test("no prefetch can spend a review, because a reader who never chose the card 
 
   assert.deepEqual(
     callers,
-    ["components/detail/build-detail-body.tsx"],
-    "cardDetail must be fetched from the detail body alone — a second fetch site (a prefetch, a "
+    ["components/detail/card-detail-body.tsx"],
+    "cardDetail must be fetched from the detail shell alone — a second fetch site (a prefetch, a "
     + "peek, a hover) would let a card lose its review without a reader ever choosing it",
   );
   const surfaces = BODIES.filter((body) => body.receivesTheFetch);
   assert.equal(
     surfaces.length,
     1,
-    "exactly one card body may fetch the card; the other two kinds receive their detail from the "
+    "exactly one card body may fetch the card; the other two tracks receive their detail from the "
     + "route and only owe the receipt",
   );
 });

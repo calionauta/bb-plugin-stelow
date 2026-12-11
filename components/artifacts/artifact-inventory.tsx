@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRpc } from "@get-bb/plugin-sdk/app";
+import { useEffect, useMemo } from "react";
 import type { rpcContract } from "../../server";
 import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 import { reviewMarksByPath } from "../../lib/artifact-review.mjs";
@@ -265,69 +264,5 @@ export function ArtifactGroups({ artifacts, workspaceKind, fileEnvironmentId, on
         review={controls}
       />
     </>
-  );
-}
-
-// A completed Build card carries two receipts whose names differ by one word,
-// so only their freshness tells them apart — and only Stelow can say that.
-// This asks the helper on demand (never on every board read: `check` re-derives
-// the projection and samples the worktree) and re-asks on the button, so a card
-// whose tree moved after completion says so instead of reading as verified
-// forever.
-type AuditTrailStatus = {
-  state: "verified" | "changed" | "missing" | "refused" | "unsupported" | "unavailable";
-  detail: string | null; head: string | null; path: string | null; contract: string | null;
-  recon: { state: "recorded" | "missing" | "invalid"; detail: string } | null;
-};
-
-const AUDIT_TRAIL_COPY: Record<AuditTrailStatus["state"], { label: string; tone: string; sub: string | null }> = {
-  verified: { label: "Audit trail verified", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", sub: null },
-  changed: { label: "Changed since completion", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300", sub: "The repository or the workflow documents moved after this card was audited, so its receipt no longer describes the current tree. Re-check after committing, or re-run the audit." },
-  missing: { label: "No audit trail", tone: "bg-muted text-muted-foreground", sub: "This card has no portable Stelow receipt. Cards completed before the receipt existed read this way." },
-  refused: { label: "Audit trail refused", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300", sub: null },
-  unsupported: { label: "Audit trail unreadable", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300", sub: null },
-  unavailable: { label: "Audit trail unavailable", tone: "bg-muted text-muted-foreground", sub: null },
-};
-
-export function AuditTrailStatusRow({ cardId }: { cardId: string }) {
-  const rpc = useRpc<typeof rpcContract>();
-  const [status, setStatus] = useState<AuditTrailStatus | null>(null);
-  const [checking, setChecking] = useState(false);
-  const check = useCallback(async () => {
-    setChecking(true);
-    try {
-      setStatus(await rpc.call("auditTrailStatus", { cardId }));
-    } catch {
-      setStatus({ state: "unavailable", detail: "The host could not read the audit trail.", head: null, path: null, contract: null, recon: null });
-    } finally {
-      setChecking(false);
-    }
-  }, [cardId, rpc]);
-  useEffect(() => { void check(); }, [check]);
-  if (!status) return <p className="text-xs text-muted-foreground">Checking the audit trail…</p>;
-  const copy = AUDIT_TRAIL_COPY[status.state];
-  const detail = copy.sub ?? (status.state === "verified" ? (status.head ? `Attests HEAD ${status.head.slice(0, 12)}.` : null) : status.detail);
-  return (
-    <div className="mb-3 rounded-md border p-2 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={`rounded-full px-2 py-0.5 font-medium ${copy.tone}`}>{copy.label}</span>
-        <button
-          type="button"
-          onClick={() => void check()}
-          disabled={checking}
-          className="min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium text-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60"
-        >
-          {checking ? "Checking…" : "Re-check"}
-        </button>
-      </div>
-      {detail ? <p className="mt-1 text-muted-foreground">{detail}</p> : null}
-      {status.recon && status.recon.state !== "recorded" ? (
-        <p className="mt-1 text-amber-700 dark:text-amber-300">
-          {status.recon.state === "missing"
-            ? "No codebase context snapshot — advisory only, not a failure: the audit above still verified the tree. Run the recon preflight before the next audit to attach codebase context; cards completed before the receipt existed always read this way."
-            : `Codebase context snapshot unreadable (${status.recon.detail}) — advisory only, not a failure: the audit above still verified the tree. Re-run the recon preflight, then re-run audit to refresh it.`}
-        </p>
-      ) : null}
-    </div>
   );
 }

@@ -3,10 +3,8 @@ import {
   server,
   app,
   routeAdapters,
-  buildLifecycleState,
-  buildLifecycleDialogs,
-  buildDetail,
-  buildContent,
+  cardLifecycleDialogs,
+  cardDetailBody,
   detailSource,
   workerHistory,
   manageMenu,
@@ -18,24 +16,24 @@ import {
 // before the action runs.
 assert.match(
   manageMenu,
-  /export function CardActionsMenu\(\{ card, onRestartFresh, onPause, onResume, onArchive, onDiscard, onDelete, onRestore, onReclassify/,
+  /export function CardActionsMenu\(\{ card, onRestartFresh, onArchive, onDiscard, onDelete, onRestore \}/,
   "the menu lives in the manage module",
 );
 assert.match(
   manageHeader,
-  /export function CardDetailHeader\(\{\s*card,\s*onBack,\s*statusTone,\s*intentLabel,\s*\.\.\.handlers\s*\}/,
+  /export function CardDetailHeader\(\{\s*card,\s*onBack,\s*statusTone,\s*\.\.\.handlers\s*\}/,
   "the header lives in the manage module and takes the card's lifecycle handlers as one group",
 );
 assert.match(
   manageHeader,
-  /\{card \? <HeaderControls card=\{card\} intentLabel=\{intentLabel\} \{\.\.\.handlers\} \/> : null\}/,
-  "the header's own controls are one member: the intent select and the actions menu, "
-  + "which is what keeps the header's flex row to the pieces the wrap is written for",
+  /\{card \? <HeaderControls card=\{card\} \{\.\.\.handlers\} \/> : null\}/,
+  "the header's own controls are one member — the actions menu — which is what keeps "
+  + "the header's flex row to the pieces the wrap is written for",
 );
 assert.match(
-  buildDetail,
+  cardDetailBody,
   /import \{ CardDetailHeader \} from "\.\.\/manage\/card-detail-header"/,
-  "Build detail reads the shared header",
+  "the shared detail shell reads the shared header",
 );
 assert.match(
   detailSource,
@@ -93,20 +91,13 @@ assert.match(
 // the dialog component owns only confirmations. Copying any path back into
 // app.tsx would let its toast/close/refresh semantics drift independently.
 assert.match(
-  buildDetail,
-  /import \{ useBuildDetailLifecycle \} from "\.\/use-build-detail-lifecycle"/,
-  "Build detail mounts the extracted lifecycle state",
+  cardDetailBody,
+  /import \{ CardLifecycleDialogs \} from "\.\/card-lifecycle-dialogs"/,
+  "the detail shell mounts the extracted lifecycle dialogs",
 );
 assert.match(
-  buildDetail,
-  /import \{ BuildLifecycleDialogs \} from "\.\/build-lifecycle-dialogs"/,
-  "Build detail mounts the extracted lifecycle dialogs",
-);
-const lifecycleDialogCall =
-  /<BuildLifecycleDialogs[\s\S]*state=\{lifecycle\}[\s\S]*cardDisplayName=\{card\?\.displayName \?\? null\}/;
-assert.match(
-  buildDetail,
-  lifecycleDialogCall,
+  cardDetailBody,
+  /<CardLifecycleDialogs state=\{lifecycle\} cardStage=\{data\.card\?\.stage \?\? null\} \/>/,
   "the extracted dialog leaf receives the complete lifecycle state",
 );
 const privateLifecycleAction = new RegExp(
@@ -121,13 +112,13 @@ assert.doesNotMatch(
 );
 assert.match(
   routeAdapters,
-  /import \{ BuildDetailBody \} from "\.\/build-detail-body"/,
-  "the routes mount the extracted Build detail shell",
+  /import \{ CardDetailBody \} from "\.\/card-detail-body"/,
+  "the routes mount the extracted detail shell",
 );
 assert.equal(
-  (routeAdapters.match(/<BuildDetailBody/g) ?? []).length,
+  (routeAdapters.match(/<CardDetailBody/g) ?? []).length,
   2,
-  "panel and drawer routes share one Build detail shell",
+  "panel and drawer routes share one detail shell",
 );
 assert.doesNotMatch(
   app,
@@ -137,7 +128,7 @@ assert.doesNotMatch(
 const detailRealtime =
   /useDebouncedRealtime\(\["card-state", "inbox-changed"\], \(\) => void load\(\)\)/;
 assert.match(
-  buildDetail,
+  cardDetailBody,
   detailRealtime,
   "the extracted shell keeps debounced card and inbox refreshes",
 );
@@ -146,53 +137,14 @@ assert.match(
 // drive, so a person who wants a different stage asks it in the conversation. Re-adding a
 // click target on the chip is the regression — it makes the board read as a manual tool.
 assert.doesNotMatch(
-  buildDetail,
+  cardDetailBody,
   /pendingAdvance|AdvanceDialog|useAdvanceCard/,
   "no manual stage-change control survives in the detail: the agent advances, and a person asks it to",
 );
-const buildOrder = buildContent.slice(
-  buildContent.indexOf("<BuildReviewHero"),
-  buildContent.indexOf("<CardConversation"),
-);
-assert.ok(
-  buildOrder.indexOf("<BuildProgressSection") <
-    buildOrder.indexOf("<StageSection") &&
-    buildOrder.indexOf("<StageSection") < buildOrder.indexOf("<BuildArtifacts"),
-  "progress, the stage section, and artifacts keep their established detail order — re-pinned from "
-    + "<WorkflowMap when the timeline, runs and stage reference merged. Artifacts stay last because "
-    + "they are the largest block on the card and the least consulted while it is still moving",
-);
-for (const rpc of [
-  "cancelCard",
-  "deleteCard",
-  "discardPreview",
-  "discardCardChanges",
-  "promoteCard",
-  "attachRecoveryCheckout",
-  "createRecoveryAudit",
-  "reseedCard",
-  "retryWorker",
-  "restartWorker",
-  "startWorker",
-  "restoreCard",
-  "requestSplitProposal",
-]) {
-  assert.equal(
-    (buildLifecycleState.match(new RegExp(`rpc\\.call\\("${rpc}"`, "g")) ?? [])
-      .length,
-    1,
-    `Build lifecycle has one ${rpc} seam`,
-  );
-}
 assert.equal(
-  (buildLifecycleDialogs.match(/<ConfirmActionDialog/g) ?? []).length,
-  7,
-  "the lifecycle dialog leaf owns repair, restart, archive, delete, discard, restore, and recovery confirmation",
-);
-assert.match(
-  buildLifecycleDialogs,
-  /<Dialog open=\{state\.promoteOpen\}/,
-  "promotion keeps its named-project dialog in the lifecycle leaf",
+  (cardLifecycleDialogs.match(/<ConfirmActionDialog/g) ?? []).length,
+  4,
+  "the lifecycle dialog leaf owns archive, delete, discard, and restore confirmation",
 );
 // Restore is a door only a person can open: a confirmed Manage menu entry,
 // never prominent, never a drag target. The entry carries the default tone
@@ -206,7 +158,7 @@ assert.doesNotMatch(
   "restore is never the prominent destructive choice",
 );
 assert.match(
-  buildLifecycleDialogs,
+  cardLifecycleDialogs,
   /Returns this card to \$\{cardStage\}/,
   "the restore confirm names the stage the card returns to",
 );

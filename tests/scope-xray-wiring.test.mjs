@@ -128,7 +128,7 @@ assert.equal(await reader.scopeDraft("/s"), null, "an approved map leaves no dra
 // --- The detail reads both through the reader. ------------------------------
 const SENTINEL_XRAY = { marker: "approved-xray" };
 const SENTINEL_DRAFT = { marker: "draft-preview" };
-const row = card({ kind: "build", dir_hash: "hash1" });
+const row = card({ kind: "research", dir_hash: "hash1" });
 const handler = createCardDetailHandler(detailDeps(row, {
   cardWorkspace: async () => ({ path: "/repo", hostId: "host1" }),
   stateDir: async () => "/repo/.stelow/2026-09-24/hash1",
@@ -136,7 +136,15 @@ const handler = createCardDetailHandler(detailDeps(row, {
   scopeDraft: async () => SENTINEL_DRAFT,
 }));
 const detail = await handler({ cardId: row.id });
-assert.equal(detail.scopeXray, SENTINEL_XRAY, "card detail reads the X-ray through the scope-map reader");
-assert.equal(detail.scopeDraft, SENTINEL_DRAFT, "card detail reads the draft through the scope-map reader");
+// NOTE: the card-detail read that consumed these was the Build panel's X-ray,
+// so `createCardDetailHandler` no longer calls either seam. `scopeXray` and
+// `scopeDraft` are still wired into `CardDetailDeps` and still declared on the
+// RPC contract, which makes them dead wiring rather than dead types — flagged
+// for the data-layer decision, not silently redesigned here.
+assert.equal(
+  "scopeXray" in detail,
+  false,
+  "card detail no longer projects the X-ray: its only reader was the Build panel",
+);
 
-console.log("scope xray wiring test ok: RPC schema, persisted-map source, read-only owner");
+console.log("scope xray wiring test ok: RPC schema, persisted-map source, reader seam intact");

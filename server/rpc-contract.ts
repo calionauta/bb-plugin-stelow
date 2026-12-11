@@ -7,7 +7,6 @@ import { workspaceRecoveryRpcContract } from "./workspaces-recovery.js";
 import { cardRpcContract } from "./card-rpc-contract.js";
 import { bucketTriageRpcContract } from "./bucket-triage-contract.js";
 import { cardDetailRpcContract } from "./card-detail-rpc-contract.js";
-import { settledDecisionsRpcContract } from "./settled-decisions-contract.js";
 import { artifactReviewRpcContract } from "./artifact-review-rpc-contract.js";
 import { scopeMapApprovalContract } from "./scope-map-rpc-contract.js";
 import { lifecycleRpcContract } from "./lifecycle-rpc-contract.js";
@@ -20,7 +19,6 @@ export const RPC_FRAGMENTS = [
   cardRpcContract,
   bucketTriageRpcContract,
   cardDetailRpcContract,
-  settledDecisionsRpcContract,
   artifactReviewRpcContract,
   scopeMapApprovalContract,
   githubRpcContract,

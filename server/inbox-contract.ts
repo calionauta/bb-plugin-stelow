@@ -40,7 +40,7 @@ export const inboxRpcContract = defineRpcContract({
         cardId: z.string(),
         cardName: z.string(),
         projectName: z.string(),
-        cardKind: z.enum(["build", "research", "explore"]),
+        cardKind: z.enum(["research", "explore"]),
         readAt: z.number().nullable(),
         // Which card is holding a file this one is waiting on. Present only on
         // a lock block; the inbox row turns it into a link instead of asking a

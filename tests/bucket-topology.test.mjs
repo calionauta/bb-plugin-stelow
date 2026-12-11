@@ -12,7 +12,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 const heroes = [
-  "components/detail/build-detail-hero.tsx",
   "components/detail/research-detail-content.tsx",
   "components/detail/explore-detail-content.tsx",
 ];
@@ -27,7 +26,7 @@ const mutations = read("server/runtime/card-mutations.ts");
 const workers = read("server/workers.ts");
 const contract = read("server/card-rpc-contract.ts");
 
-test("one shared prompt editor serves all three detail heroes", () => {
+test("one shared prompt editor serves both detail heroes", () => {
   for (const [index, source] of heroSources.entries()) {
     assert.match(source, /import \{ PromptEdit \} from "\.\/prompt-edit-control"/, `${heroes[index]} imports the shared control instead of owning an editor`);
     assert.match(source, /<PromptEdit cardId=\{card\.id\}/, `${heroes[index]} renders the shared control with the card`);

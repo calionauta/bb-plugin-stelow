@@ -6,7 +6,7 @@ import { createCardOperationsHandlers } from "../server/runtime/card-operations.
 function card(overrides = {}) {
   return {
     id: "card-1",
-    kind: "build",
+    kind: "research",
     status: "in-progress",
     stage: "execution",
     worker_thread_id: "thread-1",
@@ -176,60 +176,49 @@ test("a retry the host queues lands on held, not on running", async () => {
   );
 });
 
-test("parked phase move writes the checkpoint before spawn and rolls it back on failure", async () => {
+test("a parked move that cannot spawn refuses and leaves the card parked", async () => {
   const { handlers, calls, cardValue } = harness({
     fresh: { ok: false, error: "spawn failed" },
   });
   cardValue.worker_thread_id = null;
-  cardValue.stage = "triage";
-  cardValue.status = "draft";
-  // `planning`, not `execution`: a drag may only reach the NEXT phase, and this
-  // test is about the spawn rollback, not about phase distance. Reaching the
-  // spawn is the precondition for the behaviour under test.
+  cardValue.status = "pending";
+  // Leaving the Bucket is what spawns a parked card, so a failed spawn is the
+  // move's failure rather than a status write followed by a lie.
   assert.deepEqual(
-    await handlers.moveCard({ cardId: "card-1", status: "planning" }),
+    await handlers.moveCard({ cardId: "card-1", status: "doing" }),
     { ok: false, error: "spawn failed" },
   );
-  assert.deepEqual(calls[0], [
-    "update",
-    "card-1",
-    { stage: "planning", status: "in-progress" },
-  ]);
-  assert.deepEqual(calls[1], ["fresh", "card-1", "start"]);
-  assert.deepEqual(calls[2], [
-    "update",
-    "card-1",
-    { stage: "triage", status: "draft" },
-  ]);
+  assert.deepEqual(calls[0], ["fresh", "card-1", "start"]);
+  assert.equal(
+    calls.some(([name]) => name === "update"),
+    false,
+    "a move that could not spawn writes no status",
+  );
 });
 
-test("parked phase move publishes only after the worker starts", async () => {
+test("a parked card leaving the Bucket spawns before it is marked Doing", async () => {
   const { handlers, calls, cardValue } = harness();
   cardValue.worker_thread_id = null;
+  cardValue.status = "pending";
 
-  // The card is at `execution`, so `review` is the next phase. `analysis` would
-  // now refuse as a rewind, which is a different test (card-move-phase-order).
   assert.deepEqual(
-    await handlers.moveCard({ cardId: "card-1", status: "review" }),
+    await handlers.moveCard({ cardId: "card-1", status: "doing" }),
     { ok: true, error: null },
   );
   assert.deepEqual(calls, [
-    ["update", "card-1", { stage: "review", status: "in-progress" }],
     ["fresh", "card-1", "start"],
-    ["publish", "card-state", { cardId: "card-1" }],
-  ]);
+    ["update", "card-1", { status: "in-progress" }, { suppressCompletionEvent: true }],
+  ], "the spawn precedes the status write, so a failed start cannot read as Doing");
 });
 
-test("active phase move updates the checkpoint without spawning or publishing", async () => {
+test("a card already in Doing is not respawned by a repeat move", async () => {
   const { handlers, calls } = harness();
 
   assert.deepEqual(
-    await handlers.moveCard({ cardId: "card-1", status: "review" }),
+    await handlers.moveCard({ cardId: "card-1", status: "doing" }),
     { ok: true, error: null },
   );
-  assert.deepEqual(calls, [
-    ["update", "card-1", { stage: "review", status: "in-progress" }],
-  ]);
+  assert.deepEqual(calls, [], "a no-op drag touches nothing");
 });
 
 test("archiving through a drag writes idle, not a live-looking worker state", async () => {
@@ -254,10 +243,11 @@ test("archiving through a drag writes idle, not a live-looking worker state", as
 test("a non-terminal move does not touch activity", async () => {
   const { handlers, calls } = harness();
 
-  await handlers.moveCard({ cardId: "card-1", status: "review" });
-  assert.deepEqual(
-    calls,
-    [["update", "card-1", { stage: "review", status: "in-progress" }]],
+  await handlers.moveCard({ cardId: "card-1", status: "done" });
+  const update = calls.find(([name]) => name === "update");
+  assert.equal(
+    Object.hasOwn(update[2], "activity"),
+    false,
     "a live card's activity belongs to its worker, not to the drag",
   );
 });

@@ -6,17 +6,14 @@ import {
   server,
   serverOperations,
   threadProjection,
-  cliDone,
   cliAsk,
-  cliAskRun,
   cardDiff,
   cardPromotion,
   serverRecovery,
   app,
-  buildProgress,
   questionHeading,
-  detailTimeline,
   rpcMethod,
+  askArtifacts,
 } from "./card-lifecycle-contract.fixtures.mjs";
 
 // Archived terminality binds every worker-touching or state-moving RPC, not
@@ -31,34 +28,9 @@ const cardDetailRuntime = readFileSync(
   join(root, "server", "runtime", "card-detail.ts"),
   "utf8",
 );
-const advance = readFileSync(
-  join(root, "server", "execution-advance-card.ts"),
-  "utf8",
-);
-assert.match(
-  advance,
-  /deps\.isArchivedCard\(card\)/,
-  "stage advances check archived state",
-);
-assert.match(
-  advance,
-  /refuse\(deps\.errors\.cardArchived\)/,
-  "archived stage advances name the terminal refusal",
-);
-const advancePreflight = readFileSync(
-  join(root, "server", "execution-advance-preflight.ts"),
-  "utf8",
-);
-assert.match(
-  advancePreflight,
-  /if \(card\.kind !== "build"\)/,
-  "the execution advance route stays Build-only",
-);
-assert.doesNotMatch(
-  advance,
-  /stage === "audit" \? "completed"/,
-  "Audit is not an implicit completion path",
-);
+// The execution-advance route was Build-only and left with that track, so there
+// is no stage-advance path left to bind to archived state. Its terminal rule is
+// now carried entirely by the archived-card refusals below.
 const comment = rpcMethod("addCardComment", "cancelCard");
 assert.match(
   comment,
@@ -91,16 +63,6 @@ assert.match(
   "recovered diffs fail closed when their attached Git root changes",
 );
 assert.match(
-  cliDone,
-  /verificationReadiness\(run, git\)/,
-  "Build completion requires a host-recorded test result at the current Git identity",
-);
-assert.match(
-  cliDone,
-  /scanReadiness\(latestScanRun\(deps, card\.id\), git\)/,
-  "Build completion requires a host-recorded clean scan at the same Git identity — a scan that did not run is not a clean scan",
-);
-assert.match(
   server,
   /hasWorker: card\.worker_thread_id !== null/,
   "the split flag knows whether a worker exists to propose from",
@@ -115,10 +77,12 @@ assert.match(
   /CREATE TABLE IF NOT EXISTS question_evidence/,
   "asked documents keep an ask-time baseline for staleness notices",
 );
+// The ask gate that called it is gone, but the seam itself survives: the
+// snapshotter is exported from the ask-artifacts module it was extracted into.
 assert.match(
-  cliAskRun,
-  /void deps\.snapshotQuestionEvidence\(\s*cardId,\s*groups\.flatMap/,
-  "asking snapshots its documents before the blocking wait, never blocking the ask",
+  askArtifacts,
+  /snapshotQuestionEvidence: snapshotQuestionEvidence\.bind\(null, deps\)/,
+  "the evidence snapshotter stays behind one injected seam",
 );
 assert.match(
   server,
@@ -144,11 +108,6 @@ const receiptArgs = new RegExp([
   String.raw`\s*stateBlob \? parseArtifactManifest\(stateBlob\) : \[\],`,
   String.raw`\s*evidence\.checkoutPath,\s*evidence\.git,\s*verificationRun,`,
 ].join(""));
-assert.match(
-  cliDone,
-  receiptArgs,
-  "Build completion passes host-sampled Git and test evidence into receipt validation",
-);
 
 // The single updateCard choke point strips resuscitations twice: against the
 // read-time snapshot and, for async callers whose write lands after Archive,
@@ -165,67 +124,12 @@ assert.match(
   /card\.status === "completed" \|\| card\.status === "blocked"/,
   "sync polls never touch archived cards",
 );
-assert.match(
-  cliAsk,
-  /if \(cardRow\.status === "archived"\)\s*return refuse\(\{ exitCode: 2, stderr: ERRORS\.cardArchived \}\);/,
-  "ask on an archived thread refuses with the shared terminal copy, never a re-spelling",
-);
-// Stage truth is state.md: every sync converges the DB cache once, upfront,
-// so question-wait and idle polls never render the last manually-advanced
-// checkpoint while the timeline, preset band, split eligibility, and hero
-// read the DB value. The convergence write carries stage only — status and
-// column movement stay with the explicit advance/move paths, and question
-// waits keep their activity-only contract.
-assert.match(
-  server,
-  /if \(snapshot\.stage && snapshot\.stage !== snapshot\.card\.stage\) \{\s+deps\.updateCard\(snapshot\.card\.id, \{ stage: snapshot\.stage \}\);/,
-  "sync converges the DB stage to the state.md slug on every poll",
-);
-assert.match(
-  server,
-  /updateCard\(snapshot\.card\.id, questionWaitUpdates\(snapshot\.lastOutput\)\)/,
-  "question waits still write activity only",
-);
-
-// Completed build cards read as one state.
-assert.match(
-  buildProgress,
-  /const positioned = progress\.scopes\.total > 0 \|\| card\.status === "completed"/,
-  "completed cards carry no stale stage hint",
-);
-// Only a card with no terminal or scoped position shows the live checkpoint
-// pill, and it shows it alone: the subtitle is a derived fact, never a sentence
-// glossing the title beside it (the gloss "where this card is" also named the
-// stage section two boxes down, so one phrase titled two sections).
-assert.match(
-  buildProgress,
-  /subtitle=\{archivedPresentation \|\| positioned \? undefined : <CurrentStagePill stage=\{card\.stage\} \/>\}/,
-  "only cards without a terminal or scoped position show the live checkpoint pill",
-);
-assert.doesNotMatch(buildProgress, /where this card is/, "the subtitle is the pill, not a gloss of its own title");
-// This pin used to require the identifier `isTerminalCheckpoint`, which was declared and
-// never read — so it asserted the NAME of a dead local rather than any behaviour, and it
-// stayed green while the variable did nothing. What the rule actually needs is that a
-// completed card's final stage is not presented as somewhere to go, and that is expressed
-// by the chip being inert: no handler exists to select anything.
-assert.doesNotMatch(
-  detailTimeline,
-  /isTerminalCheckpoint/,
-  "no dead checkpoint flag survives; the rule is carried by the inert chip, not by an unused local",
-);
-// Stronger than the pin it replaces. That one required `disabled={!clickable || isCurrent}`
-// on a BUTTON, so a stage could still be clicked to move the card; the timeline is inert
-// now, so there is no click target at all. Pinned as the absence of a handler, because
-// re-adding one is the regression: the agent advances, and a person asks it to.
-assert.doesNotMatch(
-  detailTimeline,
-  /onClick=\{\(\) => onPick/,
-  "no workflow checkpoint is clickable — the whole timeline is inert, not just Audit",
-);
-// (The pin that stood here required `isTerminalCheckpoint` and claimed it "distinguished
-// the terminal checkpoint visually". It did not: the local was declared and never read.
-// Removed rather than kept, because a green assertion about a dead name is worse than no
-// assertion — it is what let the dead code sit there in the first place.)
+// The ask CLI, the state.md convergence write and the stage checkpoint pill all
+// left with the Build stage machine: nothing polls a stage any more, so there is
+// no cache to converge and no checkpoint to render.
+// The progress section, its checkpoint pill and the stage timeline all left with
+// the Build board. No surviving detail surface renders a stage at all, so the
+// "a checkpoint is never a click target" rule holds by construction.
 assert.match(
   server,
   /cardStatus: snapshot\.card\.status/,

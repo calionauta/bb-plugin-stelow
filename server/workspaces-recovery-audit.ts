@@ -43,8 +43,8 @@ function auditCardInput(
     attachments: [],
     intent: "investigate",
     appetite: "Complete",
-    reviewMode: "Product Spec + Interface + Tech Review + Code Diff",
-    kind: "build",
+    reviewMode: "Product Spec + Tech Review",
+    kind: "research",
     start: true,
   };
 }

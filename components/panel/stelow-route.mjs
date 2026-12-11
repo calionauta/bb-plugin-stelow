@@ -26,13 +26,6 @@ export const STELOW_TRACKS = [
     rootSubPath: "explore",
   },
   {
-    key: "build",
-    title: "Build",
-    description: "Build board",
-    icon: "Columns2",
-    rootSubPath: "build",
-  },
-  {
     key: "about",
     title: "About",
     description: "What Stelow is",
@@ -50,7 +43,7 @@ export function trackRootSubPath(track) {
 }
 
 export function trackOfCard(card) {
-  return card.kind === "research" ? "research" : card.kind === "explore" ? "explore" : "build";
+  return card.kind === "explore" ? "explore" : "research";
 }
 
 export function cardSubPath(card, cardId, eventId) {
@@ -75,8 +68,8 @@ export function inboxAskSubPath(cardId, eventId) {
   return `inbox/ask/${cardId}/event/${eventId}`;
 }
 
-// One panel, five tracks. Grammar (routes are panel-relative):
-//   "" | "build"                 -> Build board ("" reopens the last tab)
+// One panel, four tracks. Grammar (routes are panel-relative):
+//   "" | "research"              -> Research board ("" reopens the last tab)
 //   "inbox"                      -> Inbox list
 //   "research"                   -> Research board
 //   "explore"                    -> Explore board
@@ -85,7 +78,7 @@ export function inboxAskSubPath(cardId, eventId) {
 //   "card/<id>[/event/]"         -> trackless link resolved live
 export function parseStelowSubPath(subPath) {
   const normalized = subPath.replace(/^\/+|\/+$/g, "");
-  if (normalized === "" || normalized === "build") return { kind: "track", track: "build" };
+  if (normalized === "" || normalized === "research") return { kind: "track", track: "research" };
   if (normalized === "inbox") return { kind: "track", track: "inbox" };
   if (normalized === "research") return { kind: "track", track: "research" };
   if (normalized === "explore") return { kind: "track", track: "explore" };
@@ -112,7 +105,7 @@ export function parseStelowSubPath(subPath) {
   if (match) {
     return { kind: "ask", cardId: match[1], eventId: match[2], origin: "inbox" };
   }
-  match = normalized.match(/^(inbox|build|research|explore)\/card\/(card_[A-Za-z0-9]+)(?:\/event\/(evt_[A-Za-z0-9]+))?$/);
+  match = normalized.match(/^(inbox|research|explore)\/card\/(card_[A-Za-z0-9]+)(?:\/event\/(evt_[A-Za-z0-9]+))?$/);
   if (match) {
     return {
       kind: "card",
@@ -124,5 +117,5 @@ export function parseStelowSubPath(subPath) {
   }
   match = normalized.match(/^card\/(card_[A-Za-z0-9]+)(?:\/event\/(evt_[A-Za-z0-9]+))?$/);
   if (match) return { kind: "bare-card", cardId: match[1], eventId: match[2] ?? null, executionRunId: null };
-  return { kind: "track", track: "build" };
+  return { kind: "track", track: "research" };
 }

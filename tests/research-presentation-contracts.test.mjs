@@ -6,13 +6,11 @@ import {
   server,
   serverOperations,
   serverWorkerRetry,
-  cliAsk,
   cliAskRun,
   app,
   boardCards,
   routeAdapters,
   detailSource,
-  conversation,
   answerBody,
   answerExpired,
   answerResume,
@@ -161,26 +159,6 @@ assert.doesNotMatch(
   "the cramped select is gone, not duplicated",
 );
 assert.match(
-  cliAsk,
-  /Questions are English-only/,
-  "the worker cannot opt a structured card question into another locale",
-);
-assert.match(
-  cliAsk,
-  /englishQuestionContentError\(group\.question, group\.options\)\s*\n\s*\?\? retiredQuestionVocabularyError\(group\.question, group\.options\)/,
-  "the ask gate rejects Portuguese content AND the retired appetite vocabulary at one door, with the replacement named",
-);
-assert.match(
-  cliAskRun,
-  /presentation:\s*\{\s*label:\s*askTimelineLabels\(\{\s*batched: intent\.batched,\s*count: intent\.groups\.length,\s*\}\),?\s*\},?/,
-  "the blocking ask names its wait on BB's timeline row instead of a generic label",
-);
-assert.match(
-  cliAskRun,
-  /describeSubmission: \(value: unknown\) => describeAskSubmission\(value\)/,
-  "the settled row keeps decisions only — BB never stores the payload or raw value",
-);
-assert.match(
   app,
   /id: "open-card-for-thread"/,
   "the palette opens the current thread's card without leaving BB",
@@ -219,11 +197,6 @@ assert.doesNotMatch(
   app,
   />Show<\/span><button/,
   "no detached Show label explains the read filter",
-);
-assert.match(
-  cliAsk,
-  /group\.question = splitQuestionText\(group\.question\)/,
-  "the split question is host-enriched in English before it reaches the user",
 );
 assert.match(
   server,

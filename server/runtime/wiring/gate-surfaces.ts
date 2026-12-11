@@ -27,14 +27,11 @@ import { seedWorkflow } from "../workflow-seeding.js";
 import { createQuestionContractsGate } from "../question-contracts-gate.js";
 import { createCritiqueGapState } from "../critique-gap-state.js";
 import { createQuestionAnswers } from "../question-answers.js";
-import { createRecordedCommitReader } from "../card-recorded-commit.js";
-import { createSettledDecisionsRead } from "../settled-decisions-surface.js";
 import type { AnswerBoundaryPort, BoundaryPortReader } from "../answer-resume.js";
 import { markCommentsCarried, pendingAnswerComments } from "../answer-feedback.js";
 import { createGapSummary } from "../gap-summary.js";
 import { readReviewFiles } from "../review-records.js";
 import { createQualitySeal } from "../quality-seal.js";
-import { createAuditTrailStatus } from "../card-audit-trail.js";
 import { createCardDiff } from "../card-diff.js";
 import { createCardReseed } from "../card-reseed.js";
 import { recoveredCheckoutIntegrity } from "../../workspaces-recovery.js";
@@ -75,8 +72,6 @@ export function createGateSurfaces(deps: GateSurfaceDeps) {
     answerExpiredQuestions: answers.answerExpiredQuestions,
     gapSummary: buildGapSummary(core, critiqueGapState),
     qualitySeal: buildQualitySeal(core),
-    auditTrailStatus: buildAuditTrailStatus(core),
-    settledDecisions: buildSettledDecisions(core),
     cardDiff: buildCardDiff(core),
     reseedCard: buildReseedCard(core),
   };
@@ -186,34 +181,6 @@ function buildQualitySeal(core: RuntimeCore) {
 }
 
 /** The gate RPCs: approve, request, and the review queue behind them. */
-
-/** The audit-trail read: what a card recorded, and whether it still holds. */
-function buildAuditTrailStatus(core: RuntimeCore) {
-  const { bb, getCard, cardWorkspace } = core;
-  const ERRORS = core.ERRORS;
-  return createAuditTrailStatus({
-    bb,
-    getCard,
-    cardWorkspace,
-    workflowStateDir: (rootPath, card) =>
-      core.workflowStateDir(bb, rootPath, card.id, card.dir_hash!),
-    runHelper: core.runHelper,
-    errors: {
-      cardNotFound: ERRORS.cardNotFound,
-      workspaceUnavailable: ERRORS.workspaceUnavailable,
-    },
-  });
-}
-
-/** The settled decisions read: committed records only, at the commit it names. */
-function buildSettledDecisions(core: RuntimeCore) {
-  const recordedCommit = createRecordedCommitReader(core.db);
-  return createSettledDecisionsRead({
-    getCard: core.getCard,
-    cardWorkspace: core.cardWorkspace,
-    recordedCommit,
-  }).settledDecisions;
-}
 
 /** The diff RPC: the card's own checkout, never the project's by accident. */
 function buildCardDiff(core: RuntimeCore) {

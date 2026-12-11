@@ -3,7 +3,7 @@ export type InboxNotification = {
   cardId: string;
   cardName: string;
   projectName: string;
-  cardKind: "build" | "research" | "explore";
+  cardKind: "research" | "explore";
   kind: "question" | "error" | "paused" | "completed";
   summary: string;
   occurredAt: number;

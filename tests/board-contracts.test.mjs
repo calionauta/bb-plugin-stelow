@@ -4,10 +4,8 @@ import {
   navigation,
   trackLists,
   boardCards,
-  buildProgress,
   buildStatusPills,
   detailHero,
-  detailTimeline,
   manageHeader,
 } from "./card-lifecycle-contract.fixtures.mjs";
 
@@ -163,29 +161,14 @@ assert.doesNotMatch(
   "a generic Status label does not duplicate the self-describing state pills",
 );
 assert.match(
-  buildStatusPills,
-  /Workflow stage[\s\S]*stageLabel\(card\.stage\)[\s\S]*Workflow type/,
-  "Build cards identify their specific workflow stage before their workflow type",
-);
-assert.match(
-  buildStatusPills,
-  /card\.activity === "awaiting-answer"[\s\S]*ActivityPill/,
-  "Build summaries surface human waiting consistently",
-);
-assert.doesNotMatch(
-  buildStatusPills,
-  /Board location|Lifecycle state/,
-  "Build summaries do not duplicate column or lifecycle labels",
-);
-assert.match(
   boardCard,
-  /BuildStatusPills card=\{card\}/,
-  "Kanban tiles use the shared Build state presentation",
+  /CardStatusPills card=\{card\}/,
+  "Kanban tiles use the shared card state presentation",
 );
 assert.match(
   manageHeader,
-  /<BuildStatusPills card=\{card\} statusTone=\{statusTone\} intentLabel=\{intentLabel\} \/>/,
-  "open Build cards use the same state presentation as Kanban tiles",
+  /<CardStatusPills[\s\S]{0,200}?\/>/,
+  "open cards use the same state presentation as Kanban tiles",
 );
 const resumeFooter = boardCards.slice(
   boardCards.indexOf("function CardResumeFooter"),
@@ -216,45 +199,13 @@ assert.match(
   /liveBorderClass\(card\)/,
   "a Build card needing attention uses its shared live attention border",
 );
-assert.match(
-  buildStatusPills,
-  /const started = card\.workerThreadId !== null/,
-  "a parked card names no checkpoint it never reached",
-);
-assert.match(
-  buildStatusPills,
-  />Not started<\/Pill>/,
-  "unstarted cards read Not started on tiles and open cards alike",
-);
-assert.match(
-  buildStatusPills,
-  /const terminal = card\.status === "completed" \|\| card\.status === "archived"/,
-  "terminal cards are defined once, not per pill",
-);
-assert.match(
-  buildStatusPills,
-  /\{!terminal \? <StagePill card=\{card\} started=\{started\} statusTone=\{statusTone\} \/> : null\}/,
-  "completed and archived cards show no stage pill — every checkpoint already traversed. The pill "
-  + "itself moved into StagePill so its three cases (paused / not started / at a checkpoint) read "
-  + "as three branches rather than a nested ternary; the terminal gate is what this pins",
-);
+// The stage/checkpoint pills left with the Build board, so the surviving card
+// surfaces no longer name a checkpoint at all. What remains pinned is the hero's
+// parked reading, which is now the one place "not started" is stated.
 assert.match(
   detailHero,
   /if \(card\.workerThreadId == null\) \{\s*return \{\s*kind: "calm",\s*title: "Not started",/,
-  "the parked hero claims no checkpoint either",
+  "the parked hero claims no checkpoint",
 );
-assert.match(
-  buildStatusPills,
-  /export const CURRENT_STAGE_PILL_CLASS/,
-  "the live checkpoint treatment has one definition",
-);
-assert.match(
-  detailTimeline,
-  /if \(isCurrent\) return CURRENT_STAGE_PILL_CLASS/,
-  "the timeline cursor and the progress header share one pulsing shape",
-);
-assert.match(
-  buildProgress,
-  /<CurrentStagePill stage=\{card\.stage\} \/>/,
-  "the progress header names the checkpoint with the pulsing pill, never detached plain text",
-);
+
+console.log("board contracts ok: tiles, cards, headers, and empty states");

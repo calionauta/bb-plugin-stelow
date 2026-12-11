@@ -94,7 +94,6 @@ function cardReaderHandlers(cards: CardSurfaces) {
   return {
     cardDetail: cards.cardDetail as never,
     sharedCheckoutExposure: cards.sharedCheckoutExposure as never,
-    verifyBlockage: cards.verifyBlockage as never,
   };
 }
 
@@ -152,8 +151,6 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
       buildFlowMetrics({ bb, core, gates }, input),
     boardWorkflowDefaults: async () => withoutUndefined(await readBoardWorkflowDefaults(bb)),
     cardDiff: gates.cardDiff,
-    auditTrailStatus: gates.auditTrailStatus,
-    settledDecisions: gates.settledDecisions,
     reseedCard: gates.reseedCard,
     promoteCard: cards.promoteCard,
     answerQuestions: gates.answerQuestions,
@@ -193,7 +190,6 @@ function passThroughHandlers({ core, host, cards, execution }: RpcSurfacesDeps) 
     ...host.artifactsPublication.handlers,
     ...execution.executionLifecycle.handlers,
     ...execution.executionReconcile.handlers,
-    ...execution.executionAdvance.handlers,
     ...execution.worktreeCleanup.handlers,
     approveScopeMap: execution.approval.approveScopeMap as never,
     ...cards.cardMutations,

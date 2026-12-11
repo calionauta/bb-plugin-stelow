@@ -44,7 +44,6 @@ test("plugin startup registers dispatch and disposes idempotently without stoppi
     await plugin(host.bb);
     assert.equal(host.db.prepare("SELECT name FROM sqlite_master WHERE name = 'cards'").get().name, "cards");
     assert.equal(host.db.prepare("SELECT name FROM sqlite_master WHERE name = 'inbox_events'").get().name, "inbox_events");
-    assert.equal(host.registrations.cli.name, "stelow");
     assert.equal(host.registrations.rpc.contract.projects !== undefined, true);
     for (const name of Object.keys(host.registrations.rpc.contract)) {
       assert.equal(typeof host.registrations.rpc.handlers[name], "function", `RPC ${name} is registered`);
@@ -54,11 +53,6 @@ test("plugin startup registers dispatch and disposes idempotently without stoppi
     });
     assert.deepEqual((await host.registrations.rpc.handlers.flowMetrics({})).items, []);
     assert.equal((await host.registrations.rpc.handlers.buildInfo()).pluginUpdate.outcome, "unavailable");
-    assert.equal((await host.registrations.cli.run(["help"], {})).exitCode, 0);
-    const unknown = await host.registrations.cli.run(["no-such-command"], {});
-    assert.equal(unknown.exitCode, 2);
-    assert.match(unknown.stderr, /Unknown command/);
-    assert.equal((await host.registrations.cli.run(["preset", "list"], {})).exitCode, 0);
     assert.equal(host.schedules.has("stelow-plugin-update-check"), true);
     assert.equal(host.schedules.has("stelow-automation-rules"), true);
     assert.equal(host.events.has("thread.failed"), true);

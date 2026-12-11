@@ -257,22 +257,10 @@ async function moveCard(
     // The card's real position. Without it the resolver cannot tell a one-phase
     // advance from a jump over the phases that produce the artifacts the target
     // is meant to review, and it used to permit the jump.
-    stage: card.stage,
-    stagePhases: deps.stagePhases,
-    phaseEntryStages: deps.phaseEntryStages,
   });
   if (!decision.ok) return { ok: false, error: decision.error };
-  const sameColumn = decision.move.type === "status"
-    ? card.status === decision.move.status
-    : card.stage === phaseEntryStage(deps, decision.move.phase);
-  if (sameColumn) return { ok: true, error: null };
-  if (decision.move.type === "status")
-    return moveStatus(deps, card, cardId, decision.move.status);
-  return movePhase(deps, card, cardId, decision.move.phase);
-}
-
-function phaseEntryStage(deps: CardOperationsDeps, phase: string): string | undefined {
-  return deps.phaseEntryStages[phase];
+  if (card.status === decision.move.status) return { ok: true, error: null };
+  return moveStatus(deps, card, cardId, decision.move.status);
 }
 
 async function moveStatus(
@@ -296,29 +284,6 @@ async function moveStatus(
   deps.updateCard(cardId, { status, ...activity }, { suppressCompletionEvent: true });
   if (status === "completed") deps.recordStageEvent(cardId, "done");
   if (isClaimTerminal(status)) await deps.releaseClaims(cardId);
-  return { ok: true, error: null };
-}
-
-async function movePhase(
-  deps: CardOperationsDeps,
-  card: WorkerCard,
-  cardId: string,
-  phase: string,
-) {
-  const entry = deps.phaseEntryStages[phase];
-  if (!entry) return { ok: false, error: "Unknown phase." };
-  const previous = { stage: card.stage, status: card.status };
-  deps.updateCard(cardId, {
-    stage: entry,
-    status: entry === "triage" ? "draft" : "in-progress",
-  });
-  if (card.worker_thread_id) return { ok: true, error: null };
-  const started = await deps.workers.fresh(cardId, "start");
-  if (!started.ok) {
-    deps.updateCard(cardId, previous);
-    return { ok: false, error: started.error };
-  }
-  deps.bb.realtime.publish("card-state", { cardId });
   return { ok: true, error: null };
 }
 

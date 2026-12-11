@@ -63,8 +63,8 @@ assert.deepEqual(
 );
 assert.deepEqual(
   normalizeOpenCardTarget({ cardId: "card_123", kind: "unknown" }),
-  { cardId: "card_123", kind: "build" },
-  "an unknown track safely defaults to build",
+  { cardId: "card_123", kind: "research" },
+  "an unknown track safely defaults to research, the general-purpose track",
 );
 assert.equal(normalizeOpenCardTarget({ cardId: "not-a-card" }), null, "a malformed worker target never navigates");
 const loadedTarget = { threadId: "thread_a", target: { cardId: "card_123", kind: "build" } };

@@ -31,7 +31,7 @@ export type WorkerCard = {
   workspace_kind: "project" | "exploratory" | "worktree";
   workspace_path: string | null;
   workspace_host_id: string | null;
-  kind: "build" | "research" | "explore";
+  kind: "research" | "explore";
   research_strategy: string | null;
   research_strategies: string | null;
   /** Ordered remaining rounds `{ steps, attempts }` — null when none. */

@@ -20,10 +20,9 @@ const optionRows = read("components/conversation/batch-options.tsx");
 const batchTypes = read("components/conversation/batch-types.ts");
 const sections = read("components/detail/detail-question-sections.tsx");
 const inventory = read("components/artifacts/artifact-inventory.tsx");
-const detailBody = read("components/detail/build-detail-body.tsx");
-// The ViewerFile type moved out of the body into the view slice that owns the
-// card's presentation state, so the declaration is pinned where it now lives.
-const detailView = read("components/detail/build-detail-view.ts");
+// The ViewerFile type lives in the track detail types, which is where the
+// remaining card detail reads it from.
+const detailTypes = read("components/detail/research-detail-types.ts");
 const dialog = read("components/detail/artifact-viewer-dialog.tsx");
 const artifactContent = read("components/detail/artifact-content.tsx");
 const optionSection = read("components/detail/option-section.tsx");
@@ -72,8 +71,7 @@ assert.match(inventory, /\n    optionLabel,\n  \}\);/, "and stores it on the vie
 
 // State to render. A ViewerFile that drops the field would typecheck the read
 // as `undefined` and quietly disable the feature.
-assert.match(detailView, /optionLabel\?: string;/, "the card's viewer state carries the label");
-assert.match(detailBody, /optionLabel=\{view\.viewerFile\?\.optionLabel\}/, "and the dialog receives it");
+assert.match(detailTypes, /optionLabel\?: string;/, "the card's viewer state carries the label");
 // The tag is read as one element and each prop is asserted on it, so a
 // legitimate refactor (destructuring `viewer`, reordering props) is not a
 // failure while dropping a prop still is.

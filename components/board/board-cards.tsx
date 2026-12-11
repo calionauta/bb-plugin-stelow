@@ -1,7 +1,6 @@
 import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
 import { useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
-import { INTENT_LABEL } from "@/components/detail/card-detail-route";
 import { CardHeading } from "./card-heading";
 import { CardSelectRow } from "./card-select-row";
 import { BucketTriageFlags, triageSentenceOf, type BucketTriageView } from "./bucket-triage-flags";
@@ -18,17 +17,15 @@ import {
 } from "../../lib/detail-presentation.mjs";
 import { cardCanResume, cardCanResumePaused, cardNeedsReview } from "../../lib/card-attention.mjs";
 import { titledCard } from "../../lib/card-naming.mjs";
-import { formatDuration } from "../../lib/card-metrics.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
   ActivityPill,
-  BuildStatusPills,
+  CardStatusPills,
   DoingNowPill,
   IntegrationPendingChip,
   PausedChip,
   LightweightStatusPills,
   ReviewChip,
-  ScopeStrip,
 } from "../dashboard/build-status-pills";
 import type { rpcContract } from "../../server";
 
@@ -289,9 +286,8 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
         <div className="min-w-0 flex-1">
           <CardHeading
             card={card}
-            status={<BuildStatusPills card={card} statusTone={statusTone} intentLabel={(intent: string) => INTENT_LABEL[intent]} />}
+            status={<CardStatusPills card={card} statusTone={statusTone} kind={card.kind === "explore" ? "explore" : "research"} />}
           />
-          <BoardCardProgress card={card} />
           <CardMetaRows card={card} />
           <BucketTriageFlags triage={triage ?? null} />
         </div>
@@ -305,29 +301,6 @@ export function BoardCard({ card, onOpen, selected, selectMode, onToggleSelectio
   );
 }
 
-
-/**
- * The scope/task strip under the heading. Progress only — the numbers live
- * with the scopes, and this never duplicates them elsewhere on the tile.
- */
-function BoardCardProgress({ card }: { card: BoardCardItem }) {
-  const { scopesDone, scopesTotal, tasksDone, tasksTotal, elapsedMs } = card.scopeSummary;
-  if (scopesTotal === 0) return null;
-  // A tracker with no task status gets no task figure: `0/0` claims the same
-  // thing `0/N` did, and the card page suppresses it for the same reason.
-  const tasks = tasksTotal > 0 ? ` · ${tasksDone}/${tasksTotal} tasks` : "";
-  const tasksTitle = tasksTotal > 0 ? ` · ${tasksDone} of ${tasksTotal} tasks done` : "";
-  const elapsed = elapsedMs != null ? ` · ${formatDuration(elapsedMs)} elapsed` : "";
-  const title = `${scopesDone} of ${scopesTotal} scopes done${tasksTitle}${elapsed}`;
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-      <ScopeStrip done={scopesDone} total={scopesTotal} />
-      <span className="whitespace-nowrap text-muted-foreground" title={title}>
-        ✓ {scopesDone}/{scopesTotal} scopes{tasks}{elapsed}
-      </span>
-    </div>
-  );
-}
 
 export function LightweightTrackCard({ card, kind, tagLabel, tagTitle, ariaNoun, onOpen }: {
   card: BoardCardItem;

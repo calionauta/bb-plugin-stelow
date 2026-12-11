@@ -12,9 +12,9 @@ import {
   exploreContent,
   exploreState,
   exploreQuality,
-  buildContent,
-  buildProgressView,
   detailQuestions,
+  detailHero,
+  cardDetailBody,
   workerHistory,
   drafting,
   manageMenu,
@@ -167,16 +167,12 @@ assert.match(
   /workerSectionPolicy\(card, Boolean\(detail\?\.card\.needsAttention\), \{ hasGithubLink, historyCount: detail\?\.workerHistory\.length \?\? 0 \}\)/,
   "Worker visibility comes from the shared policy",
 );
+// The archived hero and its copy still come from one policy, read by the one
+// hero component every surviving track mounts.
 assert.match(
-  buildProgressView,
+  detailHero,
   /archivedCardDetailPresentation\(card, stageLabel\)/,
   "archived hero and workflow copy come from one presentation policy",
-);
-
-assert.match(
-  manageHeader,
-  /canEditWorkflowIntent\(card\)/,
-  "the header delegates type editability to the shared policy",
 );
 
 assert.doesNotMatch(
@@ -218,9 +214,9 @@ assert.match(
   "the explore detail body owns its route-facing boundary",
 );
 assert.match(
-  buildContent,
+  cardDetailBody,
   /import \{ ExploreDetailBody \} from "\.\/explore-detail-body"/,
-  "the detail content mounts the extracted explore body",
+  "the shared detail shell mounts the extracted explore body",
 );
 assert.doesNotMatch(
   app,

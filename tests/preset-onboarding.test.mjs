@@ -48,7 +48,7 @@ const renderTrackPanel = loadComponent(
     },
   },
 );
-for (const track of ["build", "research", "explore"]) {
+for (const track of ["research", "explore"]) {
   const panel = renderTrackPanel(track, false);
   const onOpen = () => {};
   assert.equal(

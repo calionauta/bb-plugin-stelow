@@ -26,7 +26,6 @@ import {
 import { createCardSurfaces } from "./runtime/wiring/card-surfaces.js";
 import { createHostSurfaces } from "./runtime/wiring/host-surfaces.js";
 import { registerStelowRpc } from "./runtime/wiring/rpc-surfaces.js";
-import { registerStelowCommand } from "./runtime/wiring/cli-surfaces.js";
 import { deferred } from "./runtime/wiring/deferred.js";
 import type { AnswerBoundaryPort } from "./runtime/answer-resume.js";
 import type { GithubAutomation } from "./github-issues.js";
@@ -47,5 +46,4 @@ export default async function plugin(bb: BbPluginApi) {
   registerExecutionLifecycle(core, execution);
   const host = createHostSurfaces({ core, cards, github: github.bind });
   registerStelowRpc({ bb, core, gates, execution, cards, host });
-  registerStelowCommand({ bb, core, gates, execution, cards });
 }

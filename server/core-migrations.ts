@@ -12,6 +12,7 @@ import { PRESET_MIGRATION_STATEMENTS, runPresetMigrations } from "./presets.js";
 import { runPublicationMigrations } from "./artifacts-publication.js";
 import { runWorkerMigrations } from "./workers.js";
 import { runWorkspaceRecoveryMigrations } from "./workspaces-recovery.js";
+import { runBuildTrackRemoval } from "./build-track-removal.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 
@@ -23,7 +24,7 @@ const CARD_COLUMNS: Array<[string, string]> = [
   ["workspace_kind", "TEXT NOT NULL DEFAULT 'project'"],
   ["workspace_path", "TEXT"],
   ["workspace_host_id", "TEXT"],
-  ["kind", "TEXT NOT NULL DEFAULT 'build'"],
+  ["kind", "TEXT NOT NULL DEFAULT 'research'"],
   ["research_strategy", "TEXT"],
   ["research_strategies", "TEXT"],
   ["research_plan", "TEXT"],
@@ -223,6 +224,8 @@ export function runPluginMigrations(bb: BbPluginApi, db: Db, now: () => number):
   ensureColumns(db, "automation_rules", [["autostart", "INTEGER NOT NULL DEFAULT 0"]]);
   runPublicationMigrations(db);
   runPresetMigrations(db, now);
+  // Last: the Build track is gone, so its cards and new-row default go with it.
+  runBuildTrackRemoval(db);
 }
 
 /**

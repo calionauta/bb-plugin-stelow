@@ -196,18 +196,18 @@ with `npx skills add calionauta/stelow@stelow-workflow-coding-standards`
 ### UI vocabulary: a design rule with no test is not a rule
 
 `AGENTS.md` has said *"touch targets are `min-h-11`; every clickable gets
-`cursor-pointer`"* for a long time, and 81 raw `<button>` elements sit next to a
+`cursor-pointer`"* for a long time, and 62 raw `<button>` elements sit next to a
 shared `ui/Button` that 62 files import while 26 never touch it. A sentence in
 markdown does not intercept a commit. So UI rules here are enforced, and the
 enforcement is what tells you the rule is real:
 
 | Rule | Enforced by |
 |------|-------------|
-| A section is `SECTION_SURFACE` or `DisclosureSection`; what differs is its tone, never a new border | `card-surface-consistency` |
+| A section is `SECTION_SURFACE` or `DisclosureSection`; what differs is its tone, never a new border | `card-design-tokens` |
 | A disclosure picks a named family: `DisclosureSection`, `SUMMARY_ROW`, `SUMMARY_LINK` — never a re-spelled `<summary>` | `card-design-tokens` |
 | A shared name is imported, never redefined locally | `card-design-tokens` |
 | A type size is a named step of `lib/design-tokens.ts`, or a declared exception with a reason | `card-design-tokens` |
-| A section starts closed unless it is `live` or `blocking` | `card-surface-consistency` |
+| A section starts closed unless it is `live` or `blocking` | `card-design-tokens` |
 | Every fact on the card has exactly one home | `card-information-hierarchy` |
 | An optional tool is advertised in the About panel only if the vendored methodology names it, or a ledger entry says why not | `host-tool-consumers` |
 | Every installable tool declares how it installs, and the pin is enforced rather than displayed | `runtime-platform` |
@@ -226,14 +226,13 @@ document: a `DESIGN.md` was written here, found to be ~80% duplicated of those
 docstrings, and deleted.
 
 **Known debt, so it is not rediscovered as a surprise:** `text-[11px]` still
-appears in 92 places doing the same job the scale already names — the size is
+appears in 71 places doing the same job the scale already names — the size is
 allowed, the test counts the sites against a ceiling that only ratchets down, and
 the migration is owed but not urgent. The count is measured against
-`components/` + `lib/`, which is why it reads 92 while a `components/`-only grep
-finds 87: both numbers are right and only one is the one this sentence is about.
-The
+`components/` + `lib/`: both numbers are right and only one is the one this
+sentence is about. The
 `min-h-11` rule above is the one this section is least able to keep: it is
-stated, not tested, and 81 raw buttons are the standing evidence.
+stated, not tested, and 62 raw buttons are the standing evidence.
 
 ## Test value (no bullshit tests)
 

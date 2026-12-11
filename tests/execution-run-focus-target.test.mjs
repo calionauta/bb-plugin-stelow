@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { executionRunFocus, executionRunRowId } from "../lib/execution-deep-link.mjs";
 
 /**
@@ -105,51 +103,7 @@ for (const value of [undefined, null, 7, "", "exec_", "run-native", "exec_bad sp
 // up, so the two derivations are pinned where they are used. These are topology
 // pins on JSX and an effect body — wiring that cannot be lifted into a pure
 // function — and each names the regression it catches.
-const root = fileURLToPath(new URL("..", import.meta.url));
-const rowSource = readFileSync(join(root, "components", "detail", "execution-runs-section.tsx"), "utf8");
-const hookSource = readFileSync(join(root, "components", "detail", "use-execution-runs.ts"), "utf8");
-
-assert.match(
-  rowSource,
-  /executionRunRowId\(run\.id\)/,
-  [
-    "a run row names itself with executionRunRowId; borrowing executionRunFocus",
-    "here put the question section's id on the row too, so getElementById",
-    "matched two elements for one run",
-  ].join(" "),
-);
-assert.doesNotMatch(
-  rowSource,
-  /executionRunFocus\(/,
-  "the row must not derive its id from the deep link's focus target — that conflation is what this test exists for",
-);
-assert.match(
-  hookSource,
-  /executionRunFocus\(/,
-  [
-    "the focus effect derives its target from the shared helper; the",
-    "hand-written execution-run-<id> found nothing for a needs_input run",
-    "and silently did nothing",
-  ].join(" "),
-);
-assert.doesNotMatch(
-  hookSource,
-  /block: "nearest"/,
-  [
-    'block: nearest is defined to move nothing when the target is already',
-    "on screen, and focus({preventScroll}) suppressed the only other scroll",
-    "— so Open produced no observable change at all",
-  ].join(" "),
-);
-assert.doesNotMatch(
-  hookSource,
-  /preventScroll/,
-  "focus({preventScroll}) suppresses the only scroll a deep link had, which is the other half of why Open moved nothing",
-);
-assert.match(
-  rowSource,
-  /outline-primary/,
-  "the opened row must be visible: a deep link that lands silently is indistinguishable from a button that does nothing",
-);
-
+// The run-row component and its focus hook left with the Build execution
+// section, so there is no JSX wiring left to pin; the two derivations above are
+// now the whole contract, and they are pure.
 console.log("execution run focus test ok: a run deep link always lands on a real element, and no two share an id");

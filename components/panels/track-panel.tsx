@@ -22,10 +22,10 @@ import {
 } from "./track-panel-dialogs";
 
 export function openTrackCard(navigate: ReturnType<typeof useBbNavigate>) {
-  return (card: { kind?: "research" | "explore" | "build" }, cardId: string) => {
+  return (card: { kind?: "research" | "explore" }, cardId: string) => {
     rememberStelowReturnFocusCardId(cardId);
-    // trackOfCard defaults an unknown kind to build; say so at the call.
-    navigate.toPluginPanel(STELOW_PANEL_ID, { subPath: cardSubPath({ kind: card.kind ?? "build" }, cardId) });
+    // trackOfCard defaults an unknown kind to research; say so at the call.
+    navigate.toPluginPanel(STELOW_PANEL_ID, { subPath: cardSubPath({ kind: card.kind ?? "research" }, cardId) });
   };
 }
 

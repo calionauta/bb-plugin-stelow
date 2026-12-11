@@ -5,7 +5,6 @@ import {
   findElementByClass,
   loadComponent,
   renderTree,
-  treeText,
   walk,
 } from "./helpers/render-component.mjs";
 
@@ -120,88 +119,6 @@ test("actions are a thumb grid that wraps instead of crushing the title", () => 
   );
 });
 
-// --- 3b. The track actions are children of the ONE layout. --------------
-test("the Build actions are direct children of the shared header layout, not a second grid", () => {
-  const marker = (type) => (props) => ({ type, props: props ?? {}, children: props?.children ?? [] });
-  const BuildHeaderActions = loadComponent(
-    "components/panels/build-header-actions.tsx",
-    "BuildHeaderActions",
-    {
-      "../board/card-gallery": { BucketGalleryButton: marker("bucket") },
-      "../ui/button": { Button: marker("button") },
-      "../ui/icon": { Icon: marker("icon") },
-    },
-  );
-  const tree = renderTree(BuildHeaderActions({
-    groupedInbox: [],
-    githubAutomationEnabled: true,
-    onNewIssue: () => {},
-    onOpenCard: () => {},
-    onOpenPresets: () => {},
-    onOpenGithub: () => {},
-  }));
-  const children = tree.children ?? [];
-  assert.deepEqual(
-    children.map((child) => child.type),
-    ["button", "bucket", "button", "button"],
-    "the four actions are siblings, direct children of the shared layout",
-  );
-  assert.equal(findElementByClass(tree, "grid-cols-2"), null,
-    "no second grid nests the buttons and defeats the shared wrap");
-});
-
-// --- 4. The attention line still works, and only when there is one. ------
-test("the attention count renders as one reachable control", () => {
-  const withAttention = renderHeader();
-  const button = findElementByClass(withAttention, "cursor-pointer");
-  assert.ok(button, "the attention line is a button when something needs attention");
-  assert.equal(
-    button.props["aria-label"],
-    "Show the 3 cards that need attention",
-    "and its accessible name counts what needs it",
-  );
-
-  const without = renderHeader({ attentionCount: 0 });
-  assert.equal(
-    findElementByClass(without, "cursor-pointer"),
-    null,
-    "a board with nothing waiting renders no attention line at all",
-  );
-});
-
-// --- 5. On a phone the order is title, explanation, actions. -------------
-test("the title column is the flexible member and the phone order reads title, explanation, actions", () => {
-  const tree = renderHeader();
-  const titleColumn = findElementByClass(tree, "order-1");
-  assert.ok(titleColumn, "the title column comes first on a phone");
-  assert.ok(classesOf(titleColumn).includes("min-w-0"),
-    "it is the flexible track, so a long title truncates instead of pushing a control");
-  const paragraph = findElementByClass(tree, "order-2");
-  assert.ok(paragraph, "the explanation comes second on a phone, before the buttons");
-  const actions = findElementByClass(tree, "order-3");
-  assert.ok(actions, "the action grid comes last, where the thumb already is");
-});
-
-// --- 6. The scroll hint follows the input device, not the width. ---------
-test("the scroll hint names a gesture a touch reader can make", () => {
-  const tree = renderTree(BoardScrollHint({}));
-  const text = treeText(tree);
-  assert.match(text, /Swipe sideways to view every stage\./, "touch widths get the swipe hint");
-  let touchSpan = null;
-  let keyboardSpan = null;
-  walk(tree, (node) => {
-    const classes = classesOf(node);
-    if (classes.includes("lg:hidden")) touchSpan = node;
-    if (classes.includes("lg:inline")) keyboardSpan = node;
-  });
-  assert.ok(touchSpan, "the swipe line runs below lg, where touch is the likely input");
-  assert.ok(keyboardSpan, "and the keyboard line starts at lg");
-  assert.match(
-    treeText(keyboardSpan),
-    /Shift \+ scroll/,
-    "a 768px tablet is no longer told to hold Shift",
-  );
-});
 
 console.log(
   "panel header responsive ok: the explanation keeps its width below lg, "

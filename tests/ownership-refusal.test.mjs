@@ -39,7 +39,6 @@ await import("./dom-setup.mjs");
 const { createElement: h } = await import("react");
 const { render, screen, fireEvent, cleanup } = await import("@testing-library/react");
 const { CardActionsMenu } = await import("../components/manage/card-actions-menu.tsx");
-const { BuildLifecycleDialogs } = await import("../components/detail/build-lifecycle-dialogs.tsx");
 
 const noop = () => {};
 const manageable = {
@@ -73,58 +72,6 @@ assert.ok(
   "the action the refusal names is a label the menu really renders",
 );
 cleanup();
-
-const lifecycleState = (overrides = {}) => ({
-  repairOpen: true,
-  setRepairOpen: noop,
-  doRepair: async () => {},
-  restartWorkerOpen: false,
-  setRestartWorkerOpen: noop,
-  doRestartWorker: noop,
-  recoveryAttachProjectId: null,
-  setRecoveryAttachProjectId: noop,
-  doAttachRecoveryCheckout: noop,
-  archiveOpen: false,
-  setArchiveOpen: noop,
-  doArchive: noop,
-  deleteOpen: false,
-  setDeleteOpen: noop,
-  doDelete: noop,
-  discardOpen: false,
-  setDiscardOpen: noop,
-  discardConfirm: null,
-  doDiscard: noop,
-  restoreOpen: false,
-  setRestoreOpen: noop,
-  doRestore: noop,
-  promoteOpen: false,
-  setPromoteOpen: noop,
-  promoteName: "",
-  setPromoteName: noop,
-  promoting: false,
-  doPromote: noop,
-  ...overrides,
-});
-
-function repairDialogFor(cardLastError) {
-  render(h(BuildLifecycleDialogs, {
-    state: lifecycleState(),
-    cardDisplayName: "Checkout",
-    cardStage: "execution",
-    cardLastError,
-  }));
-  const body = document.body.textContent ?? "";
-  cleanup();
-  return body;
-}
-
-const ownershipCopy = repairDialogFor(OWNERSHIP_UNVERIFIED);
-assert.match(ownershipCopy, /Retry cannot help here/, "an unowned card is told the cheaper action cannot work");
-assert.doesNotMatch(ownershipCopy, /Try Retry first/, "and the ordinary advice is not left beside it");
-
-const ordinaryCopy = repairDialogFor("Provider error 400 from the model endpoint.");
-assert.match(ordinaryCopy, /Try Retry first/, "an ordinary failure keeps the ordinary advice");
-assert.doesNotMatch(ordinaryCopy, /Retry cannot help here/, "the ownership advice is not re-spelled in the component");
 
 assert.equal(
   isOwnershipRefusal(OWNERSHIP_UNVERIFIED),
@@ -172,12 +119,8 @@ assert.equal(
 const refusalSources = [
   ["server/runtime/workflow-state.ts", "the requireOwnedState card-worker guard"],
   ["server/runtime/worker-respawn-preparation.ts", "the Restart-worker path"],
-  ["server/runtime/cli/cli-gap-scopes.ts", "the gap-scopes worker CLI"],
   ["server/runtime/build-thread-sync.ts", "the card's own last_error"],
-  ["server/runtime/cli-inspection.ts", "the playbook CLI"],
-  ["server/runtime/cli/cli-done-build.ts", "the done-build CLI"],
   ["server/runtime/card-mutations.ts", "the workflow-type mutation"],
-  ["server/runtime/card-audit-trail.ts", "the audit trail status"],
 ];
 for (const [file, role] of refusalSources) {
   const source = readFileSync(join(root, file), "utf8");

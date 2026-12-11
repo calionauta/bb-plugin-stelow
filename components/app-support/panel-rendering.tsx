@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { BuildPanel } from "../panels/build-panel";
 import { TrackPanelForKind } from "../panels/track-panel";
 import {
   EXPLORE_PANEL_CONFIG,
@@ -31,15 +30,6 @@ export type PresetDialogRendererProps = {
 
 export function renderTrackPanel(tab: StelowTrack, active: boolean) {
   if (tab === "inbox") return <InboxPanel />;
-  if (tab === "build") {
-    return (
-      <BuildPanel
-        active={active}
-        renderOnboarding={(props) => <PresetOnboardingDialog {...props} />}
-        renderPresetManager={(props) => <PresetManagerDialog {...props} />}
-      />
-    );
-  }
   if (tab === "research") {
     return (
       <TrackPanelForKind
@@ -70,10 +60,9 @@ export function renderTrackPanel(tab: StelowTrack, active: boolean) {
 export function renderCardRoute(
   route: ParsedStelowRoute,
   navigate: BbNavigateHandle,
-  onOpenRecoveryAudit: (cardId: string) => void,
   renderPresetDialog: (cardId: string, props: PresetDialogRendererProps) => ReactNode,
 ) {
-  const shared = { navigate, intentLabels: INTENT_LABEL, onOpenRecoveryAudit, renderPresetDialog };
+  const shared = { navigate, intentLabels: INTENT_LABEL, renderPresetDialog };
   if (route.kind === "ask") {
     // The narrow door. Its only escape is the full card, which is the exit the
     // NULL the reader's row still offers: one click meant one thing when they

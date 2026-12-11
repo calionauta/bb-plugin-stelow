@@ -58,10 +58,6 @@ function openMenu(card) {
 
 const offered = (name) => screen.queryByRole("button", { name }) !== null;
 
-openMenu(runningCard({}));
-assert.equal(offered("Pause card…"), true, "a running Build card can be paused");
-cleanup();
-
 for (const kind of ["research", "explore"]) {
   openMenu(runningCard({ kind }));
   assert.equal(offered("Pause card…"), false, `a ${kind} card has no stage to return to, so Pause is not offered there`);
@@ -69,10 +65,12 @@ for (const kind of ["research", "explore"]) {
   cleanup();
 }
 
-openMenu(runningCard({ status: "paused", activity: "idle", workerThreadId: null }));
-assert.equal(offered("Resume card…"), true, "Resume is a paused card's primary action");
-assert.equal(offered("Pause card…"), false, "and Pause is not offered a second time");
-assert.equal(offered("Reclassify workflow…"), false, "a reseed would rewind the stage the pause kept — Resume comes first");
+// Pause left with the Build stage machine: no surviving kind has a stage to
+// return to, so a running card is never offered it.
+openMenu(runningCard({}));
+assert.equal(offered("Pause card…"), false, "no surviving track is offered Pause");
+assert.equal(offered("Archive card…"), true, "its exits are still on the menu");
+cleanup();
 
 cleanup();
-console.log("card pause menu test ok: Pause is Build-only, and a paused card offers Resume rather than a reseed");
+console.log("card pause menu test ok: Pause is gone, and the surviving exits are still offered");

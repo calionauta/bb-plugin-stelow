@@ -1,6 +1,6 @@
 import type { IconName } from "../ui/icon";
 
-export type StelowTrack = "inbox" | "build" | "research" | "explore" | "about";
+export type StelowTrack = "inbox" | "research" | "explore" | "about";
 export type StelowTrackCounts = Record<StelowTrack, number>;
 export type ParsedStelowRoute =
   | { kind: "track"; track: StelowTrack }
@@ -23,9 +23,9 @@ export const STELOW_TRACKS: readonly StelowTrackEntry[];
 
 export function trackTitle(track: StelowTrack): string;
 export function trackRootSubPath(track: StelowTrack): string;
-export function trackOfCard(card: { kind: "build" | "research" | "explore" }): StelowTrack;
+export function trackOfCard(card: { kind: "research" | "explore" }): StelowTrack;
 export function cardSubPath(
-  card: { kind: "build" | "research" | "explore" },
+  card: { kind: "research" | "explore" },
   cardId: string,
   eventId?: string | null,
 ): string;

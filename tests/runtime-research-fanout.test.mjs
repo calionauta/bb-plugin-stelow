@@ -23,10 +23,10 @@ test("fanOutResearch refuses unknown, non-research, and archived cards in order"
     { ok: false, created: [], error: ERRORS.cardNotFound },
   );
 
-  const build = harness({ card: researchCard({ kind: "build" }) });
+  const explored = harness({ card: researchCard({ kind: "explore" }) });
   assert.match(
     (
-      await build.handlers.fanOutResearch({
+      await explored.handlers.fanOutResearch({
         cardId: "card_r1",
         opportunityIds: [],
       })
@@ -70,7 +70,7 @@ test("fanOutResearch refuses an index that is still being prepared", async () =>
   assert.ok(!callsNamed(calls, "createCard").length, "nothing is spawned");
 });
 
-test("fanOutResearch spawns one build card per unchecked selection and flips only those", async () => {
+test("fanOutResearch spawns one research card per unchecked selection and flips only those", async () => {
   const { calls, handlers } = harness();
   const result = await handlers.fanOutResearch({
     cardId: "card_r1",
@@ -85,7 +85,7 @@ test("fanOutResearch spawns one build card per unchecked selection and flips onl
   );
 
   const spawned = firstCall(calls, "createCard")[1];
-  assert.equal(spawned.kind, "build");
+  assert.equal(spawned.kind, "research");
   assert.equal(spawned.intent, "unknown");
   assert.equal(spawned.appetite, "Lean");
   assert.equal(spawned.reviewMode, "Auto");

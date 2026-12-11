@@ -9,7 +9,7 @@ import {
   type DiscardEvidence,
 } from "../../lib/discard-policy.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
-import { batchIdsForCard, cancelScopeBatchRun } from "../scope-batch.js";
+import { batchIdsForCard } from "../scope-batch.js";
 import type { WorkerCard } from "../workers-types.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;

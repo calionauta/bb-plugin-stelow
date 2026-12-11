@@ -23,7 +23,7 @@ import { publicationSource } from "../../lib/vcs-publication.mjs";
 import { ROUNDS_DIR } from "../../lib/research-rounds.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { workspaceRelative } from "./card-files.js";
-import { array, record, text } from "./values.js";
+import { record, text } from "./values.js";
 import { join } from "./root-paths.js";
 import { workflowStateDir } from "./workflow-state.js";
 import { parseCurrentStage } from "../../lib/current-stage.mjs";

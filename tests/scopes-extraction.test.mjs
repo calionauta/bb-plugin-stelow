@@ -174,7 +174,6 @@ const wiring = [
   "card-surfaces",
   "gate-surfaces",
   "host-surfaces",
-  "cli-surfaces",
 ]
   .map((name) =>
     readFileSync(

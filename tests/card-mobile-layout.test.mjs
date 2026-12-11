@@ -28,7 +28,7 @@ import { codeOf } from "./helpers/source-code.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const header = codeOf(readFileSync(join(root, "components/manage/card-detail-header.tsx"), "utf8"));
-const content = codeOf(readFileSync(join(root, "components/detail/build-detail-content.tsx"), "utf8"));
+const content = codeOf(readFileSync(join(root, "components/detail/research-detail-content.tsx"), "utf8"));
 
 // --- 1. The header wraps instead of crushing its middle. -------------------
 assert.match(
@@ -53,48 +53,13 @@ for (const control of ["Board", "CardActionsMenu", "Close card details"]) {
   assert.ok(header.includes(control), `${control} stays in the header`);
 }
 
-// --- 2. The content's gutters adapt. ---------------------------------------
-assert.match(
-  content,
-  /px-3 py-3 pb-24 sm:p-4 sm:pb-4/,
-  "the card's gutters are tighter on a phone and return to p-4 at sm",
-);
-assert.doesNotMatch(
-  content,
-  /className="flex-1 overflow-auto p-4"/,
-  "and the flat p-4 is gone: it is what left 343px of content on a 375px screen",
-);
-// The bottom gutter clears the floating bulk bar, which is fixed to the viewport and would
-// otherwise cover the card's last section.
-assert.match(
-  content,
-  /pb-24/,
-  "and the bottom gutter clears the floating bulk bar",
-);
-
 // --- 3. The card's shell does not assume a wide viewport. ------------------
-const body = codeOf(readFileSync(join(root, "components/detail/build-detail-body.tsx"), "utf8"));
+const body = codeOf(readFileSync(join(root, "components/detail/card-detail-body.tsx"), "utf8"));
 assert.match(body, /flex h-full flex-col/, "the card is a full-height column, which is what makes one scrolling region possible");
 assert.doesNotMatch(
   body,
   /min-w-\[\d{3,}px\]/,
   "and nothing in the card's shell demands a minimum width a phone cannot give it",
-);
-
-// --- 4. A two-column field grid adapts, rather than holding a fixed label width. --
-// Found in this audit: `execution-run-detail`'s Field used `grid-cols-[7rem_minmax(0,1fr)]`
-// with no breakpoint. 7rem is 19% of a 375px card, and "Failed with" beside a long error code
-// leaves the value about 230px to wrap in.
-const runDetail = codeOf(readFileSync(join(root, "components/detail/execution-run-detail.tsx"), "utf8"));
-assert.match(
-  runDetail,
-  /grid-cols-\[minmax\(0,auto\)_minmax\(0,1fr\)\] gap-x-2 py-0\.5 text-xs sm:grid-cols-\[7rem_minmax\(0,1fr\)\]/,
-  "the field's label column is proportional below sm and fixed at 7rem from sm up",
-);
-assert.doesNotMatch(
-  runDetail,
-  /className="grid grid-cols-\[7rem_minmax\(0,1fr\)\] gap-x-2 py-0\.5 text-xs"/,
-  "and the unqualified fixed column is gone: it was 19% of a phone card",
 );
 
 console.log("card mobile layout ok: the header wraps, the breadcrumb keeps its line, and the gutters adapt");

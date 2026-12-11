@@ -13,7 +13,7 @@
  *  - a comment and a publish each get their own try/catch, so neither can be
  *    reported as a delivery failure
  */
-import { buildCardNamePrompt, validateCardName } from "../lib/draft-burst.mjs";
+import { validateCardName } from "../lib/draft-burst.mjs";
 import {
   classifyTitleOutcome,
   isRecordable,

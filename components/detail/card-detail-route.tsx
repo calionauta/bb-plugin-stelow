@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   useBbNavigate,
   useRpc,
   type PluginThreadPanelProps,
 } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "../../server";
-import { BuildDetailBody } from "./build-detail-body";
+import { CardDetailBody } from "./card-detail-body";
 import {
   STELOW_PANEL_ID,
   trackOfCard,
@@ -22,14 +22,7 @@ export const INTENT_LABEL: Record<string, string> = {
 };
 
 type Navigate = ReturnType<typeof useBbNavigate>;
-type CardKind = "build" | "research" | "explore";
-type PresetDialogProps = {
-  open: boolean;
-  onOpenChange: (next: boolean) => void;
-  onChanged: () => void;
-};
-type PresetDialogRenderer = (cardId: string, props: PresetDialogProps) => ReactNode;
-
+type CardKind = "research" | "explore";
 type CardDetailProps = {
   cardId: string;
   eventId: string | null;
@@ -37,8 +30,6 @@ type CardDetailProps = {
   backTrack: StelowTrack;
   navigate: Navigate;
   intentLabels: Record<string, string>;
-  onOpenRecoveryAudit: (cardId: string) => void;
-  renderPresetDialog: PresetDialogRenderer;
 };
 
 function CardRouteSkeleton() {
@@ -57,20 +48,16 @@ export function StelowCardDetail({
   backTrack,
   navigate,
   intentLabels,
-  onOpenRecoveryAudit,
-  renderPresetDialog,
 }: CardDetailProps) {
   const back = () => navigate.toPluginPanel(STELOW_PANEL_ID, { subPath: trackRootSubPath(backTrack) });
   return (
-    <BuildDetailBody
+    <CardDetailBody
       cardId={cardId}
       inboxEventId={eventId}
       executionRunId={executionRunId}
       onClose={back}
       onBack={back}
       intentLabels={intentLabels}
-      onOpenRecoveryAudit={onOpenRecoveryAudit}
-      renderPresetDialog={(props) => renderPresetDialog(cardId, props)}
     />
   );
 }
@@ -83,8 +70,6 @@ export function BareCardRoute({
   executionRunId,
   navigate,
   intentLabels,
-  onOpenRecoveryAudit,
-  renderPresetDialog,
 }: BareCardRouteProps) {
   const rpc = useRpc<typeof rpcContract>();
   const [kind, setKind] = useState<CardKind | null>(null);
@@ -95,9 +80,9 @@ export function BareCardRoute({
     void rpc.call("listCards", { projectId: null }).then((result) => {
       if (cancelled) return;
       const found = result.cards.find((entry) => entry.id === cardId);
-      setKind(found ? found.kind : "build");
+      setKind(found ? found.kind : "research");
     }).catch(() => {
-      if (!cancelled) setKind("build");
+      if (!cancelled) setKind("research");
     });
     return () => { cancelled = true; };
   }, [cardId, rpc]);
@@ -111,23 +96,17 @@ export function BareCardRoute({
       backTrack={trackOfCard({ kind })}
       navigate={navigate}
       intentLabels={intentLabels}
-      onOpenRecoveryAudit={onOpenRecoveryAudit}
-      renderPresetDialog={renderPresetDialog}
     />
   );
 }
 
 type CardDrawerAdapterProps = PluginThreadPanelProps & {
   intentLabels: Record<string, string>;
-  onOpenRecoveryAudit: (cardId: string) => void;
-  renderPresetDialog: PresetDialogRenderer;
 };
 
 export function CardDrawerAdapter({
   params,
   intentLabels,
-  onOpenRecoveryAudit,
-  renderPresetDialog,
 }: CardDrawerAdapterProps) {
   const rpc = useRpc<typeof rpcContract>();
   const directCardId = typeof params === "object" && params && "cardId" in params && typeof params.cardId === "string" ? params.cardId : "";
@@ -154,18 +133,16 @@ export function CardDrawerAdapter({
   if (!cardId) {
     if (resolving) return <p className="p-4 text-sm text-muted-foreground">Finding this thread&apos;s Stelow card…</p>;
     if (threadId) return <p className="p-4 text-sm text-muted-foreground">This thread is not a Stelow worker thread.</p>;
-    return <p className="p-4 text-sm text-muted-foreground">Pick a card from Stelow Build to see its details here.</p>;
+    return <p className="p-4 text-sm text-muted-foreground">Pick a card from Stelow to see its details here.</p>;
   }
 
   return (
-    <BuildDetailBody
+    <CardDetailBody
       cardId={cardId}
       inboxEventId={null}
       executionRunId={null}
       onClose={() => { /* host tab close */ }}
       intentLabels={intentLabels}
-      onOpenRecoveryAudit={onOpenRecoveryAudit}
-      renderPresetDialog={(props) => renderPresetDialog(cardId, props)}
     />
   );
 }

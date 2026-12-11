@@ -60,7 +60,7 @@ export async function enrichScopes(
   // Only Build cards run a scope map; Research and Explore have no state dir to
   // read claims from, which is not the same as a card holding nothing — hence
   // the null claim and the empty lists rather than a guess.
-  if (card.kind !== "build" || !workspace.path) return scopes.map(bareScope);
+  if (!workspace.path) return scopes.map(bareScope);
   return enrichBuildScopes(deps, card, workspace.path, scopes);
 }
 

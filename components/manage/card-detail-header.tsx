@@ -5,9 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { BuildStatusPills } from "../dashboard/build-status-pills";
-import { STAGE_TO_BAND, WORKFLOW_PHASES } from "../../lib/workflow-vocabulary.mjs";
-import { canEditWorkflowIntent } from "../../lib/workflow-intent-policy.mjs";
+import { CardStatusPills } from "../dashboard/build-status-pills";
 import { CardActionsMenu, type ManageCardState } from "./card-actions-menu";
 import { cardTitle } from "../../lib/card-naming.mjs";
 
@@ -18,24 +16,10 @@ import { cardTitle } from "../../lib/card-naming.mjs";
 // type widening, not a new read.
 type HeaderCard = ManageCardState & { prompt?: string | null };
 
-// Detail header: breadcrumb (project, inline rename, state pills, phase
-// rail, intent), the actions menu, and back/close. Rename and intent edit
-// own their RPCs; editability stays delegated to the shared policy.
+// Detail header: breadcrumb (project, inline rename, state pills), the actions
+// menu, and back/close. Rename owns its RPC; editability stays delegated to the
+// shared policy.
 
-export function PhaseRail({ stage }: { stage: string }) {
-  const current = STAGE_TO_BAND[stage] ?? null;
-  const known = WORKFLOW_PHASES.some((phase) => phase.id === current);
-  return (
-    <div aria-label="Workflow phase" className="flex items-center gap-1">
-      {WORKFLOW_PHASES.map((phase, index) => (
-        <span key={phase.id} className="flex items-center gap-1">
-          {index > 0 ? <span aria-hidden className="h-px w-3 bg-muted-foreground/30" /> : null}
-          <span title={phase.label} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${known && phase.id === current ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>{phase.label}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
 
 // Inline rename: pencil swaps the breadcrumb title for an input with
 // explicit Save/Cancel — no silent blur-save, the realtime card-state
@@ -88,40 +72,6 @@ function RenameControl({ cardId, displayName, name, prompt }: TitleSlot) {
   );
 }
 
-// Intent select: correct the workflow type while triage is open. Failed
-// saves toast, never silently keep the old label.
-function IntentSelect({ cardId, intent, intentLabel }: { cardId: string; intent: string; intentLabel: (intent: string) => string | undefined }) {
-  const rpc = useRpc<typeof rpcContract>();
-  async function applyIntent(nextIntent: string) {
-    const result = await rpc.call("updateCardIntent", { cardId, intent: nextIntent as "new-product" | "feature" | "bugfix" | "refactor" | "investigate" | "unknown" });
-    if (!result.ok) {
-      toast.error(result.error ?? "Could not change intent.");
-      return;
-    }
-    toast.success(`Workflow type changed to ${intentLabel(nextIntent) ?? nextIntent}`);
-  }
-  return (
-    <select
-      aria-label="Intent"
-      title="Workflow type — correct it while this card is still in triage."
-      value={intent}
-      onChange={(event) => {
-        const nextIntent = event.target.value;
-        if (nextIntent === intent) return;
-        void applyIntent(nextIntent);
-      }}
-      className="h-6 max-w-32 cursor-pointer truncate rounded-full border border-transparent bg-transparent text-xs font-medium text-muted-foreground hover:border-border hover:text-foreground"
-    >
-      <option value="new-product">New Product</option>
-      <option value="feature">Feature</option>
-      <option value="bugfix">Bugfix</option>
-      <option value="refactor">Refactor</option>
-      <option value="investigate">Investigate</option>
-      <option value="unknown">Unknown intent</option>
-    </select>
-  );
-}
-
 // Escape backs out of the card when a back target exists.
 function useEscapeBack(onBack?: () => void) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -152,10 +102,9 @@ function useEscapeBack(onBack?: () => void) {
  * this gets a line of its own, instead of the flex-1 member collapsing to nothing between
  * them.
  */
-function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
+function HeaderBreadcrumb({ card, statusTone }: {
   card: HeaderCard | null;
   statusTone: (status: string) => string;
-  intentLabel: (intent: string) => string | undefined;
 }) {
   return (
     <nav
@@ -169,10 +118,9 @@ function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
         <RenameControl cardId={card?.id ?? null} displayName={card?.displayName ?? null} name={card?.name ?? null} prompt={card?.prompt ?? null} />
         {card ? (
           <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
-            <BuildStatusPills card={card} statusTone={statusTone} intentLabel={intentLabel} />
+            <CardStatusPills card={card} statusTone={statusTone} />
           </span>
         ) : null}
-        {card && card.kind === "build" ? <span className="ml-2 hidden align-middle md:inline-flex"><PhaseRail stage={card.stage} /></span> : null}
     </nav>
   );
 }
@@ -180,26 +128,21 @@ function HeaderBreadcrumb({ card, statusTone, intentLabel }: {
 /** The lifecycle handlers a card header passes down unchanged. */
 type CardHandlers = {
   onRestartFresh: () => void;
-  onPause: () => void;
-  onResume: () => void;
   onArchive: () => void;
   onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
-  onReclassify: (intent: string) => Promise<boolean>;
 };
 
 export function CardDetailHeader({
   card,
   onBack,
   statusTone,
-  intentLabel,
   ...handlers
 }: CardHandlers & {
   card: HeaderCard | null;
   onBack?: () => void;
   statusTone: (status: string) => string;
-  intentLabel: (intent: string) => string | undefined;
 }) {
   const { closeRef } = useEscapeBack(onBack);
   return (
@@ -213,8 +156,8 @@ export function CardDetailHeader({
         <span aria-hidden>←</span>
         <span>Board</span>
       </button> : null}
-      <HeaderBreadcrumb card={card} statusTone={statusTone} intentLabel={intentLabel} />
-      {card ? <HeaderControls card={card} intentLabel={intentLabel} {...handlers} /> : null}
+      <HeaderBreadcrumb card={card} statusTone={statusTone} />
+      {card ? <HeaderControls card={card} {...handlers} /> : null}
       {onBack ? <button
         ref={closeRef}
         onClick={onBack}
@@ -230,17 +173,7 @@ export function CardDetailHeader({
   );
 }
 
-/** The card's own controls: the intent select and the actions menu. */
-function HeaderControls({ card, intentLabel, ...handlers }: CardHandlers & {
-  card: ManageCardState;
-  intentLabel: (intent: string) => string | undefined;
-}) {
-  return (
-    <>
-      {card.kind === "build" && canEditWorkflowIntent(card) ? (
-        <IntentSelect cardId={card.id} intent={card.intent} intentLabel={intentLabel} />
-      ) : null}
-      <CardActionsMenu card={card} {...handlers} />
-    </>
-  );
+/** The card's own controls: the actions menu. */
+function HeaderControls({ card, ...handlers }: CardHandlers & { card: ManageCardState }) {
+  return <CardActionsMenu card={card} {...handlers} />;
 }

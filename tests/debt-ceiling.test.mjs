@@ -88,16 +88,13 @@ test("the untested touch-target and cursor rules cannot grow", () => {
   // elements it measures rather than the tree having fewer of them. That check is what caught
   // the per-line version reporting 32.
   //
-  // Lowered 83 -> 82 with a reason (2026-10-18): the question stepper's step dots became the
-  // shared `ui/Button`, which removed exactly ONE raw element from the tree. A drop of one is
-  // a real conversion, not a blind scanner — the failure mode this floor exists to catch is a
-  // scan that stops seeing most of its subject, and it would land tens below, not one. If this
-  // number is ever lowered again, the reason goes here.
-  //
-  // Lowered 82 -> 81 (2026-10-28): two attention controls became one PanelHeader.
+  // Lowered 83 -> 82 (2026-10-18): the question stepper's step dots became the shared
+  // `ui/Button`. Lowered 81 -> 62 with the Build board removal: its panels, tiles, stage
+  // controls and execution rows were 19 of the raw buttons counted here. If this number is
+  // ever lowered again, the reason goes here.
   assert.ok(
-    buttons >= 81,
-    `the census sees the raw buttons (found ${buttons}, expected at least 81) — a lower number `
+    buttons >= 62,
+    `the census sees the raw buttons (found ${buttons}, expected at least 62) — a lower number `
     + "means this scan stopped matching, not that the tree has fewer buttons",
   );
   assert.ok(
@@ -139,7 +136,7 @@ test("the type-size debt cannot grow", () => {
   // staleness file list, the conversation footnote, the removed keyboard legend,
   // and the three status/current-stage pills). A drop beyond the sanity floor is
   // still a census failure; this one is the migration the ceiling was waiting for.
-  const MIGRATION_DEBT = { "text-[11px]": 92 };
+  const MIGRATION_DEBT = { "text-[11px]": 71 };
   const counts = {};
   for (const file of ALL) {
     for (const line of sourceOf(file).split("\n")) {

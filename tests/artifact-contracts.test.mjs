@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import {
   server,
-  cliDone,
   buildDetail,
   detailSource,
   creationModule,
@@ -20,8 +19,8 @@ assert.match(
 );
 assert.equal(
   (detailSource.match(/<ArtifactViewerDialog/g) ?? []).length,
-  3,
-  "Build, Research, and Explore mount the same viewer",
+  2,
+  "Research and Explore each mount the one viewer",
 );
 assert.doesNotMatch(
   detailSource,
@@ -124,11 +123,6 @@ assert.match(
   "the attention signal drives search focus and flash",
 );
 assert.match(
-  buildDetail,
-  /if \(card\?\.status === "completed"\) setArtifactsOpen\(true\)/,
-  "a completed card opens its evidence instead of hiding it",
-);
-assert.match(
   server,
   /const isTrail = basename\(absolute\) === AUDIT_TRAIL_FILE;/,
   "the host recognizes the portable receipt by the name Stelow owns",
@@ -142,31 +136,6 @@ assert.match(
   server,
   /note: auditReceiptNote\(/,
   "both receipts are labelled where they are listed",
-);
-assert.match(
-  cliDone,
-  /auditTrailGate\(\{\s*build: trail,\s*check: trailCheck,\s*verifiedGit: git,\s*snapshotCommonDir,\s*\}\)/,
-  "the trail is bound to the Git identity the audit receipt was verified at",
-);
-assert.match(
-  cliDone,
-  /sameGitEvidence\(finish\.git, postTrail\)/,
-  "Done re-samples Git after the portable receipt validates",
-);
-assert.match(
-  server,
-  /\["audit-trail", "check", "--strict", "--json"\]/,
-  "the post-completion status uses the same strict receipt contract as Done",
-);
-assert.match(
-  server,
-  /recon: await reconStatus\(/,
-  "the host derives reconnaissance evidence from the portable receipt, never UI state",
-);
-assert.match(
-  server,
-  /RECON_RECEIPT_FILE/,
-  "the reconnaissance receipt path is one shared contract",
 );
 
 // Every path into completed records the done trail event: the explicit
