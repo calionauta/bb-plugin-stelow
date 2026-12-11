@@ -33,3 +33,6 @@ node tests/suite-wiring.test.mjs
 # the file larger than the stamped ceiling, so growth is a decision with a
 # reason instead of drift. Pure node:fs, same cost class as the wiring check.
 node scripts/check-agents-budget.mjs
+# A decision whose named symbol is gone is a decision that no longer applies.
+# Same cost class: one register, ~0.1s of node:fs.
+node scripts/check-architecture-symbols.mjs

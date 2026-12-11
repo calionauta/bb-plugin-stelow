@@ -135,6 +135,18 @@ try {
   assert.match(overBoundary.stderr, /lib\/boundary\.mjs:1: 161 characters/);
   rmSync(join(fixtureRoot, "lib/boundary.mjs"));
 
+  // A generated run bundle is audit evidence: it copies a workflow script's
+  // prompt lines verbatim, so it is a prompt artifact and not shape-checkable
+  // source. The exemption is by path, and this proves it fires.
+  mkdirSync(join(fixtureRoot, "docs/runs/card_fixture"), { recursive: true });
+  writeFileSync(
+    join(fixtureRoot, "docs/runs/card_fixture/workflow.js"),
+    `export const prompt = "${"p".repeat(300)}";\n`,
+  );
+  const promptArtifact = runChecker();
+  assert.equal(promptArtifact.status, 0, promptArtifact.stderr);
+  rmSync(join(fixtureRoot, "docs/runs"), { recursive: true, force: true });
+
   writeFileSync(
     join(fixtureRoot, "lib/new-function.mjs"),
     `export function fresh() {\n${"  void 0;\n".repeat(50)}}\n`,
