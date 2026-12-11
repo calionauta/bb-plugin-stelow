@@ -1,0 +1,98 @@
+{
+  "checks": [
+    {
+      "id": "gates-lint",
+      "status": "passed",
+      "evidence": "npm run lint exit 0 in a detached worktree at 9f9bcf86; 'lint ok: 39 finding(s), all inherited — 39 recorded in scripts/lint-baseline.json'."
+    },
+    {
+      "id": "gates-quality-shape",
+      "status": "passed",
+      "evidence": "npm run quality:shape exit 0: 'source shape ok: 4 source file(s) from e6fcfb6c, no changed line over 160 characters'; source budgets, test boot cost (578 leaf commands, 96.4% under the 99.8% ceiling) and lint baseline all ok."
+    },
+    {
+      "id": "gates-typecheck",
+      "status": "passed",
+      "evidence": "npm run typecheck (tsc --noEmit) exit 0, no output."
+    },
+    {
+      "id": "gates-npm-test",
+      "status": "passed",
+      "evidence": "npm test exit 0; the full log contains 0 lines matching ^not ok and every per-file summary reads fail 0 (e.g. the last band: tests 34, pass 34, fail 0)."
+    },
+    {
+      "id": "new-guards-wired-into-bands",
+      "status": "passed",
+      "evidence": "package.json test:source-shape gained 'node tests/architecture-symbols.test.mjs'; test:source-budgets already runs 'node tests/agents-budget.test.mjs'; scripts/git-hooks/pre-commit gained 'node scripts/check-architecture-symbols.mjs' next to the existing check-agents-budget.mjs. All three run inside the green npm test."
+    },
+    {
+      "id": "agents-cap-fails-on-growth",
+      "status": "passed",
+      "evidence": "Red-proved in the worktree: appending one paragraph to AGENTS.md made tests/agents-budget.test.mjs fail ('not ok 3 - the live AGENTS.md passes its stamped budget', 'not ok 5 - the stamped budget equals the live measurement') and the CLI exit 1 with 'lines: 154 > max 151 / words: 1212 > max 1200'. Restored file: both green. Raising the ceiling to 1,300 in scripts/agents-budget.json made the new pin fail ('not ok 6 - the word ceiling may not be raised above the 1,200-word cap')."
+    },
+    {
+      "id": "architecture-symbol-check-fires",
+      "status": "passed",
+      "evidence": "Red-proved: a planted '- We keep the ghost in `lib/no-such-module.mjs`, not nowhere, because…' made tests/architecture-symbols.test.mjs fail ('not ok 3 - every live decision still names something that exists') and the CLI exit 1 naming lib/no-such-module.mjs; restored register prints 'architecture register ok: 12 decisions, every name resolves'. The checker is read-only (existsSync for paths, word-boundary grep of lib/server/components/hooks/scripts for identifiers) and the test also proves a dead identifier is reported."
+    },
+    {
+      "id": "agents-md-meets-cap",
+      "status": "passed",
+      "evidence": "AGENTS.md 151 lines / 1,200 words (was 334 / 3,190) in the commit, and scripts/agents-budget.json stamps exactly {maxLines:151, maxWords:1200} — at the 1,200-word cap the brief set. Incident narratives shrink to a line plus docs/release-incidents.md (present) and docs/release-runbook.md."
+    },
+    {
+      "id": "features-md-line-target",
+      "status": "passed",
+      "evidence": "FEATURES.md 4,915 -> 1,119 lines, 56,207 -> 29,520 words (measured with wc -l -w at e6fcfb6c vs 9f9bcf86; the PR table matches exactly). Target was 'about 1,000'; the 119-line overrun is the Cross-cutting rules section (rules, not features) and is named in the PR body as a known limit."
+    },
+    {
+      "id": "features-md-not-published",
+      "status": "passed",
+      "evidence": "Verified rather than trusted: FEATURES.md is absent from package.json#files (['dist','data','assets','skills','lib','components','hooks','server/','scripts/postbuild.mjs','server.ts','app.tsx','components.json','tsconfig.json']); server/drafting.ts drafts the done comment from `titleOf(card)`, not this file; README.md links it as 'internal feature inventory'. The only consumers are tests and code comments (lib/inbox-order-state.mjs, lib/card-claims.mjs, components/creation/composer-environment-seed.ts). Trim is a repository-only change, so there is no published surface to update."
+    },
+    {
+      "id": "pinned-feature-blocks-untouched",
+      "status": "passed",
+      "evidence": "git diff e6fcfb6c 9f9bcf86 over tests/features-environment-contract.test.mjs, tests/contract-truth-gate.test.mjs, tests/settled-decisions-panel.test.mjs and tests/selection-metrics.test.mjs is empty, and all four bands are green in npm test — the four test-pinned claims survived the rewrite."
+    },
+    {
+      "id": "refusal-shapes-preserved",
+      "status": "passed",
+      "evidence": "All 12 STELOW_* refusal codes in the old file still resolve in the new file or in source/tests. Refusal-marker density rose from 13.3 to 16.3 per 1,000 words. A per-entry audit of 237 old bullets against 251 new ones flagged 15 drops; reading each one, 13 are rewording with the refusal intact (e.g. Research 'Shared machinery' still says 'Stage advance and intent editing refuse on research cards with the valid exit named'), and the 2 clause-level tightenings have code+test homes: promote refusals in server/runtime/card-promotion.ts and tests/runtime-card-restore.test.mjs:163 'dragging an archived card refuses on both tracks'."
+    },
+    {
+      "id": "removed-guarantee-has-a-home",
+      "status": "failed",
+      "evidence": "The old entry stated 'The save button names its project, so labels carried over from another project can never land a rule silently' (e6fcfb6c:FEATURES.md:82-83). The sentence is gone from the new file (grep for 'carried over from another project' = 0), no test asserts it (grep for 'Add rule to' in tests/ = 0), and no line names where it went. The behaviour is still implemented at components/github/github-dialog-chrome.tsx:56 ('Add rule to {ruleProjectName}'), but the brief's rule — each removed passage must be carried by a test or leave one line naming where it went — is not met."
+    },
+    {
+      "id": "features-md-inventory-integrity",
+      "status": "failed",
+      "evidence": "The trim duplicated a section header: '## 2. Orient myself' plus its '*When I open Stelow, I want to see everything and find my card.*' line appear verbatim at lines 57-58 and again at 60-61 (old file had exactly one such heading; new file has two). It is the only duplicated heading and there are no duplicated bullets, so the fix is deleting the two stray lines."
+    },
+    {
+      "id": "dead-files-deleted-by-hand",
+      "status": "passed",
+      "evidence": "git diff --name-status e6fcfb6c 9f9bcf86 -- docs shows exactly four deletions (rfc-ask-dispatcher, rfc-bb-orchestration-leverage, rfc-model-tier-hint, rfc-review-gates-multiselect; 3,286 words) and no other docs/ change, so no reorganisation happened. git grep at the parent commit finds 0 inbound references to each name (the single hit is a self-reference inside rfc-review-gates-multiselect.md). No automatic unlinked-doc rule was added; tests/docs-index.test.mjs only gained ARCHITECTURE.md in its root set."
+    },
+    {
+      "id": "pr-opened-with-counts",
+      "status": "passed",
+      "evidence": "gh pr view 574: OPEN, base master <- docs/cut-the-sinks, title 'docs: cut the documentation sinks to an inventory, a rule set and a decision register'. The body carries the wc -l/-w before/after table (FEATURES.md, AGENTS.md, ARCHITECTURE.md, rfc files), the publication evidence, the four deleted files, the fifth RFC kept with its reason, and the gates. Branch is on origin; nothing was pushed to master."
+    },
+    {
+      "id": "verification-context",
+      "status": "passed",
+      "evidence": "The origin checkout /home/deploy/repos/bb-plugin-stelow switched from docs/cut-the-sinks to fix/question-expiry-reask (65c4418c) between two commands of this run, so the in-place npm test was killed and every gate was re-run in a detached worktree /home/deploy/tmp/verify-sinks at 9f9bcf86 with node_modules symlinked. The origin tree was left untouched on its own branch/commit. PR-body claim '81% of bullets carried a refusal clause' is not reproducible with this marker set (181/237 = 76%); the counts that matter (lines/words/decisions) are exact."
+    }
+  ],
+  "passed": false,
+  "evidence": [
+    "Gates in a clean worktree at 9f9bcf86: lint 0, quality:shape 0, typecheck 0, npm test 0 with zero failing subtests.",
+    "Both new guards are real: AGENTS.md +1 paragraph fails the budget test and CLI (154 > 151 lines, 1212 > 1200 words); a planted dead path fails the register test and CLI; raising the word ceiling to 1,300 fails the new pin.",
+    "Measured before/after: FEATURES.md 4,915/56,207 -> 1,119/29,520; AGENTS.md 334/3,190 -> 151/1,200; ARCHITECTURE.md created at 25 lines / 12 decisions; docs/ 40 -> 36 files, 69,878 -> 66,592 words.",
+    "FEATURES.md is not shipped or read at runtime (absent from package.json#files, drafting.ts uses titleOf), so the trim has no published surface — verified, not taken from the PR body.",
+    "Two defects to fix before merge: the duplicated '## 2. Orient myself' heading and intro (lines 57-61), and the removed guarantee 'the save button names its project… can never land a rule silently' which no test now carries and which the new inventory no longer states.",
+    "Everything else verifies clean: no refusal shape measured as lost, pin-tested blocks byte-untouched, four dead RFCs deleted by hand with zero inbound references, PR #574 open against master with the counts."
+  ]
+}

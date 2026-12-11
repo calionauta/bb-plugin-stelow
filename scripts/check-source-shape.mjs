@@ -65,10 +65,13 @@ function isSource(file) {
 // BB workflow scripts under .bb/workflows/ are prompt artifacts, not source:
 // each long line is one prompt's own text, and the only way to shorten it is to
 // cut the prompt in half with a concatenation, which is exactly what makes a
-// prompt unreviewable. They are excluded by path, visibly here, so the
-// exemption is one line to find and never a silent skip.
+// prompt unreviewable. Generated run bundles under docs/runs/ copy those same
+// artifacts verbatim as audit evidence, so they are the same category. Both are
+// excluded by path, visibly here, so the exemption is one line to find and
+// never a silent skip.
 function isPromptArtifact(file) {
-  return file.startsWith(".bb/workflows/") && extname(file) === ".js";
+  return (file.startsWith(".bb/workflows/") || file.startsWith("docs/runs/"))
+    && extname(file) === ".js";
 }
 
 function changedFiles(base) {
