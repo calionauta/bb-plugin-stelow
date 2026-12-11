@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.0.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.106.1...v1.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the build track, keep research, explore and inbox ([#581](https://github.com/calionauta/bb-plugin-stelow/issues/581))
+
+### Features
+
+* compose the Bucket's empty state and give it a way out ([#571](https://github.com/calionauta/bb-plugin-stelow/issues/571)) ([9163c11](https://github.com/calionauta/bb-plugin-stelow/commit/9163c110c45d009a1292390285c136d489e8a166))
+* remove the build track, keep research, explore and inbox ([#581](https://github.com/calionauta/bb-plugin-stelow/issues/581)) ([603c190](https://github.com/calionauta/bb-plugin-stelow/commit/603c190365e891094b9f3a5a2a56a88945ee08d0))
+
+
+### Bug Fixes
+
+* a burst that cannot spawn names why, and a preset that can never host one is refused ([#572](https://github.com/calionauta/bb-plugin-stelow/issues/572)) ([e6fcfb6](https://github.com/calionauta/bb-plugin-stelow/commit/e6fcfb6cd2d90b351218ff04d3570749c3e706ba))
+
 ## [0.106.1](https://github.com/calionauta/bb-plugin-stelow/compare/v0.106.0...v0.106.1) (2026-12-08)
 
 
