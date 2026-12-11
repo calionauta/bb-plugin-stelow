@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import { canBulkArchive, canBulkDelete, canBulkStart, partitionByEligibility } from "../lib/bulk-eligibility.mjs";
-import { runInBatches } from "../lib/bulk-batch.mjs";
 import { isPathWithinRoot, resolveWithinRoot } from "../lib/path-jail.mjs";
 import { flagValue } from "../lib/cli-argv.mjs";
 import { scopeElapsedMs } from "../lib/scope-elapsed.mjs";
@@ -51,37 +49,6 @@ import {
 } from "../components/panel/stelow-route.mjs";
 import { consumeStelowReturnFocusCardId, rememberStelowReturnFocusCardId } from "../components/panel/stelow-focus.mjs";
 import { parseExecutionRunSubPath } from "../lib/execution-deep-link.mjs";
-
-// --- bulk eligibility: bulk actions refuse the wrong lifecycle state ---
-assert.deepEqual(canBulkStart(null), { ok: false, reason: "not found" });
-assert.deepEqual(canBulkStart({ status: "archived" }), { ok: false, reason: "archived" });
-assert.deepEqual(canBulkStart({ status: "completed" }), { ok: false, reason: "completed" });
-assert.deepEqual(canBulkStart({ status: "doing", activity: "running" }), { ok: false, reason: "running" });
-assert.deepEqual(canBulkStart({ status: "doing", worker_thread_id: "thr_1" }), { ok: false, reason: "worker active" });
-assert.deepEqual(canBulkStart({ status: "doing" }), { ok: true, reason: null });
-assert.deepEqual(canBulkArchive({ status: "archived" }), { ok: false, reason: "already archived" });
-assert.deepEqual(canBulkArchive({ status: "doing" }), { ok: true, reason: null });
-assert.deepEqual(canBulkDelete({ status: "doing" }), { ok: false, reason: "only archived" });
-assert.deepEqual(canBulkDelete({ status: "archived" }), { ok: true, reason: null });
-{
-  const split = partitionByEligibility(
-    [{ id: "a", status: "doing" }, { id: "b", status: "archived" }],
-    (card) => canBulkArchive(card),
-  );
-  assert.deepEqual(split.eligible.map((card) => card.id), ["a"]);
-  assert.equal(split.skipped.length, 1);
-  assert.equal(split.skipped[0].reason, "already archived");
-}
-
-// --- bulk batching: one failing batch does not sink the others ---
-{
-  const out = await runInBatches(async (batch) => ({ succeeded: batch }), ["a", "b"]);
-  assert.deepEqual(out, { succeeded: ["a", "b"], failed: [] });
-  const failing = await runInBatches(async () => { throw new Error("boom"); }, ["a", "b"]);
-  assert.deepEqual(failing.succeeded, []);
-  assert.equal(failing.failed.length, 2);
-  assert.match(failing.failed[0].error, /boom/);
-}
 
 // --- path jail: escapes resolve to null, never to the host ---
 assert.equal(resolveWithinRoot("/root", "a"), "/root/a");
@@ -362,26 +329,26 @@ assert.equal(readShapeVersion(null), null);
 }
 
 // --- panel routing: track paths resolve without a live panel ---
-assert.equal(trackTitle("build"), "Build");
+assert.equal(trackTitle("research"), "Research");
 assert.equal(trackRootSubPath("research"), "research");
 assert.equal(trackOfCard({ kind: "explore" }), "explore");
-assert.equal(trackOfCard({ kind: "build" }), "build");
-assert.equal(cardSubPath({ kind: "build" }, "card_1"), "build/card/card_1");
-assert.equal(cardSubPath({ kind: "build" }, "card_1", "evt_2"), "build/card/card_1/event/evt_2");
+assert.equal(trackOfCard({ kind: "research" }), "research");
+assert.equal(cardSubPath({ kind: "research" }, "card_1"), "research/card/card_1");
+assert.equal(cardSubPath({ kind: "research" }, "card_1", "evt_2"), "research/card/card_1/event/evt_2");
 assert.equal(inboxCardSubPath("card_1", "evt_2"), "inbox/card/card_1/event/evt_2");
-assert.deepEqual(parseStelowSubPath(""), { kind: "track", track: "build" });
+assert.deepEqual(parseStelowSubPath(""), { kind: "track", track: "research" });
 assert.deepEqual(parseStelowSubPath("inbox"), { kind: "track", track: "inbox" });
 assert.deepEqual(
-  parseStelowSubPath("build/card/card_abc"),
-  { kind: "card", cardId: "card_abc", eventId: null, executionRunId: null, origin: "build" },
+  parseStelowSubPath("research/card/card_abc"),
+  { kind: "card", cardId: "card_abc", eventId: null, executionRunId: null, origin: "research" },
 );
 rememberStelowReturnFocusCardId("card_7");
 assert.equal(consumeStelowReturnFocusCardId("card_8"), false);
 assert.equal(consumeStelowReturnFocusCardId("card_7"), true);
 assert.equal(consumeStelowReturnFocusCardId("card_7"), false);
 assert.deepEqual(
-  parseExecutionRunSubPath("build/card/card_abc/run/exec_1"),
-  { track: "build", cardId: "card_abc", eventId: null, localRunId: "exec_1" },
+  parseExecutionRunSubPath("research/card/card_abc/run/exec_1"),
+  { track: "research", cardId: "card_abc", eventId: null, localRunId: "exec_1" },
 );
 assert.equal(parseExecutionRunSubPath("not-a-run"), null);
 

@@ -9,10 +9,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => readFileSync(join(root, relative), "utf8");
 
 const card = read("components/detail/progress/build-gaps.tsx");
-// The flow surface this file pins is the drawer's contents: every assertion below is about
-// a number the drawer prints, and the strip keeps only the summary line.
-const details = read("components/board/flow-drawer-details.tsx");
-const flowWait = read("components/board/flow-wait.tsx");
 const metricsLines = read("components/metrics/metrics-lines.tsx");
 const coverage = read("server/runtime/flow-coverage.ts");
 const contract = read("server/card-rpc-contract.ts");
@@ -80,22 +76,6 @@ assert.match(
 // --- Rework reaches the card's hint, and only when it has something to say. --
 // A card reviewed once must not carry a rework hint: one pass cannot show
 // convergence, and a permanent "no rework" is a claim nobody measured.
-// --- The flow strip prints what the server rendered. ------------------------
-// It must not format: a strip that re-derives a rate is a third wording of the
-// same number, which is the failure this whole change exists to remove.
-assert.match(flowWait, /export function CoverageLines\(/, "the coverage lines live beside the wait breakdown, which is the same subject");
-assert.match(
-  flowWait,
-  /const lines = \[coverage\.reworkLine, coverage\.coverageLine\]\.filter\(\(line\) => line\.length > 0\)/,
-  "both lines are printed verbatim, and an empty one is dropped rather than shown blank",
-);
-assert.match(details, /<CoverageLines coverage=\{result\.coverage\} \/>/, "the timing tab renders them");
-assert.doesNotMatch(
-  flowWait,
-  /Math\.round\(.*\* 100\)|escalatedRate/,
-  "the strip never computes a rate of its own",
-);
-
 // --- The fleet aggregation is a sum, and the round boundary survives. --------
 // A median of per-card medians would be a second source of truth for the same
 // question, which is the mistake the wait breakdown documents against.
@@ -134,17 +114,5 @@ assert.doesNotMatch(
   "the card does not render a metrics block of its own — rework rides the existing section's hint",
 );
 assert.match(card, /title="Gaps and rework"/, "and the section that carries it is one the card already had");
-
-// --- The metadata step, not a new one. -------------------------------------
-assert.match(
-  flowWait,
-  /className="text-xs leading-5 text-muted-foreground"/,
-  "the coverage lines use the card's own metadata step rather than a size invented here",
-);
-assert.doesNotMatch(
-  flowWait,
-  /text-\[1[0-5]px\]|text-\[9px\]/,
-  "and no size outside the scale appears",
-);
 
 console.log("metrics surfaces ok: the card and the strip print what the owners rendered, and stay silent when there is nothing to say");

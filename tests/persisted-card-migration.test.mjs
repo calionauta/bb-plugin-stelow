@@ -23,6 +23,7 @@ import {
 } from "../lib/workflow-vocabulary.mjs";
 import { statusForNewCardWork } from "../lib/card-work-resume.mjs";
 import { resolveCardMove } from "../lib/card-move.mjs";
+import { normalizeKind } from "../lib/tracks.mjs";
 import { isClaimTerminal } from "../lib/card-terminal.mjs";
 import {
   claimSpawnRetry,
@@ -234,9 +235,14 @@ const stateOwner = (state) => stateWorkflowId(state);
 
 // Archive: the persisted card can move to the terminal archive state, which
 // releases claims and makes the card's retained checkpoint non-actionable.
+//
+// These fixtures are historic `build` rows, and the move resolver now only
+// speaks the two surviving kinds. The real read path normalizes `kind` at the DB
+// boundary (`getCard` → `normalizeKind`), so the fixture is passed through the
+// same mapping here rather than handing the resolver a kind no caller can see.
 {
   const archive = fixture("archive");
-  const decision = resolveCardMove(archive.card.kind, "archived");
+  const decision = resolveCardMove(normalizeKind(archive.card.kind), "archived");
   assert.deepEqual(
     decision,
     { ok: true, move: { type: "status", status: "archived" } },

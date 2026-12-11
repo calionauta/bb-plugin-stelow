@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { optionSectionExcerpt, sectionHeadingsMatch } from "../../lib/option-anchor.mjs";
 

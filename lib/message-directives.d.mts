@@ -6,7 +6,7 @@ export type ArtifactDirectiveView =
 
 export type OpenCardTarget = {
   cardId: string;
-  kind: "build" | "research" | "explore";
+  kind: "research" | "explore";
 };
 
 export type LoadedOpenCardTarget = {

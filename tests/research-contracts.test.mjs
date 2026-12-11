@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import {
   app,
-  routeAdapters,
   assignDialog,
   researchDetail,
   researchContent,
   researchState,
   exploreDetail,
-  buildDetail,
-  buildContent,
+  cardDetailBody,
+  panelRoute,
   detailQuestions,
   manageRecovery,
   researchDialogs,
@@ -43,9 +42,9 @@ assert.doesNotMatch(
   "no local research dialog or index-state copy remains in the panel",
 );
 assert.match(
-  buildContent,
+  cardDetailBody,
   /import \{ ResearchDetailBody \} from "\.\/research-detail-body"/,
-  "the detail content mounts the extracted research body",
+  "the shared detail shell mounts the extracted research body",
 );
 assert.match(
   researchDetail,
@@ -123,9 +122,9 @@ assert.doesNotMatch(
   "explore no longer receives a preset renderer from the Build shell",
 );
 assert.doesNotMatch(
-  buildContent,
-  /renderPresetDialog=/,
-  "the Build content shell no longer forwards preset rendering into lightweight cards",
+  cardDetailBody,
+  /renderPresetDialog/,
+  "the shared detail shell never forwards preset rendering into lightweight cards",
 );
 assert.equal(
   (researchDetail.match(/<PresetAssignDialog/g) ?? []).length,
@@ -137,25 +136,13 @@ assert.equal(
   1,
   "explore mounts exactly one assign dialog",
 );
+// Preset assignment is no longer injected into the card detail at all: the
+// panel route renders the one assign dialog itself, so there is no per-card
+// renderer to bind.
 assert.match(
-  buildDetail,
-  /<PresetDialogs cardId=\{cardId\} view=\{view\}/,
-  "Build keeps its card-bound preset dialog seam",
-);
-assert.match(
-  buildDetail,
-  /ownsPresetDialog = view\.card\?\.kind === "build"/,
-  "the Build shell identifies which card kinds own preset assignment",
-);
-assert.match(
-  buildDetail,
-  /ownsPresetDialog \? view\.renderPresetDialog\(\{[\s\S]*onChanged: \(\) => void load\(\)[\s\S]*\) : null/,
-  "the Build shell renders its injected preset dialog only for Build cards",
-);
-assert.match(
-  routeAdapters,
-  /<BuildDetailBody[\s\S]*renderPresetDialog=\{\(props\) => renderPresetDialog\(cardId, props\)\}/,
-  "panel and drawer adapters bind Build preset assignment to the current card",
+  panelRoute,
+  /<PresetAssignDialog open=\{open\} onOpenChange=\{onOpenChange\} cardId=\{cardId\} onChanged=\{onChanged\} \/>/,
+  "the panel route renders the one preset assign dialog",
 );
 assert.equal(
   (assignDialog.match(/export function PresetAssignDialog/g) ?? []).length,

@@ -17,11 +17,11 @@ const lightweightParked = resolveCardMove("explore", "inbox", { hasWorker: false
 assert.equal(lightweightParked.ok, true, "Bucket is a legal lightweight column");
 assert.deepEqual(lightweightParked.move, { type: "status", status: "pending" }, "Bucket maps to pending");
 
-// A Build workflow move consults the phase machine: entering a build phase
-// resolves to a phase move, and a parked card carries no worker.
+// Build's phase machine left with its board, so a phase column is no longer a
+// move language. A build card dragged onto one is refused by name.
 const phaseMove = resolveCardMove("build", "planning", { hasWorker: false });
-assert.equal(phaseMove.ok, true, "entering a build phase resolves");
-assert.equal(phaseMove.move.type, "phase", "phase targets resolve to phase moves");
+assert.equal(phaseMove.ok, false, "a build phase is no longer a move target");
+assert.match(phaseMove.error, /Unknown board column/, "the refusal names the cause");
 
 // The Bucket is the board's first column on every track: parked cards (no
 // worker) project to the Bucket, so the board never claims they run.
@@ -42,10 +42,11 @@ const unknown = resolveCardMove("build", "no-such-column", { hasWorker: false })
 assert.equal(unknown.ok, false, "unknown columns refuse");
 assert.ok(unknown.error.length > 0, "refusals name the failure");
 
-// Build cards never complete by move: completion is explicit through `done`
-// after audit verification, and Done by drag refuses with the redirect.
+// Done is reached by move on the surviving tracks, and only there: a legacy
+// build card has no column language left at all.
 const doneDrag = resolveCardMove("build", "completed", { hasWorker: true });
-assert.equal(doneDrag.ok, false, "dragging a build card to Done refuses");
-assert.match(doneDrag.error, /done/, "the refusal names the explicit completion path");
+assert.equal(doneDrag.ok, false, "a build card cannot be dragged to Done");
+const researchDone = resolveCardMove("research", "done", { hasWorker: true });
+assert.deepEqual(researchDone.move, { type: "status", status: "completed" }, "a research card completes by drag");
 
 console.log("card start test ok: deferred start, shared spawn, split always starts");

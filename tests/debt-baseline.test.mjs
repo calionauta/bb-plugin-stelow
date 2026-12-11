@@ -42,7 +42,6 @@ const inheritedBaseline = [
   // ledger recorded 56 before this branch and the callback is 56 after it.
   "app.tsx:callback#1: 56 lines (baseline 56)",
   "components/creation/create-build-dialog.tsx:useCreateBuildSubmit#1: 53 lines (baseline 65)",
-  "components/detail/build-diff.tsx:DiffFile#1: 54 lines (baseline 54)",
   // The unlinked-create branch and the mirrored-comment row moved into their
   // own components, so this shrank from 116 to 115. One function, two
   // questions — that is the split the budget asked for, not a line shaved to
@@ -119,14 +118,12 @@ const inheritedBaseline = [
   // Lowered from 68: the trailer is now derived from the registration and
   // built before the early return, so the copy at the end and its extra
   // `files.map` are gone — `source-debt.json` carries the new ceiling.
-  "server/runtime/cli/cli-bundle-writer.ts:writeBundle#1: 65 lines (recorded 65)",
   // Paid: `deliverableSubject` was 69 lines because the research branch was
   // written inline. Splitting the research deliverable into `researchSubject`
   // — which the contract-aware excerpt needed anyway, since a research round
   // has no depth contract to select sections from — took it under the budget,
   // so `source-debt.json` no longer carries it and the gate requires the
   // waiver dropped rather than left as a stale record.
-  "server/runtime/cli/cli-split.ts:reportSplit#1: 61 lines (recorded 61)",
   // Down from 87 to 83 (the start-gate refusal and the claim-takeover trail moved
   // to `scopeGateRefusal` and `trailScopeSteals`), and to 74 when the task
   // reconciliation gate arrived and the trail write became `trailScopeTransition`.

@@ -23,7 +23,6 @@ import { createReadRuntime } from "./read-runtime.js";
 import {
   createBriefingSurface,
   createDraftRuntime,
-  createGatePreReviewRuntime,
   createWorkerRuntime,
   type WorkerRuntimeDeps,
 } from "./runtime-workers.js";
@@ -144,7 +143,6 @@ function createSpawnSurfaces(
   return {
     drafting,
     briefings: createBriefingSurface(shared),
-    requestGatePreReview: createGatePreReviewRuntime(shared),
   };
 }
 

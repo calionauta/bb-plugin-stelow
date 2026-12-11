@@ -2,7 +2,6 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { spawnCardWorker, stopThread } from "./workers-spawn.js";
 import { beginRespawn, claimRespawnRow, endRespawn, releaseRespawnRow } from "./workers-respawn-guard.js";
 import {
-  continuingEnvironment,
   workerEnvironment,
   type PresetParams,
   type ThreadEnvironment,

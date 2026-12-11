@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { NO_INPUT } from "./rpc-input.js";
-import { cardlessWorkflowRpcContract } from "./cardless-workflow-rpc-contract.js";
 import { researchCreateRpcContract } from "./cards-create-rpc-contract.js";
 import { BOARD_MOVE_COLUMNS } from "../lib/tracks.mjs";
 import { answerResultSchema, attachmentSchema, composerExecutionSchema } from "./contracts.js";
@@ -307,18 +306,6 @@ export const lifecycleRpcContract = {
       error: z.string().nullable(),
     }),
   },
-  auditTrailStatus: {
-    experimental_description: "Audit-trail verification state for a build card",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      state: z.enum(["verified", "changed", "missing", "refused", "unsupported", "unavailable"]),
-      detail: z.string().nullable(),
-      head: z.string().nullable(),
-      path: z.string().nullable(),
-      contract: z.string().nullable(),
-      recon: z.object({ state: z.enum(["recorded", "missing", "invalid"]), detail: z.string() }).nullable(),
-    }),
-  },
   suggestResearchStrategies: {
     experimental_description: "Suggest research strategies for a request via the configured decision route",
     input: z.object({ prompt: z.string().min(1).max(20_000) }).strict(),
@@ -362,10 +349,4 @@ export const lifecycleRpcContract = {
       .strict(),
     output: answerResultSchema,
   },
-  advanceCard: {
-    experimental_description: "Advance a card to a stage preview under upstream transition rules",
-    input: z.object({ cardId: z.string(), stage: z.string().min(1).max(40) }).strict(),
-    output: z.object({ ok: z.boolean(), stdout: z.string(), error: z.string().nullable() }),
-  },
-  ...cardlessWorkflowRpcContract,
 };

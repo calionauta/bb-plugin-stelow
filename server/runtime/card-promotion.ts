@@ -1,7 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { findAdoptableProject, normalizePromoteName } from "../../lib/promote-card.mjs";
 import { isPausedCard } from "../../lib/worker-action-policy.mjs";
-import { STAGE_TO_BAND } from "../../lib/workflow-vocabulary.mjs";
 import type { PresetRow } from "../presets.js";
 import type { WorkerCard } from "../workers-types.js";
 
@@ -134,9 +133,7 @@ async function handoffProject(
   deps: PromotionDeps,
   card: WorkerCard,
 ) {
-  const preset = card.kind === "build"
-    ? deps.getReliablePreset(STAGE_TO_BAND[card.stage] ?? "analysis", card.id)
-    : deps.getCardPreset(card.id);
+  const preset = deps.getCardPreset(card.id);
   return deps.respawn(card.id, preset.id, "project-promotion", {
     previousProjectId: card.project_id,
   });

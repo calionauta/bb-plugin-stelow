@@ -11,7 +11,6 @@
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import { createWorkers } from "../workers.js";
 import { createDraftingServer } from "../drafting.js";
-import { createGatePreReview } from "../review-preflight.js";
 import { createWorkerRespawnPreparation } from "./worker-respawn-preparation.js";
 import { createDisposableSpawner } from "./disposable-spawn.js";
 import { createBriefingRuntime } from "./card-briefing-runtime.js";
@@ -20,7 +19,6 @@ import { strategyList, strategyRounds } from "./track-projection.js";
 import { text } from "./values.js";
 import { roundRelPath } from "./card-seams.js";
 import { workspaceRelative } from "./card-files.js";
-import { boardFromRoot } from "./board-read.js";
 import { workflowStateDir } from "./workflow-state.js";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import { resetAutoContinue } from "../../lib/auto-continue.mjs";
@@ -146,26 +144,5 @@ export function createBriefingSurface(
     continuingEnvironment: workers.continuingEnvironment,
     spawnDisposable,
     stopThread: (threadId) => workers.stop(threadId),
-  });
-}
-
-export function createGatePreReviewRuntime(
-  deps: WorkerRuntimeDeps & {
-    spawnDisposable: ReturnType<typeof createDisposableSpawner>;
-    workers: ReturnType<typeof createWorkers>;
-  },
-) {
-  const { services, ledger, spawnDisposable, workers } = deps;
-  return createGatePreReview({
-    bb: deps.bb,
-    getCard: services.getCard,
-    getReviewPresetId: services.presetServer.getReviewPresetId,
-    getPresetById: services.presetServer.getPresetById,
-    presetAttachmentParams: services.presetServer.presetAttachmentParams,
-    cardWorkspace: services.cardWorkspace,
-    boardFromRoot,
-    spawnDisposable,
-    stopThread: (threadId) => workers.stop(threadId),
-    logCardComment: ledger.logCardComment,
   });
 }

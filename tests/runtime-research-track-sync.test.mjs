@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createResearchTrackSync } from "../server/runtime/research-track-sync.ts";
 import { isTerminalTrackStatus, settledIdleAt } from "../server/runtime/track-sync-core.ts";
-import { IDLE_ATTENTION_MS, READY, card, harness } from "./helpers/track-sync-harness.mjs";
+import { READY, card, harness } from "./helpers/track-sync-harness.mjs";
 
 test("research settlement reads research readiness and never the explore artifact", async () => {
   const { sync, calls, state } = harness();

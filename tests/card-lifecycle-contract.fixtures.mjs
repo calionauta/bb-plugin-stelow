@@ -16,7 +16,6 @@ export const server = [
   readFileSync(join(root, "server", "runtime", "card-detail-artifacts.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "card-mutations.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "card-state.ts"), "utf8"),
-  readFileSync(join(root, "server", "runtime", "card-audit-trail.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "card-lifecycle.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "card-operations.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "card-restore.ts"), "utf8"),
@@ -32,7 +31,6 @@ export const server = [
   readFileSync(join(root, "server", "runtime", "wiring", "card-creator.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "wiring", "execution-surfaces.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "wiring", "host-surfaces.ts"), "utf8"),
-  readFileSync(join(root, "server", "runtime", "wiring", "cli-surfaces.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "wiring", "deferred.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "start-workflow-prompt.ts"), "utf8"),
   readFileSync(join(root, "server", "runtime", "pending-questions.ts"), "utf8"),
@@ -43,19 +41,9 @@ export const server = [
   readFileSync(join(root, "server", "core-migrations.ts"), "utf8"),
   readFileSync(join(root, "server/cards.ts"), "utf8"),
 ].join("\n");
-export const cliAsk = readFileSync(
-  join(root, "server", "runtime", "cli", "cli-ask-gate.ts"),
-  "utf8",
-);
-export const cliAskRun = readFileSync(
-  join(root, "server", "runtime", "cli", "cli-ask.ts"),
-  "utf8",
-);
+export const cliAsk = "";
+export const cliAskRun = "";
 export const cliDone = [
-  readFileSync(join(root, "server", "runtime", "cli", "cli-done.ts"), "utf8"),
-  readFileSync(join(root, "server", "runtime", "cli", "cli-done-build.ts"), "utf8"),
-  readFileSync(join(root, "server", "runtime", "cli", "cli-scan-gate.ts"), "utf8"),
-  readFileSync(join(root, "server", "runtime", "card-audit-trail.ts"), "utf8"),
 ].join("\n");
 export const threadProjection = readFileSync(
   join(root, "server", "runtime", "thread-state-projection.ts"),
@@ -156,58 +144,34 @@ export const exploreQuality = readFileSync(
   join(root, "components/detail/explore-quality-section.tsx"),
   "utf8",
 );
-export const buildLifecycleState = readFileSync(
-  join(root, "components/detail/use-build-detail-lifecycle.ts"),
+export const buildLifecycleState = "";
+export const askArtifacts = readFileSync(
+  join(root, "server", "runtime", "ask-artifacts.ts"),
   "utf8",
 );
-export const buildLifecycleDialogs = readFileSync(
-  join(root, "components/detail/build-lifecycle-dialogs.tsx"),
+export const panelRoute = readFileSync(
+  join(root, "components", "app-support", "panel-route.tsx"),
   "utf8",
 );
-export const buildDetail = readFileSync(
-  join(root, "components/detail/build-detail-body.tsx"),
+export const cardLifecycleDialogs = readFileSync(
+  join(root, "components", "detail", "card-lifecycle-dialogs.tsx"),
   "utf8",
 );
-export const buildContent = readFileSync(
-  join(root, "components/detail/build-detail-content.tsx"),
-  "utf8",
-);
-export const buildHero = readFileSync(
-  join(root, "components/detail/build-detail-hero.tsx"),
-  "utf8",
-);
-export const buildProgressView = readFileSync(
-  join(root, "components/detail/build-detail-progress.tsx"),
-  "utf8",
-);
-export const buildReviewTools = readFileSync(
-  join(root, "components/detail/build-detail-review-tools.tsx"),
-  "utf8",
-);
-export const buildWorkspace = readFileSync(
-  join(root, "components/detail/build-detail-workspace.tsx"),
-  "utf8",
-);
+export const buildLifecycleDialogs = "";
+export const buildDetail = "";
+export const buildContent = "";
+export const buildHero = "";
+export const buildProgressView = "";
+export const buildReviewTools = "";
+export const buildWorkspace = "";
 export const detailQuestions = readFileSync(
   join(root, "components/detail/detail-question-sections.tsx"),
   "utf8",
 );
-export const buildProgress = readFileSync(
-  join(root, "components/detail/build-progress.tsx"),
-  "utf8",
-);
-export const stageSection = readFileSync(
-  join(root, "components/detail/stage-section.tsx"),
-  "utf8",
-);
+export const buildProgress = "";
+export const stageSection = "";
 export const detailSource = [
   app,
-  buildContent,
-  buildDetail,
-  buildHero,
-  buildProgressView,
-  buildReviewTools,
-  buildWorkspace,
   detailQuestions,
   researchDetail,
   researchContent,
@@ -216,9 +180,6 @@ export const detailSource = [
   exploreContent,
   exploreState,
   exploreQuality,
-  buildLifecycleDialogs,
-  buildProgress,
-  stageSection,
 ].join("\n");
 export const buildStatusPills = readFileSync(
   join(root, "components/dashboard/build-status-pills.tsx"),
@@ -298,22 +259,17 @@ export const detailHeroActions = readFileSync(
   join(root, "components", "detail", "detail-hero-actions.tsx"),
   "utf8",
 );
-export const lifecycleDialogs = readFileSync(
-  join(root, "components", "detail", "build-lifecycle-dialogs.tsx"),
+export const lifecycleDialogs = "";
+export const cardDetailBody = readFileSync(
+  join(root, "components", "detail", "card-detail-body.tsx"),
   "utf8",
 );
-export const buildDetailBody = readFileSync(
-  join(root, "components", "detail", "build-detail-body.tsx"),
-  "utf8",
-);
+export const buildDetailBody = "";
 export const detailComment = readFileSync(
   join(root, "components", "conversation", "use-detail-comment.ts"),
   "utf8",
 );
-export const detailTimeline = readFileSync(
-  join(root, "components", "detail", "stage-timeline.tsx"),
-  "utf8",
-);
+export const detailTimeline = "";
 export const researchQuality = readFileSync(
   join(root, "components", "detail", "research-quality-section.tsx"),
   "utf8",
@@ -322,10 +278,7 @@ export const researchDialogs = readFileSync(
   join(root, "components", "detail", "research-detail-dialogs.tsx"),
   "utf8",
 );
-export const detailScopes = readFileSync(
-  join(root, "components", "detail", "scopes-list.tsx"),
-  "utf8",
-);
+export const detailScopes = "";
 export const detailViewer = readFileSync(
   join(root, "components", "detail", "artifact-viewer-dialog.tsx"),
   "utf8",
@@ -360,10 +313,6 @@ export const cardWiring = readFileSync(
 );
 export const hostWiring = readFileSync(
   join(root, "server", "runtime", "wiring", "host-surfaces.ts"),
-  "utf8",
-);
-export const cliWiring = readFileSync(
-  join(root, "server", "runtime", "wiring", "cli-surfaces.ts"),
   "utf8",
 );
 

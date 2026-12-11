@@ -102,7 +102,7 @@ function attentionNow(db: Db, projectId: string | null, now: number) {
     : db.prepare(sql).all() as OpenRow[];
   const attention: Array<{
     cardId: string;
-    kind: "build" | "research" | "explore";
+    kind: "research" | "explore";
     name: string;
     reason: "stuck" | "review";
     waitMs: number | null;

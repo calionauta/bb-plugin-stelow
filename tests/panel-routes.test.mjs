@@ -12,14 +12,14 @@ import { loadComponent, renderTree } from "./helpers/render-component.mjs";
 
 const track = (value) => ({ kind: "track", track: value });
 
-for (const value of ["", "/", "///", "build", "/build/"]) {
-  assert.deepEqual(parseStelowSubPath(value), track("build"), `build route: ${JSON.stringify(value)}`);
+for (const value of ["", "/", "///", "research", "/research/"]) {
+  assert.deepEqual(parseStelowSubPath(value), track("research"), `the default route is research: ${JSON.stringify(value)}`);
 }
-for (const value of ["inbox", "/research/", "explore", "/about/"]) {
+for (const value of ["inbox", "/explore/", "/about/"]) {
   const expected = value.replaceAll("/", "");
   assert.deepEqual(parseStelowSubPath(value), track(expected), `track route: ${value}`);
 }
-for (const origin of ["inbox", "build", "research", "explore"]) {
+for (const origin of ["inbox", "research", "explore"]) {
   assert.deepEqual(
     parseStelowSubPath(`${origin}/card/card_abc123`),
     { kind: "card", cardId: "card_abc123", eventId: null, executionRunId: null, origin },
@@ -32,8 +32,8 @@ assert.deepEqual(
   "a prefixed card preserves its event and return track",
 );
 assert.deepEqual(
-  parseStelowSubPath("build/card/card_abc123/run/exec_run1"),
-  { kind: "card", cardId: "card_abc123", eventId: null, executionRunId: "exec_run1", origin: "build" },
+  parseStelowSubPath("research/card/card_abc123/run/exec_run1"),
+  { kind: "card", cardId: "card_abc123", eventId: null, executionRunId: "exec_run1", origin: "research" },
   "a prefixed run route preserves the local run identity",
 );
 assert.deepEqual(
@@ -79,17 +79,17 @@ assert.deepEqual(
 for (const value of [
   "unknown",
   "about/card/card_abc123",
-  "build/card/not-a-card",
-  "build/card/card_abc/event/not-an-event",
+  "research/card/not-a-card",
+  "research/card/card_abc/event/not-an-event",
   "card/card_abc/event/evt_xyz/extra",
-  "build/card/card_abc/run/wfr_native",
+  "research/card/card_abc/run/wfr_native",
+  "build",
 ]) {
-  assert.deepEqual(parseStelowSubPath(value), track("build"), `invalid path falls back safely: ${value}`);
+  assert.deepEqual(parseStelowSubPath(value), track("research"), `invalid path falls back safely: ${value}`);
 }
 
 const trackMetadata = [
   ["inbox", "Inbox", "inbox"],
-  ["build", "Build", "build"],
   ["research", "Research", "research"],
   ["explore", "Explore", "explore"],
   ["about", "About", "about"],
@@ -98,13 +98,13 @@ for (const [key, title, root] of trackMetadata) {
   assert.equal(trackTitle(key), title, `${key} has one canonical title`);
   assert.equal(trackRootSubPath(key), root, `${key} has one canonical route root`);
 }
-for (const kind of ["build", "research", "explore"]) {
+for (const kind of ["research", "explore"]) {
   assert.equal(trackOfCard({ kind }), kind, `${kind} cards stay on their source track`);
 }
 assert.equal(cardSubPath({ kind: "research" }, "card_abc123"), "research/card/card_abc123", "cards link under their track");
 assert.equal(
-  cardSubPath({ kind: "build" }, "card_abc123", "evt_xyz789"),
-  "build/card/card_abc123/event/evt_xyz789",
+  cardSubPath({ kind: "research" }, "card_abc123", "evt_xyz789"),
+  "research/card/card_abc123/event/evt_xyz789",
   "card events are optional navigation targets",
 );
 assert.equal(inboxCardSubPath("card_abc123", "evt_xyz789"), "inbox/card/card_abc123/event/evt_xyz789", "inbox events always identify both ids");
@@ -126,7 +126,7 @@ const stelowPanel = loadComponent("components/panel/stelow-panel.tsx", "StelowPa
 
 const seen = [];
 const shellProps = {
-  counts: { inbox: 0, build: 0, research: 0, explore: 0, about: 0 },
+  counts: { inbox: 0, research: 0, explore: 0, about: 0 },
   aboutAlert: false,
   updateBadge: null,
   onSelectTrack: () => {},
@@ -136,15 +136,15 @@ const shellProps = {
     return null;
   },
 };
-renderTree(stelowPanel({ ...shellProps, subPath: "build" }));
+renderTree(stelowPanel({ ...shellProps, subPath: "research" }));
 assert.deepEqual(
   seen.filter((entry) => entry.active).map((entry) => entry.tab),
-  ["build"],
+  ["research"],
   "only the selected keep-alive track receives active=true",
 );
 assert.deepEqual(
   seen.map((entry) => entry.tab),
-  ["inbox", "build", "research", "explore", "about"],
+  ["inbox", "research", "explore", "about"],
   "every track stays mounted so subscriptions survive a tab switch",
 );
 seen.length = 0;
@@ -164,10 +164,8 @@ const marker = (name) => {
 };
 const EXPLORE_PANEL_CONFIG = { kind: "explore" };
 const RESEARCH_PANEL_CONFIG = { kind: "research" };
-const BuildPanel = marker("BuildPanel");
 const TrackPanelForKind = marker("TrackPanelForKind");
 const renderTrackPanel = loadComponent("components/app-support/panel-rendering.tsx", "renderTrackPanel", {
-  "../panels/build-panel": { BuildPanel },
   "../panels/track-panel": { TrackPanelForKind },
   "../panels/track-panel-state": { EXPLORE_PANEL_CONFIG, RESEARCH_PANEL_CONFIG },
   "../panels/track-panel-view": { EXPLORE_VIEW_CONFIG: { kind: "explore" }, RESEARCH_VIEW_CONFIG: { kind: "research" } },
@@ -187,12 +185,9 @@ const renderTrackPanel = loadComponent("components/app-support/panel-rendering.t
   },
 });
 
-const build = renderTrackPanel("build", true);
-assert.equal(build.type, BuildPanel, "build mounts the extracted Build panel");
-assert.equal(build.props.active, true, "and forwards the routed active state");
-const research = renderTrackPanel("research", false);
+const research = renderTrackPanel("research", true);
 assert.equal(research.type, TrackPanelForKind, "research mounts through the generic track panel");
-assert.equal(research.props.active, false, "research forwards active=false when it is not the selected tab");
+assert.equal(research.props.active, true, "and forwards the routed active state");
 assert.equal(research.props.panelConfig, RESEARCH_PANEL_CONFIG, "and passes the Research panel config it imported");
 const explore = renderTrackPanel("explore", true);
 assert.equal(explore.type, TrackPanelForKind, "explore mounts through the generic track panel");

@@ -98,11 +98,11 @@ if missing, `npx skills add calionauta/stelow@stelow-workflow-coding-standards`.
 
 | Rule | Enforced by |
 |------|-------------|
-| Sections use the `SECTION_SURFACE`/`DisclosureSection` family, never a new border | `card-surface-consistency` |
+| Sections use the `SECTION_SURFACE`/`DisclosureSection` family, never a new border | `card-design-tokens` |
 | Disclosures use `SUMMARY_ROW`/`SUMMARY_LINK`, never a re-spelled `<summary>` | `card-design-tokens` |
 | Shared names are imported, never redefined | `card-design-tokens` |
 | Type sizes are named `lib/design-tokens.ts` steps or declared exceptions | `card-design-tokens` |
-| Sections start closed unless `live` or `blocking` | `card-surface-consistency` |
+| Sections start closed unless `live` or `blocking` | `card-design-tokens` |
 | Every fact has one home | `card-information-hierarchy` |
 | About lists an optional tool only if the methodology names it, or a ledger says why | `host-tool-consumers` |
 | An installable tool declares how it installs; the pin is enforced | `runtime-platform` |
@@ -112,9 +112,9 @@ if missing, `npx skills add calionauta/stelow@stelow-workflow-coding-standards`.
 A new UI rule ships its test in the same commit, or it is a preference; reasoning
 lives there, never in a second design doc.
 
-**Known debt:** `text-[11px]` still appears in 92 places the scale names; the test
+**Known debt:** `text-[11px]` still appears in 71 places the scale names; the test
 ratchets it (measured across `components/` + `lib/`; a `components/`-only grep reads
-87). `min-h-11` is stated, not tested, and 81 raw `<button>` elements are the evidence.
+87). `min-h-11` is stated, not tested, and 62 raw `<button>` elements are the evidence.
 
 ## Test value (no bullshit tests)
 

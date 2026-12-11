@@ -1,4 +1,4 @@
-export type ExecutionRunTrack = "inbox" | "build" | "research" | "explore";
+export type ExecutionRunTrack = "inbox" | "research" | "explore";
 export type ExecutionRunState = "queued" | "running" | "needs_input" | "succeeded" | "failed" | "cancelled";
 export interface ExecutionRunDeepLinkInput {
   track?: ExecutionRunTrack;

@@ -21,11 +21,11 @@ const SCHEMA = `
 /** The cards the two tests below read, and the stages they reached. */
 function seed(db) {
   const card = db.prepare("INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-  card.run("first", "project-a", "build", "First", null, "completed", "idle", 0);
+  card.run("first", "project-a", "research", "First", null, "completed", "idle", 0);
   card.run("second", "project-a", "research", "Second", "Visible second", "completed", "idle", 0);
   card.run("other", "project-b", "explore", "Other", null, "completed", "idle", 0);
-  card.run("blocked", "project-a", "build", "Blocked", null, "blocked", "idle", 0);
-  card.run("no-done", "project-a", "build", "No done event", null, "completed", "idle", 0);
+  card.run("blocked", "project-a", "research", "Blocked", null, "blocked", "idle", 0);
+  card.run("no-done", "project-a", "research", "No done event", null, "completed", "idle", 0);
   const event = db.prepare("INSERT INTO card_stage_events (card_id, stage, entered_at) VALUES (?, ?, ?)");
   for (const [id, moved, done] of [["first", 10, 100], ["second", 50, 200], ["other", 100, 300]]) {
     event.run(id, "triage", 0);
@@ -99,7 +99,7 @@ test("flow metrics batches completed cards and filters by project and done windo
     assert.deepEqual(window.wait, { ...SECOND_WAIT, attributedMs: 0 });
     assert.deepEqual(window.attention, [
       { cardId: "second", kind: "research", name: "Visible second", reason: "review", waitMs: 750 },
-      { cardId: "blocked", kind: "build", name: "Blocked", reason: "stuck", waitMs: null },
+      { cardId: "blocked", kind: "research", name: "Blocked", reason: "stuck", waitMs: null },
     ]);
   } finally {
     db.close();

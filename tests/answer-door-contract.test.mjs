@@ -16,8 +16,6 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const doors = read("server/runtime/question-answers.ts");
 const recording = read("lib/question-answer-recording.mjs");
 const rpcSurfaces = read("server/runtime/wiring/rpc-surfaces.ts");
-const cliSurfaces = read("server/runtime/wiring/cli-surfaces.ts");
-const answerCommand = read("server/runtime/cli/cli-answer.ts");
 
 // One owner. Two doors, one module, one factory: a door implemented anywhere
 // else is a door whose recording rule will drift from the other one's.
@@ -43,19 +41,6 @@ assert.match(
   /answerExpiredQuestions: gates\.answerExpiredQuestions,/,
   "the RPC contract answers through the shared recovery door",
 );
-assert.match(
-  cliSurfaces,
-  /answerQuestions: deps\.gates\.answerQuestions,/,
-  "the CLI verb answers through the same live door as the card",
-);
-assert.match(
-  cliSurfaces,
-  /answerExpiredQuestions: deps\.gates\.answerExpiredQuestions,/,
-  "the CLI verb answers through the same recovery door as the card",
-);
-assert.match(answerCommand, /doors\.answerQuestions\(/, "the verb calls the injected live door");
-assert.match(answerCommand, /doors\.answerExpiredQuestions\(/, "the verb calls the injected recovery door");
-
 // The refusals both doors still own, and the exits they name.
 assert.match(doors, /if \(deps\.isArchivedCard\(card\)\) return refusal\(deps\.errors\.cardArchived\);/, "archived cards refuse live answers");
 assert.match(doors, /if \(deps\.isArchivedCard\(card\)\) return refusal\(deps\.errors\.cardArchived\);/, "archived cards refuse recovery answers");

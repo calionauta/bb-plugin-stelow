@@ -65,8 +65,8 @@ export type AuditCardInput = {
   attachments: Array<{ path: string; type: "localFile" | "localImage" }>;
   intent: "investigate";
   appetite: "Complete";
-  reviewMode: "Product Spec + Interface + Tech Review + Code Diff";
-  kind: "build";
+  reviewMode: "Product Spec + Tech Review";
+  kind: "research";
   start: true;
 };
 

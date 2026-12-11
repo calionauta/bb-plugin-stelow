@@ -205,7 +205,6 @@ const server = [
   readFileSync(join(root, "server/runtime/card-detail.ts"), "utf8"),
   readFileSync(join(root, "server/runtime/card-detail-scopes.ts"), "utf8"),
   readFileSync(join(root, "server/runtime/wiring/execution-surfaces.ts"), "utf8"),
-  readFileSync(join(root, "server/runtime/wiring/cli-surfaces.ts"), "utf8"),
 ].join("\n");
 assert.match(
   readFileSync(join(root, "server/runtime/card-detail-scopes.ts"), "utf8"),
@@ -228,9 +227,4 @@ assert.match(
   "done refuses unverified Records with the checklist redirect",
 );
 assert.match(server, /recordTrackableEvent\(/, "decisions trail into the event log");
-const scopesList = readFileSync(join(root, "components", "detail", "scopes-list.tsx"), "utf8");
-assert.match(scopesList, /scope\.conditions/, "scopes render their conditions");
-assert.match(scopesList, /task\.conditions/, "tasks render their conditions through the same machine");
-assert.match(scopesList, /Acceptance criteria \(\{scope\.contract\.acceptanceCriteria\.length\}\)/, "scopes surface contract criteria with counts");
-
 console.log("trackable evidence test ok: contracts, records, conditions, wiring");

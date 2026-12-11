@@ -17,12 +17,12 @@ const wiring = (name) =>
 // --- the thread→card link survives archiving ---
 const link = createCardByWorkerThread((threadId) => (
   threadId === "thr_archived"
-    ? { id: "card_archived", kind: "build", status: "archived" }
+    ? { id: "card_archived", kind: "research", status: "archived" }
     : undefined
 ));
 assert.deepEqual(
   link({ threadId: "thr_archived" }),
-  { cardId: "card_archived", kind: "build" },
+  { cardId: "card_archived", kind: "research" },
   "a stopped thread on an archived card still links back to its card",
 );
 assert.deepEqual(
@@ -41,7 +41,7 @@ assert.deepEqual(
   createCardByWorkerThread(() => ({ id: "card_odd", kind: "research-odd" }))({
     threadId: "thr_2",
   }),
-  { cardId: "card_odd", kind: "build" },
+  { cardId: "card_odd", kind: "research" },
   "an unmigrated kind is normalized once, here, rather than leaking the old vocabulary to the caller",
 );
 
@@ -121,7 +121,6 @@ const LAYERS = {
   "execution-surfaces.ts": ["runtime-core.js", "gate-surfaces.js"],
   "card-surfaces.ts": ["runtime-core.js", "execution-surfaces.js", "card-creator.js"],
   "host-surfaces.ts": ["runtime-core.js", "card-surfaces.js"],
-  "cli-surfaces.ts": ["runtime-core.js", "card-surfaces.js", "execution-surfaces.js", "gate-surfaces.js"],
   "rpc-surfaces.ts": ["runtime-core.js", "gate-surfaces.js", "execution-surfaces.js", "card-surfaces.js", "host-surfaces.js"],
 };
 for (const [file, allowed] of Object.entries(LAYERS)) {

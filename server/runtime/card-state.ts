@@ -257,11 +257,11 @@ function recordNewCompletion(
   options?: UpdateOptions,
 ): void {
   if (previous.status === "completed" || current.status !== "completed") return;
-  if (current.kind !== "build" || options?.suppressCompletionEvent) return;
+  if (options?.suppressCompletionEvent) return;
   deps.recordInbox(
     current,
     "completed",
-    "Build complete — audit evidence is ready to review in Done.",
+    "Card complete — the result is ready to review in Done.",
     `completed:${cardId}:${current.updated_at}`,
     current.updated_at,
   );

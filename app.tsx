@@ -1,6 +1,5 @@
 import {
   definePluginApp,
-  useBbNavigate,
   type PluginCommandRegistration,
   type PluginThreadPanelProps,
 } from "@get-bb/plugin-sdk/app";
@@ -9,40 +8,19 @@ import { StelowPanelRoute } from "./components/app-support/panel-route";
 import "./components/app-support/stelow-styles.css";
 import { StelowInboxSidebarAccessory } from "./components/app-support/sidebar-accessories";
 import { STELOW_PANEL_ID, STELOW_PANEL_PATH } from "./components/panel/stelow-route.mjs";
-import { goToCard } from "./components/app-support/navigation";
 import { registerPendingInteraction } from "./components/conversation/question-form";
 import { StelowArtifactDirective } from "./components/messages/stelow-artifact-directive";
 import { StelowQualityDirective } from "./components/messages/stelow-quality-directive";
 import { OpenStelowAction } from "./components/thread/open-stelow-action";
-import { PresetAssignDialog } from "./components/settings/preset-assign-dialog";
 import { ClientErrorBoundary } from "./components/app-support/client-error-reporting";
-import type { PresetDialogRendererProps } from "./components/app-support/panel-rendering";
 import type { PluginMessageDirectiveProps } from "@get-bb/plugin-sdk/app";
 
 function StelowCardDrawer(props: PluginThreadPanelProps) {
-  const navigate = useBbNavigate();
-  const renderPresetDialog = (
-    cardId: string,
-    { open, onOpenChange, onChanged }: PresetDialogRendererProps,
-  ) => (
-    <PresetAssignDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      cardId={cardId}
-      onChanged={onChanged}
-    />
-  );
   return (
     <ClientErrorBoundary surface="card">
       <CardDrawerAdapter
         {...props}
         intentLabels={INTENT_LABEL}
-        onOpenRecoveryAudit={(cardId) => goToCard(
-          navigate,
-          { kind: "build" },
-          cardId,
-        )}
-        renderPresetDialog={renderPresetDialog}
       />
     </ClientErrorBoundary>
   );

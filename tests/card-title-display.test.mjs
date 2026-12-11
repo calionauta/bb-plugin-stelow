@@ -63,7 +63,7 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
   "@get-bb/plugin-sdk/app": { useBbNavigate: () => ({ toThread() {} }), useRpc: () => ({ call: async () => ({}) }) },
   sonner: { toast: { error() {}, success() {}, message() {} } },
   "@/components/detail/card-detail-route": { INTENT_LABEL: {} },
-  "../dashboard/build-status-pills": pills,
+  "../dashboard/build-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
   "./card-select-row": { CardSelectRow: mark("CardSelectRow") },
   "./use-return-focus": { useReturnFocus: () => ({ current: null }) },
   "../ui/reason-popover": { ReasonPopover: (props) => ({ type: "span", props, children: [] }) },
@@ -85,21 +85,6 @@ const PromptEditProbe = (props) => {
   return null;
 };
 
-const BuildReviewHero = loadComponent("components/detail/build-detail-hero.tsx", "BuildReviewHero", {
-  "../../lib/build-review-target.mjs": { selectBuildReviewArtifact: () => null },
-  "@/components/ui/button": { Button: mark("Button") },
-  "../disclosure": { SECTION_SURFACE: "surface" },
-  "../artifacts/artifact-inventory": { fileLinkTarget: () => ({}) },
-  "./acceptance-row": { AcceptanceRow: () => null },
-  "./frozen-acceptance-row": { FrozenAcceptanceRow: () => null },
-  "./detail-question-sections": { DetailQuestionSections: () => null },
-  "./detail-hero-actions": { DetailHeroActions: () => null },
-  "./verify-blockage-notice": { VerifyBlockageNotice: () => null },
-  "./detail-hero": { HERO_STYLE: { calm: { wrap: "", dot: "" } }, heroFor: () => ({ kind: "calm", title: "Idle", sub: "Nothing needs you." }) },
-  "./prompt-edit-control": { PromptEdit: PromptEditProbe },
-  "../../lib/card-naming.mjs": cardNaming,
-});
-
 /** The open card's header: the breadcrumb is the card's title slot, beside the rename control. */
 const CardDetailHeader = loadComponent("components/manage/card-detail-header.tsx", "CardDetailHeader", {
   react: { ...react, useEffect: () => {}, useRef: (value) => ({ current: value }) },
@@ -108,20 +93,9 @@ const CardDetailHeader = loadComponent("components/manage/card-detail-header.tsx
   "@/components/ui/button": { Button: mark("Button") },
   "@/components/ui/icon": { Icon: mark("Icon") },
   "@/components/ui/input": { Input: mark("Input") },
-  "../dashboard/build-status-pills": pills,
+  "../dashboard/build-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
   "../../lib/workflow-vocabulary.mjs": { STAGE_TO_BAND: {}, WORKFLOW_PHASES: [] },
-  // Refusing the intent editor keeps this test on the title slot: the select has its own cases.
-  "../../lib/workflow-intent-policy.mjs": { canEditWorkflowIntent: () => false },
   "./card-actions-menu": { CardActionsMenu: mark("CardActionsMenu") },
-  "../../lib/card-naming.mjs": cardNaming,
-});
-
-const HillBoard = loadComponent("components/board/hill-board.tsx", "HillBoard", {
-  react: { ...react, useMemo: (fn) => fn() },
-  "./card-gallery": { CardGalleryDialog: mark("CardGalleryDialog") },
-  "../dashboard/build-status-pills": { activityDotTone: () => "" },
-  // The vendored catalog validates on import, which this loader cannot resolve.
-  "./workflow-vocabulary.mjs": { STAGE_SEQUENCE: ["triage", "context", "build", "audit"] },
   "../../lib/card-naming.mjs": cardNaming,
 });
 
@@ -140,8 +114,6 @@ const AskDoorHeader = loadComponent("components/detail/card-ask-body.tsx", "AskD
 
 const NOOP_HANDLERS = {
   onRestartFresh() {},
-  onPause() {},
-  onResume() {},
   onArchive() {},
   onDiscard() {},
   onDelete() {},
@@ -181,21 +153,6 @@ function headingOf(tree) {
   return heading;
 }
 
-function heroOf(card) {
-  promptDoors.length = 0;
-  const view = {
-    card,
-    detail: {
-      pendingQuestions: [],
-      expiredQuestions: [],
-      card: { needsAttention: false, stallCount: 0 },
-    },
-    load: () => {},
-    lifecycle: { starting: false, retrying: false, restarting: false, pausing: false, resuming: false },
-  };
-  return renderTree({ type: BuildReviewHero, props: { view, presetStale: false }, children: [] });
-}
-
 function headerOf(card) {
   return renderTree({
     type: CardDetailHeader,
@@ -213,12 +170,6 @@ function buttonOf(tree) {
 }
 
 /** The hill view with one on-hill card: one cluster, and its only button is the dot. */
-function dotOf(card) {
-  const tree = renderTree({ type: HillBoard, props: { cards: [card], onOpenCard: () => {} }, children: [] });
-  let dot = null;
-  walk(tree, (node) => { if (!dot && node.type === "button") dot = node; });
-  return dot;
-}
 
 function askHeaderOf(card) {
   const props = { card: { projectName: "stelow", ...card }, onOpenCard: () => {} };
@@ -298,30 +249,6 @@ test("the absence is marked in the muted tone the card uses for a value it does 
   assert.ok(titled.includes("font-semibold"), "a real title keeps the heading's weight, so the two are told apart");
 });
 
-test("the open card prints the title above its state reading", () => {
-  const title = "Dedup the hero's description and show the title";
-  const text = treeText(heroOf(boardCard({ displayName: title })));
-  assert.ok(text.includes(title), "the open card names the card it is showing");
-});
-
-test("the open card marks the missing title the same way the tile does", () => {
-  const text = treeText(heroOf(boardCard()));
-  assert.ok(text.includes(UNTITLED), "the same cut and the same decision as the tile");
-  assert.ok(!text.includes(PROMPT), "and never the whole request: the hero keeps a door for that");
-});
-
-test("the whole prompt reaches the one door, and the open card prints none of it", () => {
-  const tree = heroOf(boardCard());
-  assert.equal(promptDoors.length, 1, "exactly one description door on the open card");
-  assert.equal(
-    promptDoors[0].prompt,
-    PROMPT,
-    "the door receives the card's prompt verbatim: 'show full description' must reveal the description itself, not a "
-      + "second truncation of it, which means nothing may shorten it on the way in",
-  );
-  assert.ok(!treeText(tree).includes(PROMPT), "and the whole request stays behind the door");
-});
-
 test("the slug the server coalesces into displayName is not a title either", () => {
   const slug = boardCard().name;
   assert.deepEqual(
@@ -367,17 +294,6 @@ test("the open card's breadcrumb asks the same decision as its hero", () => {
     String(nodeWithText(named, title)?.props?.className ?? "").includes("font-medium text-foreground"),
     "and keeps the title weight it had",
   );
-});
-
-test("the hill dot announces the title, or the absence, never the description", () => {
-  const dot = dotOf(boardCard());
-  const label = String(dot?.props?.["aria-label"] ?? "");
-  assert.ok(label.includes(UNTITLED), `the dot asks the same decision: ${label}`);
-  assert.ok(!label.includes(PROMPT),
-    "the dot has no visible text, so this label IS the card's name to a screen-reader user — the cut, not the description");
-  assert.ok(!String(dot?.props?.title ?? "").includes(PROMPT), "its tooltip is the same slot");
-  const named = "Dedup the hero's description and show the title";
-  assert.match(String(dotOf(boardCard({ displayName: named }))?.props?.["aria-label"] ?? ""), new RegExp(named));
 });
 
 test("the ask door's header asks the same decision in the same muted tone", () => {

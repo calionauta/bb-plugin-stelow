@@ -138,12 +138,12 @@ function fanOutCardInput(
     prompt: `Spawned from research "${card.display_name ?? card.name}" (${strategyLabel}).\n\nOpportunity: ${item.title}\n\nResearch context: \
 full index at \
 ${indexPath} — read its ## Summary before triage. Treat the opportunity above as the request; classify intent first, then work it through \
-the normal build workflow.`,
+the normal research workflow.`,
     attachments: [],
     intent: "unknown",
     appetite: "Lean",
     reviewMode: "Auto",
-    kind: "build",
+    kind: "research",
   };
 }
 

@@ -33,9 +33,14 @@ assert.equal(
 );
 assert.equal(input.safeParse({ projectId: "proj_1" }).success, true, "a project id is valid");
 assert.equal(
-  input.safeParse({ projectId: "p", kind: "build" }).success,
+  input.safeParse({ projectId: "p", kind: "research" }).success,
   true,
   "the optional track filter still rides along",
+);
+assert.equal(
+  input.safeParse({ projectId: "p", kind: "build" }).success,
+  false,
+  "the removed build track is no longer a filter value",
 );
 
 // The contract is strict, so narrowing it must not open it up wholesale.

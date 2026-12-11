@@ -7,7 +7,6 @@ import {
   boundaryShapeSchema,
   cardStatusSchema,
   scopeSummarySchema,
-  tokenBreakdownSchema,
   workerHistoryEntrySchema,
   trackableStatusSchema,
 } from "./contracts.js";
@@ -54,16 +53,6 @@ export const cardDetailRpcContract = {
    * reason — the answer costs a subprocess, and most cards never show the
    * notice. Asked when the reader is looking at a decision hero.
    */
-  verifyBlockage: {
-    experimental_description: "Whether a verify failure blocking this card is stale: last test run HEAD versus checkout HEAD now",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      state: z.enum(["clear", "stale", "confirmed", "unknown"]),
-      exitCode: z.number().nullable(),
-      runHeadSha: z.string().nullable(),
-      currentHeadSha: z.string().nullable(),
-    }),
-  },
   cardDetail: {
     experimental_description: "Full card picture: scopes, questions, artifacts, workers, Git state",
     input: z.object({ cardId: z.string() }).strict(),
@@ -79,7 +68,7 @@ export const cardDetailRpcContract = {
         workspaceKind: z.enum(["project", "exploratory", "worktree"]),
         workspacePath: z.string().nullable(),
         environmentLabel: z.string().nullable(),
-        kind: z.enum(["build", "research", "explore"]),
+        kind: z.enum(["research", "explore"]),
         researchStrategy: z.string().nullable(),
         researchStrategies: z.array(z.string()),
         researchPlan: z.string().nullable(),
@@ -306,10 +295,6 @@ export const cardDetailRpcContract = {
       // Dumb-UI split flag: the card reads show/ok/reason, never
       // re-implements stage rules (single source: lib/split-proposal).
       splitAction: z.object({ show: z.boolean(), ok: z.boolean(), reason: z.string().nullable() }),
-      stageSkips: z.object({
-        offRoute: z.array(z.string()),
-        skipped: z.array(z.object({ stage: z.string(), reason: z.string() })),
-      }),
       // Scope-sync health: the spec file the writer parses against how many
       // scopes actually synced. Null on non-build cards; the panel reads the
       // state to name an untracked card instead of rendering it empty.
@@ -385,7 +370,6 @@ export const cardDetailRpcContract = {
       // (the official viewer with comments). Host-kind links fail for
       // exploratory workspaces, which live outside provisioned environments.
       fileEnvironmentId: z.string().nullable(),
-      nextStages: z.array(z.string()),
       githubLink: z
         .object({
           repo: z.string(),

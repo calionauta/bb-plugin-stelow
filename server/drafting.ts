@@ -4,7 +4,6 @@ import {
   buildCardNamePrompt,
   buildDraftPrompt,
   resolveDraftPreset,
-  validateCardName,
   validateDraftOutput,
 } from "../lib/draft-burst.mjs";
 import { createTitleBurst } from "./title-burst.js";

@@ -6,7 +6,7 @@ const DEFAULT_TRACK: StelowTrack = "inbox";
 const LAST_TAB_STORAGE_KEY = "stelow-tab-v1";
 
 function isTrack(value: string | null): value is StelowTrack {
-  return value === "inbox" || value === "build" || value === "research"
+  return value === "inbox" || value === "research"
     || value === "explore" || value === "about";
 }
 
@@ -39,7 +39,7 @@ function TrackPanels({ tab, renderTrack }: {
   tab: StelowTrack;
   renderTrack: (tab: StelowTrack, active: boolean) => ReactNode;
 }) {
-  const panels: StelowTrack[] = ["inbox", "build", "research", "explore", "about"];
+  const panels: StelowTrack[] = ["inbox", "research", "explore", "about"];
   return panels.map((track) => (
     <div
       key={track}

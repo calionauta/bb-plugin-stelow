@@ -1,15 +1,11 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 
 export type CardActivity = "idle" | "running" | "awaiting-answer" | "error" | string;
 
-type BuildCardState = {
-  stage: string;
+type CardState = {
   status: string;
-  intent: string;
   activity: CardActivity;
-  workerThreadId?: string | null;
   /** When the host stopped answering this card's state read (see
    * lib/host-read-streak.mjs). Null whenever the host is answering. */
   readMissSince?: number | null;
@@ -38,32 +34,6 @@ export function Pill({ children, tone = "bg-muted text-muted-foreground", classN
 // Foreground text on the translucent primary wash: the purple frame and the
 // pulsing ring still mark the current stage, while the label clears AA (the
 // old `text-primary` on the same wash measured 3.80:1 at 11px).
-export const CURRENT_STAGE_PILL_CLASS = "bg-primary/15 text-foreground ring-2 ring-primary/60 stelow-stage-pulse";
-
-export function CurrentStagePill({ stage }: { stage: string }) {
-  return (
-    <span
-      className={`${PILL_CLASS} px-2.5 ${CURRENT_STAGE_PILL_CLASS}`}
-      title="Current workflow checkpoint."
-    >
-      <span aria-hidden>●</span>
-      {stageLabel(stage)}
-    </span>
-  );
-}
-
-// One representative glyph per chip kind, so a stage never reads as a type
-// and a type never reads as a stage — on Kanban tiles and open cards alike.
-const STAGE_ICON: IconName = "Layers";
-const INTENT_ICON: Record<string, IconName> = {
-  "new-product": "Rocket",
-  feature: "Puzzle",
-  bugfix: "Bug",
-  refactor: "Code",
-  investigate: "Search",
-  unknown: "CircleDashed",
-};
-
 // Lightweight tracks reuse the track-tab glyphs (convention over
 // configuration): the state chip carries the track, the content chip the
 // playbook piece. One map, both tracks, every surface.
@@ -76,7 +46,7 @@ const TAG_ICON: Record<string, IconName> = { research: "Puzzle", explore: "Beake
 // Tones match Build by construction: state uses statusTone, the tag stays
 // muted, activity keeps its shared vocabulary.
 export function LightweightStatusPills({ card, statusTone, columnLabel, tagLabel, tagTitle, kind }: {
-  card: { status: string };
+  card: CardState;
   statusTone: (status: string) => string;
   columnLabel: string | null;
   tagLabel: string | null;
@@ -87,6 +57,9 @@ export function LightweightStatusPills({ card, statusTone, columnLabel, tagLabel
   return <>
     {columnLabel ? <Pill tone={statusTone(card.status)} title={`${kindLabel} status — this card's current board state.`} icon={<Icon name={TRACK_ICON[kind] ?? "CircleDashed"} className="size-3" aria-hidden />}>{columnLabel}</Pill> : null}
     {tagLabel ? <Pill title={tagTitle} icon={<Icon name={TAG_ICON[kind] ?? "CircleDashed"} className="size-3" aria-hidden />}>{tagLabel}</Pill> : null}
+    {/* The board is where a stale card is noticed at all. Without this chip a
+        reader must open every frozen card to learn the host is down. */}
+    {card.readMissSince != null ? <ReadMissPill /> : null}
   </>;
 }
 
@@ -330,71 +303,27 @@ export function ScopeStrip({ done, total }: { done: number; total: number }) {
 }
 
 /**
- * The checkpoint a card is at — or the one place it left off at.
- *
- * Paused is checked first because a paused card has no worker thread (pause
- * clears it), so the plain `started` test would label it "Not started — parked
- * in Bucket", which is the one thing it is not.
+ * The identity chips a card carries wherever it is shown: its board position
+ * and its playbook tag. One summary for a board tile and the open card, so the
+ * two cannot drift apart.
  */
-function StagePill({ card, started, statusTone }: {
-  card: BuildCardState;
-  started: boolean;
+export function CardStatusPills({ card, statusTone, columnLabel = null, tagLabel = null, tagTitle = "", kind }: {
+  card: CardState;
   statusTone: (status: string) => string;
+  columnLabel?: string | null;
+  tagLabel?: string | null;
+  tagTitle?: string;
+  kind?: "research" | "explore";
 }) {
-  if (card.status === "paused") {
-    return (
-      <Pill
-        tone={statusTone(card.status)}
-        title="Paused by you — nothing is running. Resume continues from this stage."
-        icon={<Icon name="Pause" className="size-3" aria-hidden />}
-      >
-        {card.stage ? `Paused · ${stageLabel(card.stage)}` : "Paused"}
-      </Pill>
-    );
-  }
-  if (!started) {
-    return <Pill title="Not started — parked in Bucket. Nothing runs until you start it.">Not started</Pill>;
-  }
+  const resolvedKind = kind ?? "research";
   return (
-    <Pill
-      tone={statusTone(card.status)}
-      title="Workflow stage — the specific checkpoint this card is at."
-      icon={<Icon name={STAGE_ICON} className="size-3" aria-hidden />}
-    >
-      {card.stage ? stageLabel(card.stage) : "Not started"}
-    </Pill>
+    <LightweightStatusPills
+      card={card}
+      statusTone={statusTone}
+      columnLabel={columnLabel}
+      tagLabel={tagLabel}
+      tagTitle={tagTitle}
+      kind={resolvedKind}
+    />
   );
-}
-
-// The same summary is used by a Build tile and its open-card breadcrumb:
-// workflow checkpoint, workflow type, then (only when needed) human input.
-// Column/status and "working" are deliberately excluded: they are board
-// placement and live-border signals, not the card's identity. A parked Inbox
-// card names no checkpoint it never reached: without a worker it reads
-// Not started, matching the hero's parked copy.
-export function BuildStatusPills({ card, statusTone, intentLabel }: {
-  card: BuildCardState;
-  statusTone: (status: string) => string;
-  intentLabel: (intent: string) => string | undefined;
-}) {
-  const started = card.workerThreadId !== null && card.workerThreadId !== undefined;
-  // Terminal cards traversed every checkpoint by definition: the stage pill
-  // would name a position the card no longer occupies, so completed and
-  // archived cards keep identity (intent) without it. Blocked keeps its
-  // stage — that work resumes where it stopped. So does a PAUSED card, and for
-  // the same reason: its stage is exactly where Resume returns.
-  const terminal = card.status === "completed" || card.status === "archived";
-  return <>
-    {!terminal ? <StagePill card={card} started={started} statusTone={statusTone} /> : null}
-    {card.intent !== "unknown" ? <Pill title="Workflow type chosen during triage." icon={<Icon name={INTENT_ICON[card.intent] ?? "CircleDashed"} className="size-3" aria-hidden />}>{intentLabel(card.intent) ?? card.intent}</Pill> : null}
-    {/* The three states a reader must be able to tell apart from across the
-        board without opening anything: someone is waiting on THEM, the host is
-        holding the card and it will move by itself, or the card's own state has
-        stopped being readable and what the tile shows is now stale. Everything
-        else stays on the card. */}
-    {card.activity === "awaiting-answer" || card.activity === "held"
-      ? <ActivityPill activity={card.activity} />
-      : null}
-    {card.readMissSince != null ? <ReadMissPill /> : null}
-  </>;
 }

@@ -8,7 +8,6 @@ import {
   LIGHTWEIGHT_COLUMN_LABELS,
   LIGHTWEIGHT_VISIBLE_COLUMNS,
 } from "../../lib/tracks.mjs";
-import { trackTitle } from "../panel/stelow-route.mjs";
 import { FiltersBar } from "../board/board-filters";
 import { ViewToggle } from "../board/board-view-toggle";
 import { BoardColumn } from "../board/board-column";
@@ -38,8 +37,8 @@ export const EXPLORE_VIEW_CONFIG: TrackViewConfig = {
   title: "Explore",
   headerBlurb: (
     <>
-      Choose a single technique from the {trackTitle("build")} workflow — an AI agent runs it
-      on your input, returning a focused result on the card.
+      Choose a single technique — an AI agent runs it on your input, returning a
+      focused result on the card.
     </>
   ),
   newLabel: "New exploration",
@@ -53,7 +52,7 @@ export const RESEARCH_VIEW_CONFIG: TrackViewConfig = {
   headerBlurb: (
     <>
       An AI agent applies specialized research strategy to surface prioritized opportunities
-      you can turn into {trackTitle("build")} cards.
+      you can promote into Explore cards.
     </>
   ),
   newLabel: "New research",
@@ -102,7 +101,7 @@ export type TrackViewProps = {
   dialogs: ReactNode;
   onNewTrack: () => void;
   onOpenPresets: () => void;
-  onOpenCard: (card: { kind: "research" | "explore" | "build" }, cardId: string) => void;
+  onOpenCard: (card: { kind: "research" | "explore" }, cardId: string) => void;
   onOpenThread: (threadId: string) => void;
   config: TrackViewConfig;
   List: TrackListComponent;

@@ -4,19 +4,16 @@ import { reviewState } from "../../lib/artifact-review.mjs";
 import { readOpenExpiredQuestions } from "../../lib/question-store.mjs";
 import { labelDetailQuestions } from "../../lib/scope-labels.mjs";
 import { gateClockFor } from "./gate-clock.js";
-import { readFrozenAcceptance } from "./card-detail-frozen.js";
 import { parseWorkflowConfig } from "../../lib/workflow-config.mjs";
 import { STAGE_TO_BAND } from "../../lib/workflow-vocabulary.mjs";
 import {
   loadCardScopes,
 } from "../scopes.js";
-import { workflowStateRelativeDir } from "../../lib/workflow-state-identity.mjs";
 import { blockedFileWait } from "../../lib/lock-blocked.mjs";
 import { effectiveActivity as projectedActivity, openQuestionCount } from "../../lib/card-activity.mjs";
 import { holdSentence } from "../../lib/host-hold.mjs";
 import { liveRun, runSentence } from "../../lib/native-run.mjs";
 import { blockingFailedRun } from "../../lib/failed-run-gate.mjs";
-import type { ScopeDraft, ScopeXray } from "../scope-map-reader.js";
 import type { WorkerCard } from "../workers-types.js";
 import { readDetailArtifacts } from "./card-detail-artifacts.js";
 import { reviewMarks } from "./artifact-reviews.js";
@@ -153,15 +150,13 @@ async function loadDetailInputs(
     readHold(deps, card),
   ]);
   const stageSkips = await readStageSkips(deps, card, workspace.path);
-  const scopeXray = await readScopeXray(deps, card, workspace.path);
-  const scopeDraft = await readScopeDraft(deps, card, workspace.path);
-  const questions = labelDetailQuestions(pending, expiredQuestions, scopeXray, scopeDraft, scopes);
+  const questions = labelDetailQuestions(pending, expiredQuestions, null, null, scopes);
   return {
     card, workspace, comments, ...questions, mentionedFiles, attachments,
     fileEnvironmentId, scopes: enrichedScopes, artifacts: reviewed.artifacts,
     reviewLine: reviewed.reviewLine, activity, preset,
-    workerHistory, questionStaleness, stageSkips, scopeXray, scopeDraft,
-    frozen: await readFrozenAcceptance(deps, card, workspace.path), hold,
+    workerHistory, questionStaleness, stageSkips,
+    hold,
     nativeRun: readNativeRun(deps.db, cardId),
     blockingRun: readBlockingRun(deps.db, card),
     // Derived from the SAME enriched scopes the card renders, so the hero's
@@ -350,47 +345,3 @@ async function readStageSkips(
  * read one from, projects null — the panel says there is no map instead of
  * rendering an empty graph that looks like an empty plan.
  */
-async function readScopeMap(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-  reader: "scopeXray",
-): Promise<ScopeXray | null>;
-async function readScopeMap(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-  reader: "scopeDraft",
-): Promise<ScopeDraft | null>;
-async function readScopeMap(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-  reader: "scopeXray" | "scopeDraft",
-): Promise<ScopeXray | ScopeDraft | null> {
-  if (card.kind !== "build" || !sourcePath || !card.dir_hash) return null;
-  try {
-    const stateDir = await deps.stateDir(sourcePath, card).catch(() => null);
-    return await deps[reader](stateDir);
-  } catch {
-    return null;
-  }
-}
-
-async function readScopeXray(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-) {
-  return readScopeMap(deps, card, sourcePath, "scopeXray");
-}
-
-/** The gate-review preview: the draft map drawn only while no approved map
- * exists (the reader enforces that), so it can never shadow the real map. */
-async function readScopeDraft(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-) {
-  return readScopeMap(deps, card, sourcePath, "scopeDraft");
-}

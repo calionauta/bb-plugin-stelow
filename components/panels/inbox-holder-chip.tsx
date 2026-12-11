@@ -1,4 +1,3 @@
-import { cn } from "../../lib/utils";
 
 /**
  * The card holding the file, as something you can click.

@@ -143,9 +143,8 @@ test("the inbox row links the holder, and cannot be built from the sentence", ()
 test("the old formatter is gone, not merely unused", () => {
   // The formatter took a display name and returned a string, which is the shape
   // that lost the id. Leaving it around invites the next caller to use it.
-  for (const file of ["server/runtime/claim-coordination.ts", "server/runtime/cli/cli-deps.ts", "server/runtime/wiring/cli-surfaces.ts"]) {
-    assert.doesNotMatch(read(file), /lockBlockedSummary/, `${file} still carries the formatter that dropped the id`);
-  }
+  const file = "server/runtime/claim-coordination.ts";
+  assert.doesNotMatch(read(file), /lockBlockedSummary/, `${file} still carries the formatter that dropped the id`);
 });
 
 /**

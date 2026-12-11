@@ -289,7 +289,6 @@ const threadSyncSource = [
 const cardCopySource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../server/runtime/card-copy.ts"), "utf8");
 const protocolsSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../server/runtime/plugin-protocols.ts"), "utf8");
 const coreMigrations = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../server/core-migrations.ts"), "utf8");
-const askGateSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../server/runtime/cli/cli-ask-gate.ts"), "utf8");
 const autoStart = threadSyncSource.indexOf("const input = buildContinueInput");
 const autoEnd = threadSyncSource.indexOf("function persistStandardIdle", autoStart);
 const autoBlock = threadSyncSource.slice(autoStart, autoEnd);
@@ -332,9 +331,6 @@ assert.match(autoBlock, /autoContinueFields\(next, snapshot\.lastOutput\)/, "the
 assert.match(cardCopySource, /buildContinueNudge\(interfacePick\)/, "manual build Retry shares the extracted nudge");
 assert.match(retryBlock, /deps\.buildContinueInput\(deps\.buildNudge\(card\), "public"\)/, "manual Retry stays public");
 assert.doesNotMatch(retryBlock, /agent-only/, "manual Retry never inherits private visibility");
-assert.match(askGateSource, /decideAskGate\(\{/, "the ask handler decides through the shared dispatcher");
-assert.match(askGateSource, /liveCount: liveAsks\.length,/, "the dispatcher receives the live interaction count");
-assert.match(askGateSource, /expiredCount: deps\.openExpiredQuestionIds\(cardId\)\.length,/, "the dispatcher receives the recoverable expired count");
 const doneSource = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "../server/runtime/card-completion.ts"),
   "utf8",

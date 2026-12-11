@@ -10,8 +10,6 @@ import { isDoneStatus } from "../../lib/trackables.mjs";
 import { normalizeKind } from "../../lib/tracks.mjs";
 import { stallCount } from "../../lib/worker-ledger.mjs";
 import { splitActionState } from "../../lib/split-proposal.mjs";
-import { timelineSkips } from "../../lib/stage-skips.mjs";
-import { STAGE_SEQUENCE } from "../../lib/workflow-vocabulary.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import type { BlockedFileWait } from "../../lib/lock-blocked.mjs";
 import type { HostHold } from "../../lib/host-hold.mjs";
@@ -23,7 +21,6 @@ import { liveClaimsForWorkspace } from "../../lib/card-claims.mjs";
 import { resolveClaimCheckout } from "../../lib/card-claim-key.mjs";
 import { latestSpecTech, loadCardScopes } from "../scopes.js";
 import { readCardStatus } from "../../lib/card-status.mjs";
-import type { ScopeDraft, ScopeXray } from "../scope-map-reader.js";
 import type { WorkerCard } from "../workers-types.js";
 import type {
   Attachment,
@@ -71,22 +68,6 @@ export type DetailParts = {
   preset: Preset;
   workerHistory: unknown[];
   questionStaleness: Map<string, Staleness>;
-  stageSkips: {
-    quality: string;
-    explorationCount: number;
-    explorationHybrid: boolean;
-    reviewMode: string;
-    reviewGates: string[];
-  };
-  scopeXray: ScopeXray | null;
-  scopeDraft: ScopeDraft | null;
-  /** The frozen technical acceptance the hero mirrors beside the human
-   * receipt. Null when there is no snapshot — the row renders nothing. */
-  frozen: {
-    frozenTestMap: Array<{ test: string; frozen: boolean; redProof: unknown }>;
-    freezeSha: string | null;
-    currentHeadSha: string | null;
-  } | null;
   /** The card-level file-claim wait, derived from `scopes`. Null when free. */
   fileLocks: BlockedFileWait | null;
   /** The host's hold on the card's next dispatch, with its derived sentence.
@@ -133,18 +114,6 @@ function detailFileOccupancy(
   return { isolated: answer.isolated, lines: answer.lines, shared: answer.shared };
 }
 
-/**
- * The review policy the moves are computed under.
- *
- * The gate set wins when the card carries one: it is the finer policy, and
- * the ladder rung is only its legacy spelling. A card with neither reads as
- * Auto — the same default the seed writes.
- */
-function reviewPolicyOf(stageSkips: DetailParts["stageSkips"]): string | string[] {
-  if (stageSkips.reviewGates !== undefined) return stageSkips.reviewGates;
-  return stageSkips.reviewMode ?? "Auto";
-}
-
 export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
   const { card, workspace } = parts;
   const openQuestions = parts.pending.length + parts.expired.length;
@@ -168,16 +137,8 @@ export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
       openQuestions,
       hasWorker: card.worker_thread_id !== null,
     }),
-    stageSkips: timelineSkips({
-      kind: normalizeKind(card.kind),
-      intent: card.intent,
-      stageSkips: parts.stageSkips,
-      sequence: STAGE_SEQUENCE,
-    }),
     scopeSync: detailScopeSync(card, workspace.path, parts.scopes.length),
     fileOccupancy: detailFileOccupancy(deps, card, workspace),
-    scopeXray: parts.scopeXray,
-    scopeDraft: parts.scopeDraft,
     nativeRun: parts.nativeRun,
     blockingRun: parts.blockingRun,
     fileLocks: parts.fileLocks,
@@ -186,12 +147,6 @@ export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
     workerHistory: parts.workerHistory,
     executionRuns: deps.executionLifecycle.detailList(card.id),
     fileEnvironmentId: parts.fileEnvironmentId,
-    nextStages: deps.parseNextStages(card.stage, {
-      intent: card.intent,
-      reviewPolicy: reviewPolicyOf(parts.stageSkips),
-      quality: parts.stageSkips.quality,
-      explorationCount: parts.stageSkips.explorationCount,
-    }),
     githubLink: readGithubLink(deps.db, card.id),
   };
 }
@@ -211,7 +166,7 @@ function detailScopeSync(
   sourcePath: string | null,
   syncedScopes: number,
 ) {
-  if (card.kind !== "build" || !sourcePath) return null;
+  if (!sourcePath) return null;
   const spec = latestSpecTech(sourcePath, card.id);
   const diagnosis = diagnoseScopeSync({
     specContent: spec?.content ?? null,
@@ -237,11 +192,6 @@ function detailCard(
     ...cardLifecycle(deps, card, parts),
     ...cardPreset(preset),
     ...cardProgress(deps, card, parts, flow),
-    // Flat because the hero reads them beside, never inside, the human
-    // receipt: frozenTestMap/freezeSha/currentHeadSha, nulls when no freeze.
-    frozenTestMap: parts.frozen?.frozenTestMap ?? null,
-    freezeSha: parts.frozen?.freezeSha ?? null,
-    currentHeadSha: parts.frozen?.currentHeadSha ?? null,
   };
 }
 

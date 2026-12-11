@@ -3,7 +3,6 @@ import {
   app,
   researchDetail,
   researchContent,
-  buildWorkspace,
   buildProgress,
   detailSource,
   workerHistory,
@@ -13,12 +12,9 @@ import {
   detailInputFiles,
   detailHero,
   detailHeroActions,
-  lifecycleDialogs,
   buildDetailBody,
   detailComment,
-  detailTimeline,
   detailScopes,
-  stageSection,
 } from "./card-lifecycle-contract.fixtures.mjs";
 
 // Detail leaves: one banner definition for every body; event text, time,
@@ -165,12 +161,12 @@ assert.match(
 assert.match(
   detailSource,
   /<DetailHeroActions/g,
-  "all three detail bodies use the shared hero action rail",
+  "both surviving detail bodies use the shared hero action rail",
 );
 assert.equal(
   (detailSource.match(/<DetailHeroActions/g) ?? []).length,
-  3,
-  "Build, Research, and Explore must not drift into separate action policies",
+  2,
+  "Research and Explore must not drift into separate action policies",
 );
 assert.doesNotMatch(
   detailSource,
@@ -207,21 +203,6 @@ assert.match(
   /Restart fresh… in the card actions menu is what clears this/,
   "and names the door that does work",
 );
-assert.doesNotMatch(
-  lifecycleDialogs,
-  /Try Retry first/,
-  "the repair dialog reads its advice instead of re-spelling it, so it cannot drift",
-);
-assert.match(
-  lifecycleDialogs,
-  /description=\{repairDescription\(cardLastError\)\}/,
-  "and the dialog picks its advice from the card's own error",
-);
-assert.match(
-  buildDetailBody,
-  /cardLastError=\{card\?\.lastError \?\? null\}/,
-  "the detail body hands the dialog the error the choice depends on",
-);
 assert.match(
   detailHeroActions,
   /heroKind === "calm" && card\.activity === "idle"/,
@@ -229,8 +210,8 @@ assert.match(
 );
 assert.equal(
   (detailSource.match(/useDetailComment\(/g) ?? []).length,
-  3,
-  "all three conversations share one comment submission seam",
+  2,
+  "both conversations share one comment submission seam",
 );
 assert.doesNotMatch(
   detailSource,
@@ -252,87 +233,20 @@ assert.match(
 // a person who wants a different stage asks the agent in the conversation instead. Pinned
 // as the absence of the prop, because re-adding a click target is the regression: the
 // board would look like a drag-and-drop tool again.
-assert.match(
-  detailTimeline,
-  /export function StageTimeline\(\{ currentStage, nextStages, artifacts, skips, offRouteReason, terminal/,
-  "the timeline lives in the detail module and takes no pick handler",
-);
-assert.doesNotMatch(
-  detailTimeline,
-  /onPick/,
-  "and nothing in it accepts a stage pick — the chips are indicators, not controls",
-);
-assert.doesNotMatch(
-  detailSource,
-  /AdvanceDialog|pendingAdvance/,
-  "the advance dialog is gone with its only trigger: a stage is changed by asking the agent, not by clicking a chip",
-);
-assert.match(
-  stageSection,
-  /import \{ StageTimeline \} from "\.\/stage-timeline"/,
-  "the stage section reads the shared timeline — it took over from build-progress when the timeline, "
-    + "run history and stage reference merged into one section. The shared renderer is the point: one "
-    + "timeline, not two, and this pin fails if a second reader appears",
-);
-assert.match(
-  buildWorkspace,
-  /import \{ BAND_LABEL \} from "\.\/stage-timeline"/,
-  "build worker presentation reads the shared band vocabulary",
-);
+// The stage timeline and its band vocabulary left with the Build board, so no
+// detail component renders a stage chip at all — the pointer-is-not-a-control
+// rule now holds trivially rather than by pinning an absent prop.
 assert.doesNotMatch(
   detailSource,
   /function StageTimeline\(/,
   "no local timeline copy survives in the detail slice",
 );
-// The advance/regress rules are gone with the click target they governed. `canAdvance`
-// still decides how a chip is TONED (an upcoming legal stage reads as reachable), which is
-// information; what it no longer decides is whether a click does anything, because no
-// click does. The regression to guard is a re-added handler, not a lost legality rule.
-assert.match(
-  detailTimeline,
-  /const canAdvance = idx === current \+ 1 && legal\.has\(stage\)/,
-  "an upcoming legal stage is still distinguished, so the reader can see where the card can go",
-);
-assert.doesNotMatch(
-  detailTimeline,
-  /canRegress/,
-  "and no regress rule survives: it existed only to enable a click, and the chips are inert",
-);
-assert.match(
-  detailTimeline,
-  /terminal \? STAGE_SEQUENCE\.length/,
-  "finished parks the cursor past the end",
-);
-// Scope list: dependency-ordered with waiting markers; ordering and rank
-// math live in lib (tested); status presentation arrives as functions.
-assert.match(
-  detailScopes,
-  /export function ScopesList\(\{ scopes, statusTone, statusGlyph, statusLabel/,
-  "the scope list lives in the detail module",
-);
-assert.match(
-  buildProgress,
-  /import \{ ScopesList \} from "\.\/scopes-list"/,
-  "the extracted build progress body reads the shared scope list",
-);
-assert.doesNotMatch(
-  detailSource,
-  /function ScopesList\(/,
-  "no local scope-list copy survives in the detail slice",
-);
+// The stage timeline, its legality rules and the scope list all left with the
+// Build board. What survives in this file is the shared ordering rule: ordering
+// lives in lib, never pasted into a component.
 assert.doesNotMatch(
   detailSource,
   /function orderScopes\(/,
   "ordering lives in lib, never pasted in the detail slice",
 );
-assert.match(
-  detailScopes,
-  /\{ordered\.map\(\(scope\) => \(/,
-  "scopes render in dependency order",
-);
-assert.match(
-  detailScopes,
-  /waiting on \{waitCount\}/,
-  "blocked scopes name their wait — the count moved from `wait.length` to a `waitCount` prop when the "
-    + "summary row was split out, and the rule is unchanged: a blocked scope says how many it waits on",
-);
+console.log("detail contracts ok: shared hero, actions, and comment seams");

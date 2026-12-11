@@ -15,4 +15,7 @@ export type ViewerFile = {
   path: string;
   target: import("../artifacts/artifact-inventory").HostFileTarget | import("../artifacts/artifact-inventory").WorkspaceFileTarget | null;
   mode?: import("../conversation/question-batch").ArtifactViewerMode;
-};
+  /** The option whose control opened this file, so the viewer shows that
+   * option's section instead of the document's first line. */
+  optionLabel?: string;
+} | null;

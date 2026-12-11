@@ -23,7 +23,7 @@ import { rmSync } from "node:fs";
 import { createCardReseed } from "../server/runtime/card-reseed.ts";
 import { seedWorkflow } from "../server/runtime/workflow-seeding.ts";
 import { resolveWorkflowStateDir } from "../server/runtime/workflow-state.ts";
-import { isOwnershipRefusal, OWNERSHIP_UNVERIFIED } from "../lib/ownership-refusal.mjs";
+import { isOwnershipRefusal } from "../lib/ownership-refusal.mjs";
 import { workerActionPolicy } from "../lib/worker-action-policy.mjs";
 import {
   card,

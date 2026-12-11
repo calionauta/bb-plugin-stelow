@@ -103,12 +103,7 @@ async function updateCardIntent(
   const card = deps.getCard(cardId);
   if (!card) return { ok: false, error: deps.errors.cardNotFound };
   if (!canEditWorkflowIntent(card)) {
-    return {
-      ok: false,
-      error: card.kind !== "build"
-        ? "Only Build cards use a workflow type."
-        : "This workflow has already left triage. Reclassify it from Card actions to restart from triage.",
-    };
+    return { ok: false, error: "Only Build cards use a workflow type." };
   }
   deps.db.prepare("UPDATE cards SET intent = ?, updated_at = ? WHERE id = ?")
     .run(intent, deps.now(), cardId);

@@ -264,14 +264,9 @@ test("a respawn that loses the worker slot stops its orphan and keeps the winner
   assert.deepEqual(holders, [join(root, "server", "workers-spawn.ts")], "one spawn path: the worker seam");
 }
 
-// applyBand schedules every swap: an immediate respawn inside a stage
-// advance races the advance's own handoff and orphans the loser. Catches a
-// reintroduced direct respawn on the band path (the >6-sites regression).
-{
-  const dispatch = serverFile("execution-advance-dispatch.ts");
-  assert.doesNotMatch(dispatch, /deps\.respawn\(/, "band swaps schedule; they never respawn inline");
-  assert.match(dispatch, /scheduleRespawn\(card\.id, preset\.id\)/, "the swap still happens — via the scheduler");
-}
+// The stage-advance band path and its scheduler left with the Build execution
+// machine, so there is no inline respawn to forbid there any more. The spawn
+// seam above is the surviving rule.
 
 // No second opinion on the failure path: the judge spent a model call to
 // guess at unclassified errors and burned budget on phantoms. Catches a
@@ -281,15 +276,8 @@ test("a respawn that loses the worker slot stops its orphan and keeps the winner
   assert.doesNotMatch(retry, /judgeTransientError|rescuedByJudge/, "no judge on the spawn-failure path");
 }
 
-// The reconciler observes: resolving routes or starting runs inside a
-// periodic sweep raced every explicit start and double-spent the card's
-// single execution slot. Catches a reintroduced auto-start in the sweep.
-{
-  const sweep = serverFile("execution-reconcile-sweep.ts");
-  assert.doesNotMatch(sweep, /startNativeStageForCard/, "the sweep never starts a run");
-  assert.doesNotMatch(sweep, /resolveStageExecutionRoute/, "the sweep never resolves a route");
-  assert.match(sweep, /no run was started automatically/, "the gap is observed as a receipt instead");
-}
+// The reconciliation sweep left with the Build execution machine, so it can no
+// longer start a run or resolve a route: neither file exists.
 
 // At most six respawn call sites: every respawn spawns a thread, so every
 // site is a way to double a worker. The band path schedules instead of

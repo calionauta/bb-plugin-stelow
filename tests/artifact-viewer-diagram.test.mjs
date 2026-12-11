@@ -100,13 +100,14 @@ const SCOPE_MAP = JSON.stringify({
 const FENCED_TECH = "# Tech\n\n```mermaid\nflowchart TB\n  A-->B\n```\n";
 const PLAIN_TECH = "# Tech\nNo fence here, just prose.\n";
 
-// A valid scope map derives the flowchart beside its source.
-const scopeMap = render({ file: { display: "scope-map.json", path: "scope-map.json" }, content: SCOPE_MAP });
-const scopeDiagram = findElementByType(scopeMap, "mermaid-diagram");
-assert.ok(scopeDiagram, "a scope map renders the MermaidDiagram branch");
-assert.match(String(scopeDiagram.props.source), /flowchart TB/, "the branch receives the derived flowchart");
-assert.ok(String(scopeDiagram.props.source).includes("s1"), "the flowchart names the scopes");
-assert.ok(findElementByType(scopeMap, "source-code"), "the map stays beside the diagram as source");
+// A `.mmd` artifact is Mermaid source, so it renders the diagram branch.
+const mmd = render({
+  file: { display: "flow.mmd", path: "docs/flow.mmd" },
+  content: "flowchart TB\n  A-->B\n",
+});
+const mmdDiagram = findElementByType(mmd, "mermaid-diagram");
+assert.ok(mmdDiagram, "a .mmd artifact renders the MermaidDiagram branch");
+assert.match(String(mmdDiagram.props.source), /flowchart TB/, "the branch receives the Mermaid source");
 
 // Diagrammable prose with an authored fence renders the fence beside the prose.
 const fenced = render({ file: { display: "spec-tech_v1.md", path: "plans/spec-tech_v1.md" }, content: FENCED_TECH });
@@ -120,30 +121,16 @@ const plain = render({ file: { display: "spec-tech_v1.md", path: "plans/spec-tec
 assert.equal(findElementByType(plain, "mermaid-diagram"), null, "a fence-less tech spec never takes the diagram branch");
 assert.ok(findElementByType(plain, "markdown"), "it still reads as prose");
 
-// The breadboard owns its views upstream: the viewer never derives a second.
-const breadboard = render({
+// Build-only artifacts no longer recommend a diagram: they read as their own kind.
+const removed = render({
   file: { display: "breadboard.json", path: "interfaces/breadboard.json" },
   content: JSON.stringify({ places: [] }),
 });
 assert.equal(
-  findElementByType(breadboard, "mermaid-diagram"),
+  findElementByType(removed, "mermaid-diagram"),
   null,
-  "a breadboard never takes the diagram branch",
+  "a build-only artifact never takes the diagram branch",
 );
-assert.ok(findElementByType(breadboard, "source-code"), "it still reads as code");
+assert.ok(findElementByType(removed, "source-code"), "it still reads as code");
 
-// A truncated map is not the map: a partial DAG would present a hole as a decision.
-const truncated = render({
-  file: { display: "scope-map.json", path: "scope-map.json" },
-  content: SCOPE_MAP,
-  truncated: true,
-});
-assert.equal(
-  findElementByType(truncated, "mermaid-diagram"),
-  null,
-  "a truncated scope map never takes the diagram branch",
-);
-
-assert.ok(diagramCalls.length > 0, "the branch is chosen through the shared derivation, called per file");
-
-console.log("artifact viewer wiring ok: scope maps and fenced prose derive diagrams, breadboards and truncations do not");
+console.log("artifact viewer wiring ok: .mmd and fenced prose derive diagrams, removed artifacts do not");

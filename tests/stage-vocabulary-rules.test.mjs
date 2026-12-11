@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { execFileSync } from "node:child_process";
 import { loadComponent, renderTree, treeText } from "./helpers/render-component.mjs";
 import {
   BUILD_BOARD_COLUMNS,

@@ -15,14 +15,12 @@ const drafting = readFileSync(join(root, "server", "drafting.ts"), "utf8");
 const protocols = readFileSync(join(root, "server", "runtime", "plugin-protocols.ts"), "utf8");
 const disposableSpawn = readFileSync(join(root, "server", "runtime", "disposable-spawn.ts"), "utf8");
 const presetJudge = readFileSync(join(root, "server/decisions/preset-judge-runner.ts"), "utf8");
-const reviewPreflight = readFileSync(join(root, "server/review-preflight.ts"), "utf8");
 const workerBackend = readdirSync(join(root, "server"))
   .filter((file) => /^workers.*\.ts$/.test(file))
   .sort()
   .map((file) => readFileSync(join(root, "server", file), "utf8"))
   .join("\n");
-const reviewCli = readFileSync(join(root, "server/runtime/cli/cli-review.ts"), "utf8");
-const spawnSources = `${server}\n${disposableSpawn}\n${drafting}\n${presetJudge}\n${reviewPreflight}\n${reviewCli}\n${workerBackend}`;
+const spawnSources = `${server}\n${disposableSpawn}\n${drafting}\n${presetJudge}\n${workerBackend}`;
 
 // One SDK spawn lives in the worker seam (workers-spawn.ts spawnThread) and
 // every other birth — worker or disposable — rides it, so the helper holds
@@ -42,8 +40,8 @@ assert.equal(
 assert.doesNotMatch(server, /delegation-site: worker-spawn/, "server.ts owns no direct worker spawn");
 assert.equal(
   (spawnSources.match(/(?:await )?(?:deps\.)?spawnDisposable\(\s*(?:\{|[\w.]+\()/g) ?? []).length,
-  4,
-  "four disposable spawns pinned (review, draft, card-title, gate pre-review); a fifth updates this contract deliberately",
+  2,
+  "two disposable spawns pinned (review, card-title); a third updates this contract deliberately",
 );
 
 // The SDK surface has no history inheritance today — keep it that way. If a
@@ -95,10 +93,8 @@ for (const line of server.split("\n")) {
 // Disposable spawns build their prompt through the leashed lib builders —
 // the leash (no files, no commands, no questions) is tested where it lives,
 // and this pins the wiring: no hand-rolled draft/review prompt may bypass it.
-assert.match(reviewCli, /buildReviewPrompt\(\{\s*cardName:/, "review prompts go through the lib builder");
 assert.match(drafting, /buildDraftPrompt\(\{\s*cardName:/, "draft prompts go through the lib builder");
 for (const [source, name] of [
-  [reviewCli, "const thread = await deps.spawnDisposable("],
   [drafting, "return deps.spawnDisposable("],
 ]) {
   const at = source.indexOf(name);
@@ -112,11 +108,6 @@ for (const [source, name] of [
     "disposable spawns stay hidden",
   );
 }
-assert.ok(
-  reviewPreflight.includes("const preThread = await deps.spawnDisposable("),
-  "gate pre-review uses the disposable seam",
-);
-assert.ok(reviewPreflight.includes('visibility: "hidden" as const'), "gate pre-review stays hidden");
 assert.ok(drafting.includes("lifecycleOwnerThreadId: card.worker_thread_id"), "drafts die with their worker");
 assert.match(drafting, /return deps\.spawnDisposable\(\s*\{/, "drafting owns delegated draft spawns");
 // Card titles are ownerless by design: they need no worker, and the

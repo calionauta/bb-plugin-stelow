@@ -9,9 +9,15 @@ const panelRoute = readFileSync(new URL("../components/app-support/panel-route.t
 assert.match(adapters, /export function StelowCardDetail\(/, "track-prefixed cards own the detail adapter");
 assert.match(adapters, /export function BareCardRoute\(/, "bare cards keep a live kind-resolution adapter");
 assert.match(adapters, /export function CardDrawerAdapter\(/, "thread-panel cards use the drawer adapter");
-assert.match(adapters, /setKind\(found \? found\.kind : "build"\)/, "bare cards fail closed to the build track");
+assert.match(
+  adapters,
+  /setKind\(found \? found\.kind : "research"\)/,
+  "bare cards fail closed to the research track, which is where a historic build row lands",
+);
 assert.match(adapters, /rpc\.call\("cardByWorkerThread", \{ threadId \}\)/, "the drawer resolves palette thread context");
-assert.match(adapters, /onOpenRecoveryAudit=\{/, "detail routes preserve recovery-audit navigation");
+// The recovery-audit UI entry point left with the Build hero; the RPC handler
+// itself still exists server-side, so this is a surface removal, not a dead seam.
+assert.doesNotMatch(adapters, /onOpenRecoveryAudit/, "no detail route offers the removed recovery-audit navigation");
 assert.match(rendering, /import \{ BareCardRoute, StelowCardDetail, INTENT_LABEL \}/, "the renderer owns card adapter imports");
 assert.match(panelRoute, /renderCard=\{\(route\) => renderCardRoute\(/, "the panel route keeps the adapter boundary");
 assert.match(

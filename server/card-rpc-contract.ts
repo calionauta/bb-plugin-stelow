@@ -64,7 +64,7 @@ export const cardRpcContract = {
           // supports. `.nullable()` said the value could be absent; only
           // `.optional()` makes that true of the published contract too.
           projectId: z.string().nullable().optional(),
-          kind: z.enum(["build", "research", "explore"]).nullable().optional(),
+          kind: z.enum(["research", "explore"]).nullable().optional(),
         })
         .strict(),
     ),
@@ -81,7 +81,7 @@ export const cardRpcContract = {
           workspaceKind: z.enum(["project", "exploratory", "worktree"]),
           workspacePath: z.string().nullable(),
           environmentLabel: z.string().nullable(),
-          kind: z.enum(["build", "research", "explore"]),
+          kind: z.enum(["research", "explore"]),
           researchStrategy: z.string().nullable(),
           researchStrategies: z.array(z.string()),
           researchPlan: z.string().nullable(),
@@ -129,7 +129,7 @@ export const cardRpcContract = {
   cardByWorkerThread: {
     experimental_description: "Find the card that owns a worker thread",
     input: z.object({ threadId: z.string() }).strict(),
-    output: z.object({ cardId: z.string().nullable(), kind: z.enum(["build", "research", "explore"]).nullable() }),
+    output: z.object({ cardId: z.string().nullable(), kind: z.enum(["research", "explore"]).nullable() }),
   },
   readCardFile: {
     experimental_description: "Read a workspace file through the card's checkout",
@@ -212,7 +212,7 @@ export const cardRpcContract = {
       items: z.array(
         z.object({
           cardId: z.string(),
-          kind: z.enum(["build", "research", "explore"]),
+          kind: z.enum(["research", "explore"]),
           name: z.string(),
           leadMs: z.number().nullable(),
           cycleMs: z.number().nullable(),
@@ -273,7 +273,7 @@ export const cardRpcContract = {
       attention: z.array(
         z.object({
           cardId: z.string(),
-          kind: z.enum(["build", "research", "explore"]),
+          kind: z.enum(["research", "explore"]),
           name: z.string(),
           reason: z.enum(["stuck", "review"]),
           // How long a finished card has been waiting for a look. Null on stuck

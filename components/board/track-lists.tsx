@@ -1,6 +1,5 @@
 import { DisclosureChevron } from "../disclosure";
 import { selectionMarkClass } from "./selection-mark";
-import { formatDuration } from "../../lib/card-metrics.mjs";
 import { relativeTime } from "../../lib/relative-time.mjs";
 import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
@@ -10,16 +9,11 @@ import {
   ErrorChip,
   PausedChip,
   ReviewChip,
-  ScopeStrip,
 } from "../dashboard/build-status-pills";
 import {
-  buildListMeta,
   pendingReview,
-  showScopeStrip,
 } from "../../lib/board-list-presentation.mjs";
 import {
-  BUILD_BOARD_COLUMN_LABELS,
-  BUILD_BOARD_VISIBLE_COLUMNS,
 } from "../../lib/workflow-vocabulary.mjs";
 import {
   LIGHTWEIGHT_COLUMN_LABELS,
@@ -38,7 +32,7 @@ type ScopeSummary = {
 
 export type ListCard = {
   id: string;
-  kind: "build" | "research" | "explore";
+  kind: "research" | "explore";
   displayName: string;
   /**
    * What to print as this card's name, and whether that is a title at all —
@@ -88,8 +82,6 @@ type ListProps = {
   selection?: ListSelection;
 };
 
-const BUILD_COLUMNS = BUILD_BOARD_VISIBLE_COLUMNS as readonly string[];
-const BUILD_LABELS: Record<string, string> = BUILD_BOARD_COLUMN_LABELS;
 const LIGHTWEIGHT_COLUMNS = LIGHTWEIGHT_VISIBLE_COLUMNS as readonly string[];
 const LIGHTWEIGHT_LABELS: Record<string, string> = LIGHTWEIGHT_COLUMN_LABELS;
 
@@ -234,13 +226,6 @@ function ListRowIdentity({ card, meta }: { card: ListCard; meta: string | null }
       </strong>
       <span className="mt-0.5 block break-words text-xs leading-5 text-muted-foreground">
         {card.projectName}{meta ? ` · ${meta}` : ""}
-        {showScopeStrip(card) ? (
-          <>
-            {" · "}
-            <ScopeStrip done={card.scopeSummary.scopesDone} total={card.scopeSummary.scopesTotal} />
-            {card.scopeSummary.elapsedMs != null ? ` · ${formatDuration(card.scopeSummary.elapsedMs)} elapsed` : ""}
-          </>
-        ) : null}
       </span>
     </span>
   );
@@ -347,17 +332,6 @@ function ListGroup({ column, label, cards, collapsed, metaFor, onToggle, onOpenC
         </div>
       ) : null}
     </section>
-  );
-}
-
-export function BuildList(props: ListProps) {
-  return (
-    <TrackGroupList
-      {...props}
-      columns={BUILD_COLUMNS}
-      labels={BUILD_LABELS}
-      metaFor={(card) => buildListMeta(card)}
-    />
   );
 }
 

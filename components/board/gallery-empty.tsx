@@ -4,9 +4,9 @@ import { Icon } from "@/components/ui/icon";
 /**
  * The empty Bucket, composed instead of announced.
  *
- * It reuses `EmptyBuildState`'s vocabulary (`build-panel-view.tsx`) rather than
- * adding a `ui/empty-state.tsx`: the third site that agrees is what makes that
- * extraction a mechanical move later instead of a redesign now.
+ * It keeps the empty-state vocabulary the removed Build board introduced rather
+ * than adding a `ui/empty-state.tsx`: the third site that agrees is what makes
+ * that extraction a mechanical move later instead of a redesign now.
  *
  * The action is optional by design. The same dialog serves hill piles, which cannot
  * create a card where they stand, and the copy mounted inside the composer, where

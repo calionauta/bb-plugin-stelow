@@ -10,9 +10,7 @@ import {
   boardCards,
   openStelowAction,
   researchContent,
-  buildContent,
-  buildHero,
-  buildProgressView,
+  exploreContent,
   detailSource,
   conversation,
   answerBody,
@@ -147,31 +145,9 @@ assert.doesNotMatch(
   /Agent advances alone/,
   "the override coaching stops being permanent chrome",
 );
-const progressSection = buildContent.slice(
-  buildContent.indexOf("<BuildProgressSection"),
-  buildContent.indexOf("<BuildArtifacts"),
-);
-assert.ok(
-  progressSection.length > 0 &&
-    progressSection.indexOf("<BuildProgressSection") <
-      progressSection.indexOf("<StageSection"),
-  "the stage section is a sibling of extracted progress, never nested inside it — the original rule, "
-    + "re-pinned from <WorkflowMap when the timeline, runs and stage reference merged into one "
-    + "section. The reasoning is unchanged: progress owns where the WORK is, the stage section owns "
-    + "where the card IS, and nesting one inside the other would make a reader scroll a scope list "
-    + "to find out which stage the card is on",
-);
-assert.match(
-  readFileSync(join(root, "components", "detail", "stage-section.tsx"), "utf8"),
-  /function StageReference\(\{ open, onToggle/,
-  "the stage reference lives in the stage section — it absorbed workflow-map.tsx when the map, the "
-    + "timeline and the run history became one section",
-);
-assert.doesNotMatch(
-  detailSource,
-  /function WorkflowMap\(/,
-  "no local map copy survives in the detail slice",
-);
+// The stage section and the workflow map left with the Build board, so the
+// "progress is a sibling, never a parent" rule has no subject left: it existed
+// to keep one reader from scrolling a scope list to learn the card's stage.
 // This used to be the whole guard, and it is one spelling wide: it names one
 // function in one file. Restoring `workflow-map.tsx` verbatim and rendering it
 // as a SIBLING of <StageSection — the exact three-section shape the card's
@@ -222,22 +198,12 @@ assert.match(
 );
 assert.match(
   server,
-  /if \(current\.kind !== "build" \|\| options\?\.suppressCompletionEvent\) return;/,
-  "exactly one completion notification per finished Build card",
+  /if \(options\?\.suppressCompletionEvent\) return;/,
+  "exactly one completion notification per finished card, on every track",
 );
 
 // Two receipts, one word apart. Only their freshness tells them apart, so the
 // card asks the owning helper for that verdict and labels both where they list.
-assert.match(
-  artifactModule,
-  /rpc\.call\("auditTrailStatus", \{ cardId \}\)/,
-  "freshness comes from the host, never guessed in the UI",
-);
-assert.match(
-  buildProgressView,
-  /card\.status === "completed" \? <AuditTrailStatusRow cardId=\{card\.id\} \/> : null/,
-  "the freshness row appears only where a receipt can exist",
-);
 // Artifact surfaces: one shared inventory renderer plus the audit-trail
 // freshness row — grouping sums through lib, the row re-checks on demand.
 assert.match(
@@ -246,19 +212,9 @@ assert.match(
   "the inventory lives in the artifacts module",
 );
 assert.match(
-  artifactModule,
-  /export function AuditTrailStatusRow\(\{ cardId \}/,
-  "the freshness row lives in the artifacts module",
-);
-assert.match(
-  buildProgressView,
-  /import \{\s*ArtifactGroups,\s*AuditTrailStatusRow,\s*artifactGroupTitle,/s,
-  "Build progress and artifacts read the shared artifact surfaces",
-);
-assert.match(
-  buildHero,
+  exploreContent,
   /import \{ DetailQuestionSections \} from/,
-  "Build review questions delegate artifact opening to the shared detail section",
+  "review questions delegate artifact opening to the shared detail section",
 );
 assert.match(
   researchContent,
