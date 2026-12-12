@@ -8,6 +8,15 @@ fixes belongs in the methodology and is recorded below with the file and the
 rule it changes. Every other finding in that repair is plugin-side and has a
 test beside it in `tests/`.
 
+## Where these land now
+
+`calionauta/stelow` deleted `scripts/stelow` in stelow#142 ("feat!: remove the
+stage machine, keep the skills", 2026-12-11). `data/stelow` is the frozen last
+copy of it (`stelow@1c2c0422`), so a state-machine rule is fixed **here** and the
+records below stand as the history of what the methodology owed while the sync
+was live. `skills/` still syncs from upstream, and a methodology change still
+belongs there.
+
 ## 1. The scope-close refusal names no command
 
 - **Evidence** — the most repeated refusal in the log: 17 occurrences over 2
