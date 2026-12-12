@@ -53,13 +53,13 @@ reported, not copied.
 ## Owned vs vendored code
 
 - `skills/` syncs from `calionauta/stelow` and is overwritten; fix methodology upstream.
-- `data/stelow` is a synced copy of upstream `scripts/stelow`; port state-machine rules upstream.
+- `data/stelow` is the frozen `scripts/stelow` (`stelow@1c2c0422`; upstream deleted it in #142): fix rules here.
 - `lib/` + `tests/` are owned: state-machine logic lives in `lib/` with a node test.
 - Manual syncs: `node scripts/sync-stelow-assets.mjs` (pinned commit, atomic swap), then `npm run reload`.
 
 ## Transitions are enforced in one place
 
-Stage/mode rules live upstream (`scripts/stelow` `do_advance`, mirrored in
+Stage/mode rules live in `data/stelow` (`do_advance`, mirrored in
 `transitions.md`). Every refusal names a redirect; verify guard changes with fixture
 `state.md` files.
 
@@ -76,7 +76,7 @@ Conventional commits: `type: subject`, English, imperative. Only `feat`, `fix`,
 ## Feature inventory
 
 `FEATURES.md` lists every user-facing feature by job — one line each: what the
-person sees, the refusal it names, no owner path or symbol (they rot). A feature
+person sees, the refusal it names, no owner path (it rots). A feature
 commit updates it and the docs; `docs/` guides are linked from README or
 `FEATURES.md`.
 
