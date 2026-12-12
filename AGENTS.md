@@ -112,9 +112,9 @@ if missing, `npx skills add calionauta/stelow@stelow-workflow-coding-standards`.
 A new UI rule ships its test in the same commit, or it is a preference; reasoning
 lives there, never in a second design doc.
 
-**Known debt:** `text-[11px]` still appears in 71 places the scale names; the test
+**Known debt:** `text-[11px]` still appears in 70 places the scale names; the test
 ratchets it (measured across `components/` + `lib/`; a `components/`-only grep reads
-87). `min-h-11` is stated, not tested, and 62 raw `<button>` elements are the evidence.
+67). `min-h-11` is stated, not tested, and 54 raw `<button>` elements are the evidence.
 
 ## Test value (no bullshit tests)
 

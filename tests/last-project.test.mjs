@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createElement as h } from "react";
 import { browserStorage, readLastProjectId, rememberUsedProject, resolveDefaultProjectId, writeLastProjectId } from "../lib/last-project.mjs";
 import { STORAGE_KEYS } from "../lib/panel-storage.mjs";
-import { classesOf, findElementByType, loadComponent } from "./helpers/render-component.mjs";
+import { loadComponent } from "./helpers/render-component.mjs";
 
 // Last-project memory: the creation dialogs seed the SDK composer's project
 // picker from the user's previous pick (global per-user key) and persist the
@@ -128,21 +128,6 @@ await assert.rejects(
 );
 assert.equal(window.localStorage.getItem(STORAGE_KEYS.lastProject), "proj_b", "a submit that throws remembers nothing");
 
-// --- the GitHub row, rendered as a tree -----------------------------------
-// The repo select is bounded to its container: a long repo name must truncate,
-// not push the dialog wider than the viewport.
-const GithubCreateRow = loadComponent("components/github/github-create-row.tsx", "GithubCreateRow", {});
-const row = GithubCreateRow({
-  repos: ["octo/a", "octo/quite-long-repository-name"],
-  checked: false,
-  onCheckedChange: () => {},
-  repo: null,
-  onRepoChange: () => {},
-});
-const select = findElementByType(row, "select");
-assert.ok(select, "several mapped repos force an explicit picker");
-assert.ok(classesOf(select).includes("max-w-full"), "the repo select is bounded to its container");
-
 // --- the creation dialogs, mounted ----------------------------------------
 // Harness note: the SDK snapshots `useRpc`/`experimental_NewThreadComposer` from
 // `globalThis.__bbPluginRuntime` at import time, so the stub precedes the
@@ -187,47 +172,12 @@ globalThis.__bbPluginRuntime = {
     experimental_NewThreadComposer: TestComposer,
   },
 };
-const { CreateBuildDialog } = await import("../components/creation/create-build-dialog.tsx");
 const { CreateTrackDialog, EXPLORE_DIALOG_CONFIG, RESEARCH_DIALOG_CONFIG } = await import("../components/creation/create-track-dialog.tsx");
 const { Dialog, DialogContent } = await import("../components/ui/dialog.tsx");
 const { CompactViewportOverrideProvider } = await import("../components/ui/hooks/use-compact-viewport.tsx");
 
-function buildDialogProps() {
-  return {
-    open: true,
-    onOpenChange: () => {},
-    activeProjectId: "project_1",
-    validProjectIds: ["project_1"],
-    analysisPreset: null,
-    prefs: { quality: "production", explorationCount: "3", redFirst: "strict" },
-    reviewGates: [],
-    githubRepos: ["octo/a"],
-    onPrefsChange: () => {},
-    onReviewGatesChange: () => {},
-    bucketGallery: { openBucketGallery: () => {}, bucketGallery: null },
-    onOpenPresets: () => {},
-  };
-}
 
 composerProps = null;
-render(h(CreateBuildDialog, buildDialogProps()));
-assert.equal(composerProps.defaultProjectId, "project_1", "the build dialog passes its project seed to the composer");
-await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Start build" })); });
-assert.deepEqual(dialogCalls.map((call) => call.method), ["createCard"], "the submit creates the build card");
-assert.equal(window.localStorage.getItem(STORAGE_KEYS.lastProject), "project_1", "and persists the project the submit used");
-cleanup();
-
-// A projectless submit never writes: the old pick survives a card that could
-// not be created for want of a project.
-dialogCalls.length = 0;
-submittedProjectId = null;
-composerProps = null;
-render(h(CreateBuildDialog, { ...buildDialogProps(), activeProjectId: null, validProjectIds: [] }));
-assert.equal(composerProps.defaultProjectId, undefined, "no project to seed means the composer stays unseeded");
-await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Start build" })); });
-assert.deepEqual(dialogCalls, [], "a projectless submit creates nothing");
-assert.equal(window.localStorage.getItem(STORAGE_KEYS.lastProject), "project_1", "and leaves the previous pick intact");
-cleanup();
 
 submittedProjectId = "project_1";
 const trackProps = (config) => ({

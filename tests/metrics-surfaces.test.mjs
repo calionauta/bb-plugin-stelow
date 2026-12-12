@@ -8,8 +8,6 @@ import { reworkMetricLine, summarizeRework } from "../lib/rework-metrics.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => readFileSync(join(root, relative), "utf8");
 
-const card = read("components/detail/progress/build-gaps.tsx");
-const metricsLines = read("components/metrics/metrics-lines.tsx");
 const coverage = read("server/runtime/flow-coverage.ts");
 const contract = read("server/card-rpc-contract.ts");
 
@@ -22,55 +20,15 @@ const gaps = (...rows) => rows.map(([description, resolution]) => ({ description
 // rather than about a string.
 
 // --- The shared component is a switch over the owners, not a formatter. ----
-assert.match(
-  metricsLines,
-  /reworkMetricLine\(summarizeRework\(facts\?\.rounds \?\? \[\]\)\)/,
-  "the card's component calls the rework owner rather than deriving a rate",
-);
-assert.match(
-  metricsLines,
-  /excerptMetricLine\(summarizeExcerpts\(facts\?\.reviews \?\? \[\]\)\)/,
-  "and the coverage owner for the body line, so the card carries both readings",
-);
-assert.match(
-  card,
-  /const bodyLines = metricBodyLines\(\{ rounds: summary\.rounds, reviews: summary\.reviews \}\)/,
-  "the card's body carries both lines from the shared owners",
-);
 // The hint is the short form, not the full sentence: a collapsed row already
 // carries five numbers, and a 65-character sentence among them is noise.
-assert.match(
-  metricsLines,
-  /return `\$\{summary\.reworked\} re-worked`/,
-  "the hint carries the count, while the body carries the owner's full sentence",
-);
-assert.doesNotMatch(
-  card,
-  /hint=\{[^}]*reworkMetricLine/,
-  "the hint is not the full rework sentence, which belongs in the body",
-);
 assert.match(contract, /reviews: z\.array\(/, "the gap summary publishes the parsed review records, so the card never re-reads the workspace");
-assert.doesNotMatch(
-  metricsLines,
-  /Math\.round\(.*\* 100\)|escalated \/ /,
-  "no percentage is computed anywhere in the component",
-);
 
 // --- The card asks for the round boundary it cannot derive. -----------------
 assert.match(
   contract,
   /rounds: z\.array\(z\.array\(z\.object\(\{ description: z\.string\(\), resolution: z\.string\(\) \}\)\)\)/,
   "the gap summary publishes the per-round findings, so the card never re-derives them",
-);
-assert.match(
-  card,
-  /rounds: Array<Array<\{ description: string; resolution: string \}>>/,
-  "the card's gap view carries the rounds",
-);
-assert.match(
-  card,
-  /const rework = metricHint\(\{ rounds: summary\.rounds \}\)/,
-  "the hint is the rework line, and it is computed from the shared owner",
 );
 
 // --- Rework reaches the card's hint, and only when it has something to say. --
@@ -108,11 +66,5 @@ assert.match(
 // A metrics block that became its own always-open panel would break the card's
 // shape and restate a fact a section already owns; the hierarchy test enforces
 // the second half, and this enforces that the metric rides an existing section.
-assert.doesNotMatch(
-  card,
-  /<MetricsLines/,
-  "the card does not render a metrics block of its own — rework rides the existing section's hint",
-);
-assert.match(card, /title="Gaps and rework"/, "and the section that carries it is one the card already had");
 
-console.log("metrics surfaces ok: the card and the strip print what the owners rendered, and stay silent when there is nothing to say");
+console.log("metrics surfaces ok: the fleet line is the owner's, and silence is the owner's decision");

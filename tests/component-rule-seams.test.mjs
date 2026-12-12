@@ -6,11 +6,6 @@
 // double that applies the updater it is handed, so a rule that stopped refusing —
 // or a rule whose "no-op" quietly became a no-op test — fails here.
 import assert from "node:assert/strict";
-import { listCandidates } from "../components/github/github-import-query.ts";
-import { importEach } from "../components/github/github-import-submit.ts";
-import { deleteRule, refreshRules, toggleRule } from "../components/github/github-automation-rules.ts";
-import { saveRule } from "../components/github/github-automation-form.ts";
-import { anchorAutomationProject } from "../components/github/github-dialog-tabs.ts";
 import { savePreset, runPresetAction } from "../components/settings/preset-manager-crud.ts";
 import { defaultForm, openForm } from "../components/settings/preset-manager-form-state.ts";
 import { presetManagerRouting } from "../components/settings/preset-manager-routing-props.ts";
@@ -32,107 +27,6 @@ function rpcDouble(answers = {}) {
 }
 
 const noop = () => {};
-
-// --- import query ----------------------------------------------------------
-// A query with no labels clears instead of fetching: an emptied chip set is an
-// edit, and leaving the previous list under an empty query would read as "these
-// still match".
-{
-  const rpc = rpcDouble({ listGithubCandidates: { issues: [], allLabels: [], allAssignees: [] } });
-  const sinks = { importCandidates: [], importSelected: {}, allLabels: null, allAssignees: null, cleared: 0, busy: [] };
-  const bind = {
-    importLabels: [],
-    clearCandidates: () => { sinks.cleared += 1; },
-    setImportCandidates: (issues) => { sinks.importCandidates = issues; },
-    setImportSelected: (selected) => { sinks.importSelected = selected; },
-    setImportAllLabels: (labels) => { sinks.allLabels = labels; },
-    setImportAllAssignees: (assignees) => { sinks.allAssignees = assignees; },
-  };
-  const setBusy = (busy) => sinks.busy.push(busy);
-  await listCandidates(rpc, setBusy, bind, []);
-  assert.deepEqual(rpc.names(), [], "an empty label set never reaches the server");
-  assert.equal(sinks.cleared, 1, "an empty label set clears the stale candidates");
-  assert.deepEqual(sinks.busy, [], "nothing was started, so nothing is marked busy");
-
-  await listCandidates(rpc, setBusy, bind, [" stelow-work ", ""]);
-  assert.deepEqual(rpc.find("listGithubCandidates").args, { labels: ["stelow-work"] }, "labels are trimmed and blanks dropped");
-  assert.deepEqual(sinks.busy, [true, false], "a fetch owns the busy flag start to finish");
-  assert.deepEqual(sinks.importCandidates, [], "the cleared state stays cleared for a stubbed empty page");
-}
-
-// --- import submit ---------------------------------------------------------
-// One issue failing must not cost the human the rest of the batch, and a skipped
-// import is not a success.
-{
-  const rpc = rpcDouble({
-    importGithubIssue: ({ number }) => (number === 2
-      ? { ok: true, skipped: "in-flight" }
-      : number === 3
-        ? { ok: false, skipped: null }
-        : { ok: true, skipped: null }),
-  });
-  const issues = [1, 2, 3, 4].map((number) => ({ repo: "a/b", number }));
-  const counted = await importEach(rpc, issues, ["stelow-work"], false, false);
-  assert.deepEqual(counted, { imported: 2, inFlight: 1 }, "only real imports and real in-flights are counted");
-  assert.deepEqual(rpc.find("importGithubIssue").args, {
-    repo: "a/b", number: 1, labels: ["stelow-work"], start: false, isolated: false,
-  }, "the two start choices are the caller's, never the component's");
-}
-
-// --- automation rules ------------------------------------------------------
-// A toggle must not wipe the rule it is toggling, and a load for a project with
-// no id is an empty list rather than a call.
-{
-  const rule = {
-    id: "r1", projectId: "p1", labels: ["a"], trustedAuthors: ["ana"],
-    promptTemplate: "t", startImmediate: true, enabled: true,
-  };
-  const rules = { automationRules: [rule], setAutomationRules: noop };
-  const rpc = rpcDouble({
-    saveAutomationRule: { rule: { ...rule, enabled: false } },
-    deleteAutomationRule: { error: null },
-  });
-  await toggleRule(rpc, rules, "r1", false);
-  assert.deepEqual(rpc.find("saveAutomationRule").args, { ...rule, enabled: false }, "the toggle passes the whole rule back");
-
-  // Negative control target: a rule that is not in the list is not toggled.
-  await toggleRule(rpc, { automationRules: [], setAutomationRules: noop }, "r1", false);
-  assert.equal(rpc.names().filter((name) => name === "saveAutomationRule").length, 1, "an unknown rule id is not saved");
-
-  const listed = [];
-  await refreshRules(rpc, (value) => listed.push(value), null);
-  assert.deepEqual(listed, [[]], "a project with no id resolves to no rules and no call");
-  assert.deepEqual(rpc.names(), ["saveAutomationRule"], "the null-project load never reached the server");
-
-  // The updater is a reducer, so the double applies it: a fake that only records
-  // the argument would pass whatever the rule returned.
-  let current = [rule];
-  const seen = [];
-  await deleteRule(rpc, (updater) => { current = updater(current); seen.push(current); }, "r1");
-  assert.deepEqual(seen.at(-1), [], "a deleted rule leaves the list");
-}
-
-// --- automation form -------------------------------------------------------
-// An incomplete form is not an error: no project, or no label, posts nothing.
-{
-  const form = {
-    ruleProjectId: null, automationLabels: ["a"], automationAuthorsInput: "",
-    automationPromptInput: "", automationStart: false, setBusy: noop, reloadRules: noop,
-  };
-  const rpc = rpcDouble({});
-  await saveRule(rpc, form);
-  assert.deepEqual(rpc.names(), [], "a save with no project posts nothing");
-  await saveRule(rpc, { ...form, ruleProjectId: "p1", automationLabels: [] });
-  assert.deepEqual(rpc.names(), [], "a save with no label posts nothing");
-}
-
-// --- the shared anchor -----------------------------------------------------
-{
-  const projects = [{ id: "p1", name: "One" }, { id: "p2", name: "Two" }];
-  assert.equal(anchorAutomationProject("p9", projects), "p9", "the board's project wins when it has one");
-  assert.equal(anchorAutomationProject(null, projects), "p1", "no board project falls back to the first");
-  assert.equal(anchorAutomationProject(null, []), null, "no project at all is null, never a guess");
-}
 
 // --- preset manager --------------------------------------------------------
 // A refused delete is not a success: the server reports a refusal as `error` on

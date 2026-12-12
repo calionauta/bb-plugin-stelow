@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { loadComponent, renderTree, treeText, walk } from "./helpers/render-component.mjs";
-import { codeOf } from "./helpers/source-code.mjs";
 import * as bucketOrder from "../lib/bucket-order.mjs";
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (path) => readFileSync(join(root, path), "utf8");
 
 const GALLERY = "components/board/card-gallery.tsx";
 
@@ -181,23 +174,4 @@ test("BucketGalleryButton opens its gallery carrying the createAction it was giv
   assert.equal(treeText(offered[0]).trim(), createAction.label);
   offered[0].props.onClick();
   assert.equal(runs, 1, "the action reaching the dialog must be the one the host passed");
-});
-
-// Why this is a source pin: the parked default lives in the open-reset of a hook
-// inside a .tsx module, and the regression is invisible in any render of the
-// dialog — `resetOnOpen` runs on every open and silently puts "started" back, so
-// the empty Bucket's own action would create a card that leaves the Bucket. Only
-// the reset's own text catches that; the render pins above cannot.
-test("the composer's open reset keeps the parked default the empty Bucket asks for", () => {
-  const source = codeOf(read("components/creation/create-build-dialog.tsx"));
-  assert.match(
-    source,
-    /useState\(defaultStartImmediately\)/,
-    "the composer's first render must start from the host's default",
-  );
-  assert.match(
-    source,
-    /function resetOnOpen\(\) \{\s*setStartImmediately\(defaultStartImmediately\)/,
-    "and its every-open reset must restore that same default, never `true`",
-  );
 });
