@@ -14,13 +14,10 @@ import { withoutUndefined } from "../../../lib/workflow-config.mjs";
 import { resolveKnobInput } from "../../../lib/workflow-config.mjs";
 import { rpcContract } from "../../rpc-contract.js";
 import { registerRpcHandlers } from "../composition.js";
-import { workflowIdForName } from "../../../lib/workflow-state-identity.mjs";
 import {
   legacyLabelForGates,
   normalizeReviewGates,
 } from "../../../lib/review-gates.mjs";
-import { seedWorkflow } from "../workflow-seeding.js";
-import { findSingleLegacyStateDir } from "../workflow-state.js";
 import { buildProjectReleases } from "../release-surfaces.js";
 import { flowMetrics } from "../flow-metrics.js";
 import { buildFlowCoverage } from "../flow-coverage.js";
@@ -40,7 +37,6 @@ const EMPTY_COVERAGE: FlowCoverage = {
 };
 
 type FlowMetricsInput = Parameters<typeof flowMetrics>[1];
-import { startWorkflowPrompt } from "../start-workflow-prompt.js";
 import { createCardByWorkerThread } from "../thread-card-lookup.js";
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import type { z } from "zod";
@@ -154,8 +150,6 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
     reseedCard: gates.reseedCard,
     promoteCard: cards.promoteCard,
     answerQuestions: gates.answerQuestions,
-    startWorkflow: startWorkflow(deps),
-    ensureWorkflow: ensureWorkflow(deps),
     listCards: cards.cards.handlers.listCards,
     cardByWorkerThread: createCardByWorkerThread(
       core.ledger.getCardByWorkerThread,
@@ -166,7 +160,6 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
     qualitySeal: gates.qualitySeal,
     ...cards.researchTrack,
     answerExpiredQuestions: gates.answerExpiredQuestions,
-    advance: advanceStage(deps),
     ...core.presetServer.handlers,
     ...host.platform,
   };
@@ -268,112 +261,3 @@ const DEFAULT_BOARD_WORKFLOW_DEFAULTS: BoardWorkflowDefaults = {
   reviewMode: "Auto",
   reviewGates: [],
 };
-
-/** Spawn the workflow thread that shapes and executes a free-text request. */
-function startWorkflow(deps: RpcSurfacesDeps) {
-  const { core } = deps;
-  return async function startWorkflowThread({
-    projectId,
-    prompt,
-  }: {
-    projectId: string | null;
-    prompt: string;
-  }) {
-    if (!projectId) {
-      throw new Error("A workflow needs a project to run in.");
-    }
-    const thread = await core.workers.spawnWorkflow({
-      projectId,
-      environment: { type: "project-default" },
-      title: `Stelow: ${prompt.slice(0, 70)}`,
-      prompt: startWorkflowPrompt(prompt),
-    });
-    return { threadId: thread.id };
-  };
-}
-
-/** Seed (or adopt) the workflow a named board column tracks. */
-function ensureWorkflow(deps: RpcSurfacesDeps) {
-  const { core } = deps;
-  const { bb } = core;
-  return async function ensureWorkflowSeeded({
-    projectId,
-    name,
-    intent,
-  }: {
-    projectId: string | null;
-    name: string;
-    intent: string;
-  }) {
-    if (!projectId) {
-      return {
-        rootPath: null,
-        statePath: null,
-        error: "Project workspace path is unavailable.",
-      };
-    }
-    const rootPath = await core.projectRoot(bb, projectId);
-    if (!rootPath) {
-      return {
-        rootPath: null,
-        statePath: null,
-        error: "Project workspace path is unavailable.",
-      };
-    }
-    const result = await seedWorkflow(
-      bb,
-      rootPath,
-      workflowIdForName(name),
-      name,
-      intent,
-    );
-    if (result.error) return { rootPath, statePath: null, error: result.error };
-    bb.realtime.publish("board-changed", { reason: "seeded" });
-    return { rootPath, statePath: result.statePath, error: null };
-  };
-}
-
-/**
- * Advance the project's own stage. The board's stage is a different contract
- * from a card's (a valid index, not a valid stage artifact), so it gets its
- * own handler rather than the card advance.
- */
-function advanceStage(deps: RpcSurfacesDeps) {
-  const { bb, core } = deps;
-  return async function advanceProjectStage({
-    projectId,
-    stage,
-  }: {
-    projectId: string | null;
-    stage: string;
-  }) {
-    if (!projectId) {
-      return { stage: "", stdout: "", error: "Project workspace path is unavailable." };
-    }
-    const rootPath = await core.projectRoot(bb, projectId);
-    if (!rootPath) {
-      return { stage: "", stdout: "", error: "Project workspace path is unavailable." };
-    }
-    const legacy = findSingleLegacyStateDir(rootPath);
-    if (legacy.kind === "ambiguous") {
-      return {
-        stage,
-        stdout: "",
-        error: `${legacy.count} cardless workflows under .stelow — leave exactly one to advance it from the CLI.`,
-      };
-    }
-    const stateDir = legacy.kind === "single" ? legacy.stateDir : null;
-    const guard = await core.ensureProjectArtifacts(bb, rootPath, stateDir ?? undefined);
-    if (guard) return { stage, stdout: "", error: guard };
-    const result = await core.runHelper(["advance", stage], rootPath, stateDir ?? undefined);
-    if (result.code !== 0) {
-      return {
-        stage,
-        stdout: result.stdout,
-        error: result.stderr || "stelow advance failed",
-      };
-    }
-    bb.realtime.publish("board-changed", { stage });
-    return { stage, stdout: result.stdout, error: null };
-  };
-}
