@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.1.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.0.2...v1.1.0) (2026-12-12)
+
+
+### Features
+
+* notice a frozen pin, and prove the vendored copy is the one it names ([a8cccdc](https://github.com/calionauta/bb-plugin-stelow/commit/a8cccdc3726cf0f0ece88d9e46b9d94f9732b3f7))
+
 ## [1.0.2](https://github.com/calionauta/bb-plugin-stelow/compare/v1.0.1...v1.0.2) (2026-12-12)
 
 
