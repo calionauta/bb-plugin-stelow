@@ -1,0 +1,49 @@
+name: stelow pin freshness
+
+# The pin is frozen on purpose: upstream deleted `scripts/stelow`, so a stale pin
+# fails nothing. This is the only thing that notices, and it says so in an issue
+# instead of a red run nobody reads.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          node scripts/check-stelow-freshness.mjs | tee /tmp/freshness.txt
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - if: steps.check.outputs.code == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="stelow pin lags upstream"
+          body="$(cat <<TXT
+          $(cat /tmp/freshness.txt)
+
+          \`data/stelow-source.json\` is the pin, and \`data/stelow\` is the last copy of the
+          state machine upstream deleted (stelow#142). Move the pin only on purpose:
+          re-run \`node scripts/sync-stelow-assets.mjs\`, which rewrites the pin, the fork
+          ledger and the vendored hash together, then \`npm run reload\`.
+          TXT
+          )"
+          existing=$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+      - if: steps.check.outputs.code == '1'
+        run: |
+          echo "::error::the freshness check could not reach GitHub; the pin state is unknown"
+          exit 1
