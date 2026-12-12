@@ -28,20 +28,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="stelow pin lags upstream"
-          body="$(cat <<TXT
-          $(cat /tmp/freshness.txt)
-
-          \`data/stelow-source.json\` is the pin, and \`data/stelow\` is the last copy of the
-          state machine upstream deleted (stelow#142). Move the pin only on purpose:
-          re-run \`node scripts/sync-stelow-assets.mjs\`, which rewrites the pin, the fork
-          ledger and the vendored hash together, then \`npm run reload\`.
-          TXT
-          )"
+          {
+            cat /tmp/freshness.txt
+            echo
+            echo '`data/stelow-source.json` is the pin, and `data/stelow` is the last copy'
+            echo 'of the state machine upstream deleted (stelow#142). Move the pin on purpose:'
+            echo 're-run `node scripts/sync-stelow-assets.mjs`, which rewrites the pin, the'
+            echo 'fork ledger and the vendored hash together, then `npm run reload`.'
+          } > /tmp/body.txt
           existing=$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number')
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
+            gh issue comment "$existing" --body-file /tmp/body.txt
           else
-            gh issue create --title "$title" --body "$body"
+            gh issue create --title "$title" --body-file /tmp/body.txt
           fi
       - if: steps.check.outputs.code == '1'
         run: |
