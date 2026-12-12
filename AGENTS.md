@@ -75,9 +75,9 @@ Conventional commits: `type: subject`, English, imperative. Only `feat`, `fix`,
 
 ## Feature inventory
 
-`FEATURES.md` lists every user-facing feature by job — one entry each: behaviour,
-the refusal it names, owner path, and the test where one exists. A feature commit
-updates it, the prose and the docs; docs in `docs/` are linked from README or
+`FEATURES.md` lists every user-facing feature by job — one line each: what the
+person sees, the refusal it names, no owner path or symbol (they rot). A feature
+commit updates it and the docs; `docs/` guides are linked from README or
 `FEATURES.md`.
 
 Decisions live in `ARCHITECTURE.md`, one line each, naming the symbol that expires
