@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.0.1](https://github.com/calionauta/bb-plugin-stelow/compare/v1.0.0...v1.0.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* register only the RPC handlers the contract declares ([a0e924d](https://github.com/calionauta/bb-plugin-stelow/commit/a0e924dd29041be08bbd3d7e2c2148e254081a8e))
+
 ## [1.0.0](https://github.com/calionauta/bb-plugin-stelow/compare/v0.106.1...v1.0.0) (2026-12-11)
 
 
