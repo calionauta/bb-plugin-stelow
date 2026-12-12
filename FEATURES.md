@@ -132,7 +132,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Stage section.** One section: the timeline of where the card is plus the runs that belong to no scope, replacing three siblings.
 - **Workflow progress.** sits beside the stage section and never pretends to be it. Its scope rows are the one place a scope's work is read.
 - **Progress detail.** Scope/task bars with counts, never percentages; "which scope is running" is named once as "Doing now".
-- **Scope sync refuses rather than running untracked.** Entering execution with zero synced scopes while the spec carries scope blocks refuses loudly (`diagnoseScopeSync` in `lib/spec-scope-reader.mjs`, `doneEligibility` in `lib/completion.mjs`): human headings are refused with the rewrite plus `bb stelow…
+- **Scope sync refuses rather than running untracked.** Entering execution with zero synced scopes while the spec carries scope blocks refuses loudly (`diagnoseScopeSync` in `lib/spec-scope-reader.mjs`): human headings are refused with the rewrite plus `bb stelow…
 - **Scope evidence and status.** Workers mark scopes through `bb stelow scope <start|done>` (single writer; terminality, containment and dependency order validated before commit).
 - **Files named in your request.** Only paths the request spells out that exist in the workspace — never a basename guess — six at most, and nothing when the request names none.
 - **Artifact viewer.** Read-only Markdown/source render, quote-a-passage excerpts, batch comment, inline gate answers.
@@ -216,7 +216,6 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **`bb stelow review` (opt-in, `lib/review-verdict.mjs`).** Independent review on explicit invocation only — no band default, no silent fallback; without a designated reviewer preset it refuses with setup instructions and never borrows the worker preset, which would recreate self-review.
 - **Gate pre-reviews.** Advancing into gate/int-gate/plan-gate with a reviewer designated fires one hidden review of the gate's artifact as a card comment.
 - **`bb stelow criteria` (opt-in, `lib/skill-criteria.mjs`).** Scores an artifact against its skill's structured `criteria:` block; presence and counts stay with deterministic validators.
-- **`bb stelow verify-tasks` (advisory, `lib/task-evidence.mjs`).** A judge per completed task asks whether the working diff shows evidence, through the artifact-criteria point.
 - **`bb stelow gap-triage` (advisory, `lib/gap-registry.mjs`).** A judge per escalated gap, reading the critique plus the working diff — never the gap wording alone — with a missing diff named in the report.
 - **Generation preset designation.** One singleton for disposable bursts, refused at the save boundary when its provider declares only `full` — a disposable never spawns with full permission, so that designation would guarantee a dead burst.
 - **Reviewer preset designation.** One singleton marked as artifact reviewer (different model family, low reasoning, restrictive permission; full coerced to accept-edits); deleting the preset clears the designation by cascade.
