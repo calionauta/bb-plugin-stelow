@@ -50,10 +50,12 @@ export type BucketTriageDeps = {
  * A card is a candidate when it is parked in the bucket. The board's read
  * carries the whole board, so this is the filter that keeps the sweep to the
  * cards the reader can actually act on — flagging a running card as a duplicate
- * would be advice nobody can take.
+ * would be advice nobody can take. Kind is not part of it: the check reads the
+ * parked rows whatever track they arrived on, and the build-only clause that
+ * used to sit here emptied the sweep once the build track was removed.
  */
-function parkable(card: BucketTriageCard & { status?: string; kind?: string }): boolean {
-  return card.status === BUCKET_STATUS && (card.kind ?? "build") === "build";
+function parkable(card: BucketTriageCard & { status?: string }): boolean {
+  return card.status === BUCKET_STATUS;
 }
 
 /**
@@ -95,7 +97,7 @@ export function createBucketTriageHandler(deps: BucketTriageDeps) {
     rootFor: deps.rootFor,
   });
   return async ({ projectId }: { projectId?: string | null }): Promise<BucketTriagePayload> => {
-    const read = await deps.listCards({ projectId: projectId ?? null, kind: "build" });
+    const read = await deps.listCards({ projectId: projectId ?? null });
     const cards = read.cards.filter(parkable);
     if (cards.length === 0) {
       return {
