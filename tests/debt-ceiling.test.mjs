@@ -90,11 +90,12 @@ test("the untested touch-target and cursor rules cannot grow", () => {
   //
   // Lowered 83 -> 82 (2026-10-18): the question stepper's step dots became the shared
   // `ui/Button`. Lowered 81 -> 62 with the Build board removal: its panels, tiles, stage
-  // controls and execution rows were 19 of the raw buttons counted here. If this number is
-  // ever lowered again, the reason goes here.
+  // controls and execution rows were 19 of the raw buttons counted here. Lowered 62 -> 54 by
+  // the same removal's orphans (the GitHub import/automation dialogs, the build create dialog,
+  // the worktree cleanup row). If this number is ever lowered again, the reason goes here.
   assert.ok(
-    buttons >= 62,
-    `the census sees the raw buttons (found ${buttons}, expected at least 62) — a lower number `
+    buttons >= 54,
+    `the census sees the raw buttons (found ${buttons}, expected at least 54) — a lower number `
     + "means this scan stopped matching, not that the tree has fewer buttons",
   );
   assert.ok(
