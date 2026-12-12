@@ -92,7 +92,10 @@ for (const owner of scopeReads) {
 // here is how a second, unresolvable state directory gets created.
 const normalizedServerSource = serverSource.replace(/\s+/g, " ");
 const seedOwners = [...normalizedServerSource.matchAll(/seedWorkflow\( ?(?:bb|deps\.bb), [^,]+, ([^,]+),/g)].map((match) => match[1].trim());
-assert.ok(seedOwners.length >= 3, "every seed call site is covered by this contract");
+// Two call sites remain: the card create (an id) and the gate surfaces (a card).
+// The wiring's `ensureWorkflow` handler was one of them until 1.0.0 dropped its
+// contract method; the floor moves with the call sites, the rule does not.
+assert.ok(seedOwners.length >= 2, "every seed call site is covered by this contract");
 for (const owner of seedOwners) {
   assert.ok(
     /(\.id|Id|cardId)$/.test(owner) || owner.startsWith("workflowIdForName("),
