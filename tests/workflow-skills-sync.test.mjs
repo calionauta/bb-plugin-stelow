@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { syncWorkflowSkills, WORKFLOW_SKILLS } from "../lib/workflow-skills-sync.mjs";
+import { HOST_OWNED_SKILLS } from "../lib/skills-sync-diff.mjs";
 
 // Guard: if GitHub is unreachable (offline/CI), skip rather than fail — the
 // offline invariants (idempotence, no-op on second run) still run when online.
@@ -38,10 +39,15 @@ try {
 
   assertCleanSync(first, "first sync");
   assert.ok(first.created.length > 0, "first sync created files");
-  assert.ok(existsSync(join(target, "stelow-workflow-orchestrator", "SKILL.md")), "orchestrator SKILL.md present");
+  // Host-owned skills are never staged: upstream deleted them in stelow#142 and
+  // this host keeps them, so a sync must leave the target without them and
+  // still ship a mirrored skill with the right nesting.
+  for (const skill of HOST_OWNED_SKILLS) {
+    assert.ok(!existsSync(join(target, skill)), `${skill} is host-owned, never staged`);
+  }
   assert.ok(
-    existsSync(join(target, "stelow-workflow-orchestrator", "references", "transitions.md")),
-    "orchestrator references/transitions.md present (correct nesting)",
+    existsSync(join(target, "stelow-workflow-shape-up", "SKILL.md")),
+    "a mirrored skill lands with correct nesting",
   );
 
   // Second run must be a no-op (state file skip) — no re-download, no churn.

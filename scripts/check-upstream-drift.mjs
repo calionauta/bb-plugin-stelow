@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchTreeBlobs } from "../lib/skills-sync-fetch.mjs";
 import {
-  EXECUTION_ASSET_PREFIXES, SINGLE_FILES, applyAllowlist, diffFileMaps,
+  EXECUTION_ASSET_PREFIXES, SINGLE_FILES, applyAllowlist, diffFileMaps, isHostOwnedPath,
   localGitBlobSha, readPinnedStelowSource, readUpstreamForks, walk,
 } from "../lib/skills-sync-diff.mjs";
 
@@ -46,6 +46,7 @@ function collectLocalMap(remote) {
   for (const { rel, abs } of walk(skillsDir)) {
     const [skill] = rel.split("/");
     if (!skill.startsWith("stelow-")) continue;
+    if (isHostOwnedPath(`skills/${rel}`)) continue;
     local.set(`skills/${rel}`, localGitBlobSha(abs));
   }
   for (const { repoPath, localRel, optional = false } of SINGLE_FILES) {
@@ -84,7 +85,13 @@ try {
   }
   const remote = collectRemoteMap(blobs);
   const { local, missing } = collectLocalMap(remote);
-  const { listed, unlisted, stale } = applyAllowlist([...missing, ...diffFileMaps(local, remote)], allowlist);
+  // An asset upstream deleted stays as a frozen local copy: the catalogs this
+  // host ships still name some of them. Extra-local assets are therefore not
+  // drift; a modified or missing one still is.
+  const diffs = [...missing, ...diffFileMaps(local, remote)].filter(
+    ({ path, kind }) => kind !== "extra-local" || !EXECUTION_ASSET_PREFIXES.some((prefix) => path.startsWith(prefix))
+  );
+  const { listed, unlisted, stale } = applyAllowlist(diffs, allowlist);
   for (const entry of listed) console.log(`  allowlisted ${entry.kind} ${entry.path} — ${entry.reason.slice(0, 80)}`);
   for (const path of stale) console.log(`  stale allowlist entry (drift healed upstream, drop it): ${path}`);
   if (unlisted.length > 0) {
