@@ -56,7 +56,13 @@ jobs:
           # (the vendored recipes and schemas the contracts are checked
           # against). The script pins the revision and syncs everything the
           # pin names, including the execution assets.
-          node scripts/sync-stelow-assets.mjs --from-checkout upstream
+          # The script's own refusal carries the cause; lift it into the
+          # annotation so the checks tab says why without opening the log.
+          if ! out=$(node scripts/sync-stelow-assets.mjs --from-checkout upstream 2>&1); then
+            printf '%s\n' "$out"
+            fail "$(printf '%s\n' "$out" | grep -E '^ *error: ' | tail -1 | sed 's/^ *error: //')"
+          fi
+          printf '%s\n' "$out"
       - name: Verify the candidate
         run: |
           npm ci
