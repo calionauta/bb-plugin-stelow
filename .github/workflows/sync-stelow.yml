@@ -3,8 +3,12 @@ name: sync Stelow
 on:
   repository_dispatch:
     types: [stelow-release]
-  schedule:
-    - cron: "41 5 * * *"
+  # Paused while the pin cannot follow stelow#142: the run fails by design every
+  # morning and buries a real breakage in the same red. The lag stays visible in
+  # stelow-pin-freshness.yml's weekly issue; re-enable with the port in
+  # docs/stelow-upstream-ports.md.
+  # schedule:
+  #   - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,11 +38,18 @@ jobs:
           cache: npm
       - name: Synchronize one immutable upstream revision
         run: |
-          test -z "$(git -C upstream status --porcelain)"
-          test -f upstream/scripts/stelow
-          test -f upstream/product-strategies.json
-          test -f upstream/package.json
-          test "$(find upstream/skills -mindepth 1 -maxdepth 1 -type d -name 'stelow-*' | wc -l)" -gt 0
+          fail() { echo "::error::$1"; exit 1; }
+          [ -z "$(git -C upstream status --porcelain)" ] ||
+            fail "the upstream checkout is dirty — the pin must name a committed revision"
+          for required in product-strategies.json package.json; do
+            [ -f "upstream/$required" ] ||
+              fail "upstream $(node -p 'require("./upstream/package.json").version') is missing $required — the sync cannot pin this revision"
+          done
+          [ "$(find upstream/skills -mindepth 1 -maxdepth 1 -type d -name 'stelow-*' | wc -l)" -gt 0 ] ||
+            fail "upstream/skills has no stelow-* skill — the sync would prune every skill"
+          # scripts/stelow is deliberately not required here: upstream removed it
+          # with the stage machine (stelow#142) and the sync's own refusal names
+          # the consequence better than a bare test can.
           # One implementation, shared with the manual path. This used to be a
           # hand-copied block in YAML and had already drifted: it refreshed
           # skills, the helper and the catalogs but never data/stelow-assets
