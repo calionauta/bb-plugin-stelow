@@ -2,6 +2,8 @@
 
 export const STATE_FILE: string;
 export const CORE_SKILLS: string[];
+export const HOST_OWNED_SKILLS: readonly string[];
+export function isHostOwnedPath(repoPath: string): boolean;
 export const WORKFLOW_SKILLS: string[];
 export interface SingleFileSpec {
   repoPath: string;

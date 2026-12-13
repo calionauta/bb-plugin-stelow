@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,27 +37,31 @@ function assertVendoredHelper() {
 }
 
 try {
+  // stelow#142 deleted scripts/stelow, so the pinned revision has no helper to
+  // fetch. The copy already on disk is the frozen last one: an absent remote file
+  // preserves it rather than failing the run or deleting it.
+  const frozen = "# frozen last copy of the stelow helper\n";
+  writeFileSync(join(root, "data", "stelow"), frozen);
+
   const first = await syncHelperScript(root, { log: () => {} });
   assertCleanSync(first, "first sync");
-  assert.ok(first.created.length > 0 || first.updated.length > 0, "first sync writes data/stelow");
-  const written = readFileSync(join(root, "data", "stelow"), "utf8");
-  assert.ok(written.includes("do_advance"), "synced helper contains advance");
-  assert.ok(written.includes("STELOW_STATEDIR"), "synced helper supports per-workflow dirs");
+  assert.equal(readFileSync(join(root, "data", "stelow"), "utf8"), frozen, "an absent remote helper preserves the frozen copy");
+  assert.equal(first.updated.includes("scripts/stelow"), false, "no helper update is claimed");
+  assert.equal(first.created.includes("scripts/stelow"), false, "no helper create is claimed");
   const pkg = JSON.parse(readFileSync(join(root, "data", "stelow-package.json"), "utf8"));
   assert.match(pkg.version, /^\d+\.\d+\.\d+/, "synced upstream package carries a semver version");
   const source = JSON.parse(readFileSync(join(root, "data", "stelow-source.json"), "utf8"));
   assert.equal(pkg.version, source.version, "synced package version matches the pinned source manifest");
 
   // Second run must be a no-op (state sha match) — no re-download, no churn.
-  const before = readFileSync(join(root, "data", "stelow"), "utf8");
   const second = await syncHelperScript(root, { log: () => {} });
   assertCleanSync(second, "second sync");
   assert.equal(second.created.length, 0, "second sync creates nothing");
   assert.equal(second.updated.length, 0, "second sync updates nothing");
   assert.equal(second.changed, false, "second sync reports unchanged");
-  assert.equal(readFileSync(join(root, "data", "stelow"), "utf8"), before, "second sync touches nothing");
+  assert.equal(readFileSync(join(root, "data", "stelow"), "utf8"), frozen, "second sync touches nothing");
 
-  console.log("helper sync test ok: data/stelow + upstream version synced from calionauta/stelow, idempotent on second run");
+  console.log("helper sync test ok: frozen helper preserved over an absent upstream file, package version synced, idempotent on second run");
 } catch (err) {
   const msg = String(err && err.message ? err.message : err);
   if (UNAVAILABLE.test(msg)) {
