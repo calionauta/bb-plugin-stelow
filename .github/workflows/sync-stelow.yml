@@ -3,12 +3,12 @@ name: sync Stelow
 on:
   repository_dispatch:
     types: [stelow-release]
-  # Paused while the pin cannot follow stelow#142: the run fails by design every
-  # morning and buries a real breakage in the same red. The lag stays visible in
-  # stelow-pin-freshness.yml's weekly issue; re-enable with the port in
-  # docs/stelow-upstream-ports.md.
-  # schedule:
-  #   - cron: "41 5 * * *"
+  # Daily, now that the pin can follow stelow#142: the four stage skills are
+  # host-owned (lib/skills-sync-diff.mjs HOST_OWNED_SKILLS), so a sync stages
+  # every other skill and never touches them. A green run with no PR means the
+  # pin is current; stelow-pin-freshness.yml still reports the lag weekly.
+  schedule:
+    - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:
