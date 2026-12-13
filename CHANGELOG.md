@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.1.1](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.0...v1.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **sync:** forward the refusal's reason through the helper sync ([#597](https://github.com/calionauta/bb-plugin-stelow/issues/597)) ([e6f5776](https://github.com/calionauta/bb-plugin-stelow/commit/e6f57768c290a8083bb21eeaf80b178e3620ff41))
+* **sync:** name the reason it refuses a post-[#142](https://github.com/calionauta/bb-plugin-stelow/issues/142) revision, and stop the daily red ([#594](https://github.com/calionauta/bb-plugin-stelow/issues/594)) ([7d6228a](https://github.com/calionauta/bb-plugin-stelow/commit/7d6228a7dc9fd1d84faf0f05a1d0b8b3b128d30a))
+* **sync:** the four stage skills are host-owned, so the pin can follow 0.88.13+ ([#598](https://github.com/calionauta/bb-plugin-stelow/issues/598)) ([5087d84](https://github.com/calionauta/bb-plugin-stelow/commit/5087d84805d11f8afa0c94d067d928d58f7c1630))
+* **sync:** the guard that killed every run silently, and the reason the sync refuses ([#596](https://github.com/calionauta/bb-plugin-stelow/issues/596)) ([1897d28](https://github.com/calionauta/bb-plugin-stelow/commit/1897d28e9cc77b49a367af4d4fdf11b10e76b3a4))
+
 ## [1.1.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.0.2...v1.1.0) (2026-12-12)
 
 
