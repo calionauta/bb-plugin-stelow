@@ -14,8 +14,35 @@ test beside it in `tests/`.
 stage machine, keep the skills", 2026-12-11). `data/stelow` is the frozen last
 copy of it (`stelow@1c2c0422`), so a state-machine rule is fixed **here** and the
 records below stand as the history of what the methodology owed while the sync
-was live. `skills/` still syncs from upstream, and a methodology change still
-belongs there.
+was live. A methodology change still belongs upstream — but this plugin's
+`skills/` cannot move to that revision either, so the pin stays put until the
+host owns the stage machine.
+
+### The pin cannot follow 0.88.13+ yet
+
+`data/stelow-source.json` stays at `0.88.12-alpha` / `1c2c0422`, the last
+revision whose skill tree this plugin can run. At `8ed6e2e` (0.88.16-alpha)
+upstream removed or rewrote three things this host still reads:
+
+- **`scripts/stelow`** — `SINGLE_FILES` requires it, so the sync throws
+  `no scripts/stelow in repo tree` before it can pin anything. That refusal is
+  the reason `sync Stelow` is red, and it is deliberate: the same run would then
+  prune the next two items.
+- **`skills/stelow-workflow-{entry,orchestrator,router,scope-executor}`** —
+  `lib/plugin-paths.mjs` resolves the plugin root by
+  `skills/stelow-workflow-orchestrator/references/transitions.md`, the one read
+  that must never fail; `lib/first-turn-contract.mjs` names `-entry` and
+  `-router` as the sanctioned first reads; `tests/fresh-install.test.mjs`
+  asserts both survive.
+- **106 skill files, −20 196 lines** — the methodology a worker reads would name
+  stages the board no longer advances.
+
+The port, in the order that keeps the tree runnable: resolve the root marker from
+a path this plugin owns (bundled `data/`), then own the four stage skills here
+instead of syncing them, then drop `scripts/stelow` from `SINGLE_FILES` or keep
+`data/stelow` as a frozen host file. Only then can the pin move — and until it
+does, the sync refuses with that reason attached rather than silently parking a
+revision the board cannot run.
 
 ## 1. The scope-close refusal names no command
 
