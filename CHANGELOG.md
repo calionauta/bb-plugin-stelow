@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.1.4](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.3...v1.1.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* stop flagging every new card's own preset as a change of mind ([#607](https://github.com/calionauta/bb-plugin-stelow/issues/607)) ([342ffd7](https://github.com/calionauta/bb-plugin-stelow/commit/342ffd785f77e7cc952423179bdbd44bf7003bdf))
+
 ## [1.1.3](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.2...v1.1.3) (2026-12-14)
 
 
