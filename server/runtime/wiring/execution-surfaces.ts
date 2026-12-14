@@ -17,7 +17,6 @@ import { createBoundaryVersionReader } from "../../execution-boundary.js";
 import { createExecutionLifecycle } from "../../execution-lifecycle.js";
 import { createExecutionReconcile } from "../../execution-reconcile.js";
 import { createPublicationReconcile } from "../../publication-reconcile.js";
-import { createScopeMapReader } from "../../scope-map-reader.js";
 import { createWorktreeCleanup } from "../../worktree-cleanup.js";
 import { approveScopeMapOnCard, type ScopeMapApprovalDeps } from "../../scope-map-approval.js";
 import { researchRoundSpawner } from "./research-round-wiring.js";
@@ -54,7 +53,6 @@ export type ExecutionSurfaceDeps = {
 export function createExecutionSurfaces(deps: ExecutionSurfaceDeps) {
   const { core, gates, boundary } = deps;
   const executionNative = buildNative(core);
-  const scopeMaps = createScopeMapReader(core.bb);
   const executionLifecycle = buildLifecycle(core, executionNative);
   boundary.bind({
     routeAnswerContinuation: executionLifecycle.routeAnswerContinuation,
@@ -65,7 +63,6 @@ export function createExecutionSurfaces(deps: ExecutionSurfaceDeps) {
     executionNative,
     executionLifecycle,
     executionReconcile,
-    scopeMaps,
     approval: buildScopeMapApproval(core),
     worktreeCleanup: buildWorktreeCleanup(core),
     ...buildThreadSync(core),

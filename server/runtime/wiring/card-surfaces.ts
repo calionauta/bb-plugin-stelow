@@ -188,8 +188,6 @@ function buildCardDetail(core: RuntimeCore, execution: ExecutionSurfaces) {
     executionLifecycle: execution.executionLifecycle,
     stalenessForQuestions: core.stalenessForQuestions,
     ...artifactReadDeps(core),
-    scopeXray: execution.scopeMaps.scopeXray,
-    scopeDraft: execution.scopeMaps.scopeDraft,
     cardNotFound: core.ERRORS.cardNotFound,
   });
 }
