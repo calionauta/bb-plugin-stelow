@@ -94,6 +94,7 @@ const FAILABLE_CONSTRAINT = {
   "table-rows": (check) => Number.isFinite(check.min) && check.min > 0,
   "table-columns": (check) => Array.isArray(check.names) && check.names.length > 0,
   "gap-registry": () => true,
+  "option-sketches": (check) => Number.isFinite(check.min) && check.min > 0,
 };
 for (const contract of ALL_CONTRACTS) {
   for (const check of everyCheck(contract)) {

@@ -5,11 +5,12 @@ import {
   tableHeaders,
   sectionItemCount,
   fieldBlockCount,
+  optionSketches,
   validateArtifact,
   validateSubstep,
   sealStatus,
 } from "../lib/artifact-validation.mjs";
-import { contractForSubstep, JTBD_CONTRACTS } from "../lib/artifact-contracts.mjs";
+import { contractForExplore, contractForSubstep, JTBD_CONTRACTS } from "../lib/artifact-contracts.mjs";
 import { findInvalidSubsteps, researchVerifyReport, researchVerifyText } from "../lib/research-artifacts.mjs";
 
 const INDEX = "# Research index\n\n## Opportunities\n\n- [ ] Something\n";
@@ -247,6 +248,33 @@ assert.ok(
 assert.ok(
   hasCode(validateSubstep("job-map-steps", MAP_HEADER + stepRow(1) + "\n" + pad(600)), "missing-table-rows"),
   "one step fails",
+);
+
+// Option sketches: the interface gate reviews wireframes, so an option written
+// only as prose is a gap the contract must name.
+const sketchBody = [
+  "## Option A — Stack",
+  "```",
+  "[ board ]",
+  "```",
+  "## Option B — Pyramid",
+  "```",
+  "+--+",
+  "```",
+].join("\n");
+assert.deepEqual(
+  optionSketches(sketchBody).map((option) => option.fenced),
+  [true, true],
+  "each option heading's sketch is found",
+);
+const proseOnly = sketchBody.replace(/```[\s\S]*?```/g, "");
+assert.ok(
+  validateArtifact(`${proseOnly}\n\n${pad(300)}`, contractForExplore("interface-contrast")).failures.some((failure) => failure.code === "missing-sketches"),
+  "options with no wireframe fail the contract",
+);
+assert.ok(
+  validateArtifact(`${proseOnly}\n\n${pad(900)}`, contractForExplore("interface-alternatives")).failures.some((failure) => failure.code === "missing-sketches"),
+  "interface alternatives demand a sketch per option too",
 );
 
 // Wiring: depth failures flow through findInvalidSubsteps into verify text.

@@ -70,12 +70,18 @@ test("the explore prompt hands the worker its technique's type as a value", () =
     ...base,
     stage: { id: "interface-contrast", label: "Interaction contrast", skill: "stelow-workflow-interface-contrast" },
   });
-  assert.match(contrast, /- <diagram>: `flowchart` — decision → each option → what picking it commits/);
+  assert.match(contrast, /- <diagram>: none\n/, "the interface techniques draw nothing: their sketch is the visual");
   assert.ok(contrast.includes("one ```mermaid fence of that type"), "the step names the fence it wants");
   assert.ok(
     contrast.includes("never a re-listing of its headings"),
     "the step forbids the diagram that only copies the headings",
   );
+
+  const scope = exploreWorkerPrompt({
+    ...base,
+    stage: { id: "scope-mapping", label: "Scope mapping", skill: "stelow-workflow-scope-mapping" },
+  });
+  assert.match(scope, /- <diagram>: `flowchart` — slice → what depends on it/, "a scope map gets its flow");
 
   const unplanned = exploreWorkerPrompt({
     ...base,
