@@ -34,11 +34,6 @@ export const stelowCliCommands: CliCommand[] = [
     "bb stelow seed --project <proj_id> --name <name>",
     "--intent <new-product|feature|bugfix|refactor|investigate>",
   ),
-  command(
-    "preview",
-    "Run and inspect a card workspace's dev server",
-    "bb stelow preview [status|start|stop] [--card <card_id>] [--json]",
-  ),
   command("advance", "Advance to the next Stelow stage", "bb stelow advance [--project <proj_id>] [--dry-run] [--json] <stage>"),
   command("next", "Print the next stage the workflow allows (read-only)", "bb stelow next [--json] [--project <proj_id>]"),
   command(
@@ -59,9 +54,8 @@ export const stelowCliCommands: CliCommand[] = [
     "| bb stelow decide --open-challenge --against <receipt> --reason <text>",
   ),
   command("done", "Commit workflow completion (verified in code)", "bb stelow done [--card <card_id>]"),
-  command("split", "Execute the approved card-split proposal (no content args)", "bb stelow split [--card <card_id>]"),
   command("playbook", "Print this card's exact state and playbook paths", "bb stelow playbook [--card <card_id>]"),
-  command("doctor", "Detect workflow drift (locks, intent, state vs transitions)", "bb stelow doctor [--project <proj_id>] [--json]"),
+  command("doctor", "Detect workflow drift (intent, state vs transitions)", "bb stelow doctor [--project <proj_id>] [--json]"),
   command("schema", "Show machine-readable subcommand contracts", "bb stelow schema [command]"),
   command(
     "sync-scopes",
@@ -76,11 +70,6 @@ export const stelowCliCommands: CliCommand[] = [
     "[--tasks <json>] [--start-sha <sha>] [--json]",
   ),
   command(
-    "scope-approve",
-    "Approve a card's scope map on the host (no content args)",
-    "bb stelow scope-approve [--card <card_id>]",
-  ),
-  command(
     "lock",
     "File-reservation locks for parallel scopes",
     "bb stelow lock <acquire|release|check> [--project <proj_id>] --scope <id>",
@@ -89,48 +78,15 @@ export const stelowCliCommands: CliCommand[] = [
   command("config", "Read workflow config from tracking", "bb stelow config get <field> [default] [--project <proj_id>]"),
   command(
     "fan-out",
-    "Fan out index opportunities into build cards",
+    "Fan out index opportunities into research cards",
     "bb stelow fan-out --opportunity <id> [--opportunity ...] [--card <card_id>] [--project <proj_id>]",
   ),
-  command(
-    "verify",
-    "Verify artifacts, or run the Build card's host-recorded tests",
-    "bb stelow verify [--card <card_id>] [--tests] [--json]",
-  ),
-  command(
-    "scan",
-    "Record a security report as clean / failed / did-not-run (Build checkout)",
-    "bb stelow scan --report <path> [--format auto|sarif|neutral]",
-    "[--fail-on <severity>] [--require-scanners <a,b>] [--card <card_id>] [--json]",
-  ),
-  command("gap-scopes", "Convert escalated gaps into rework scopes (idempotent)", "bb stelow gap-scopes [--card <card_id>]"),
-  command(
-    "metrics",
-    "Lead/cycle time and gap rates per card, or fleet-wide without --card (read-only)",
-    "bb stelow metrics [--json] [--card <card_id>]",
-  ),
-  command("storage", "Worktree disk usage attributed to cards, heaviest first (read-only)", "bb stelow storage [--json] [--card <card_id>]"),
-  command(
-    "prune",
-    "Remove workflow tracking entries whose card no longer exists (dry run unless --apply)",
-    "bb stelow prune [--json] [--apply]",
-  ),
+  command("verify", "Verify a research or explore card's artifacts", "bb stelow verify [--card <card_id>] [--json]"),
   command(
     "log",
     "What the plugin recorded doing: RPCs, CLI verbs, decisions and effects (read-only)",
     "bb stelow log [--json] [--card <card_id>] [--kind <kind>] [--cause <code>]",
     "[--outcome <o>] [--layer <l>] [--since 6h|7d|6w] [--limit <n>] [--replay]",
-  ),
-  command(
-    "manifest",
-    "Paste-ready Stelow-Artifacts trailer block for commit messages (read-only)",
-    "bb stelow manifest [--json] [--card <card_id>]",
-  ),
-  command(
-    "export",
-    "Refresh docs/runs/<card> plus manifest.md (idempotent, also automatic at done);",
-    "--check reports content drift and uncommitted state without writing",
-    "bb stelow export [--json] [--check] [--card <card_id>] [--dir <relpath>]",
   ),
   command(
     "draft",
@@ -141,29 +97,6 @@ export const stelowCliCommands: CliCommand[] = [
     "review",
     "Independent artifact review by the designated reviewer preset (opt-in, read-only)",
     "bb stelow review [--card <card_id>] [--artifact <path>]",
-  ),
-  command(
-    "criteria",
-    "Score an artifact against its skill's semantic criteria (advisory, read-only)",
-    "bb stelow criteria --skill <skill-id> --artifact <path> [--card <card_id>] [--json]",
-  ),
-  command("verify-tasks", "Judge completed tasks against the working diff (advisory, read-only)", "bb stelow verify-tasks [--card <card_id>] [--json]"),
-  command(
-    "verify-delegation",
-    "Count worker subagent delegations in the thread timeline (advisory, read-only)",
-    "bb stelow verify-delegation [--card <card_id>] [--json]",
-  ),
-  command("gap-triage", "Second-opinion escalated critique gaps via the judge (advisory, read-only)", "bb stelow gap-triage [--card <card_id>] [--json]"),
-  command(
-    "gaps",
-    "What has already been flagged, grouped by area, across the fleet (read-only)",
-    "bb stelow gaps [--card <card_id>] [--area <glob>] [--status documented|escalated] [--json]",
-  ),
-  command(
-    "wake",
-    "Whether a scheduled visit should spend a model turn on this card (read-only, free)",
-    "bb stelow wake [--card <card_id>] [--json]",
-    "(prints {\"wakeAgent\": false} when the tick should be skipped, else the reason it should not)",
   ),
   command("preset", "Manage agent presets", "bb stelow preset list|add|remove|assign"),
   command("help", "Show help for a subcommand", "bb stelow help [command]"),

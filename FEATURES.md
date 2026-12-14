@@ -201,7 +201,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 *When I am an agent, CLI, or another surface, I want the same power.*
 
-- **`bb stelow` CLI.** status, ask, answer, advance, next, audit-trail, check, decide, doctor, preset, fan-out, verify, review and the rest. `help [command]` prints a command's contract from the same table that registers it, and an unknown command suggests the nearest name.
+- **`bb stelow` CLI.** status, playbook, ask, answer, done, verify, review, draft, preset, fan-out, decide, seed, log, plus the helper verbs (advance, next, audit-trail, check, config, lock, scope, sync-scopes, schema, doctor). `help [command]` prints a command's contract from the same table that registers it, and an unknown command suggests the nearest name.
 - **Board document read.** A workflow's documents come from a walk of its whole state dir, not the top level, so `plans/`, `context/` and `reviews/` are not hidden and the bookkeeping beside them is not published.
 - **Worker self-check.** The predicates the sync gate enforces, runnable before finishing: per-round PASS/FAIL for research, artifact check for explore, JSON on request.
 - **Live scope refresh.** Tracking edits are file writes the host cannot watch, so the sync doubles as the refresh signal: the executor runs it after appending tasks or flipping status, and the host publishes `card-state`/`board-changed`.

@@ -176,7 +176,7 @@ async function assertSurfaceBehavior(state) {
     { experimental_discoverable: true },
   ]);
   assert.equal(registrations.cli.name, "stelow");
-  const help = await registrations.cli.run(["help", "export"], {});
+  const help = await registrations.cli.run(["help", "verify"], {});
   assert.equal(help.exitCode, 0);
   assert.equal(state.implementationCalls(), 0);
   await registrations.cli.run(["status"], {});
