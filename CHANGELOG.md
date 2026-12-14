@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.2.5](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.4...v1.2.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* option sketches read the user's language and their sub-headings ([#621](https://github.com/calionauta/bb-plugin-stelow/issues/621)) ([afc7674](https://github.com/calionauta/bb-plugin-stelow/commit/afc7674d83e6cede730540869a510d35a6feb97e))
+
 ## [1.2.4](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.3...v1.2.4) (2026-12-14)
 
 
