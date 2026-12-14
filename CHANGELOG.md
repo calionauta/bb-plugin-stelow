@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.2.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.5...v1.2.0) (2026-12-14)
+
+
+### Features
+
+* give every explore technique a typed diagram the card renders inline ([#611](https://github.com/calionauta/bb-plugin-stelow/issues/611)) ([cf5e254](https://github.com/calionauta/bb-plugin-stelow/commit/cf5e254c0fbc01ff69109984204864e623c8c69c))
+
 ## [1.1.5](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.4...v1.1.5) (2026-12-14)
 
 
