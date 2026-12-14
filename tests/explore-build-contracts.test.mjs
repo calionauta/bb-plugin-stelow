@@ -48,6 +48,16 @@ assert.ok(hasCode(validateExplore("shape-up", `## Notes\n${pad(900)}`), "missing
 // Interface alternatives: named sections + state table + ASCII.
 const ifacePass = `## Work Pattern Declaration
 Pattern ${pad(40)}
+## Option A — Breadboard first
+\`\`\`
+[ header ] [ board ]
+\`\`\`
+## Option B — Fat marker map
+\`\`\`
++----+----+
+| X  | O  |
++----+----+
+\`\`\`
 ## Philosophy and Design Guidelines
 Philosophy ${pad(40)}
 ## Breadboarding
