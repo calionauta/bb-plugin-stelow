@@ -8,6 +8,7 @@ import {
   optionSketches,
   validateArtifact,
   validateSubstep,
+  validateExplore,
   sealStatus,
 } from "../lib/artifact-validation.mjs";
 import { contractForExplore, contractForSubstep, JTBD_CONTRACTS } from "../lib/artifact-contracts.mjs";
@@ -276,6 +277,77 @@ assert.ok(
   validateArtifact(`${proseOnly}\n\n${pad(900)}`, contractForExplore("interface-alternatives")).failures.some((failure) => failure.code === "missing-sketches"),
   "interface alternatives demand a sketch per option too",
 );
+
+// --- A stelow-diagram data block is data: validateExplore strips it first. ---
+const architectureDoc = [
+  "# Tech strategy",
+  "## Construction Pattern",
+  pad(200),
+  "## Trade-Off",
+  pad(200),
+  "## Scope Compatibility",
+  pad(200),
+  "| A | B |",
+  "|---|---|",
+  "| 1 | 2 |",
+  "| 3 | 4 |",
+].join("\n");
+const dataBlock = (data) => `\n\n\`\`\`stelow-diagram\n${JSON.stringify(data)}\n\`\`\`\n`;
+const linksBlock = dataBlock({ nodes: [{ id: "a", label: "Trade-Off" }, { id: "b" }], edges: [{ from: "a", to: "b" }] });
+assert.equal(validateExplore("architecture-alternatives", architectureDoc).pass, true, "the plain architecture document passes");
+assert.equal(
+  validateExplore("architecture-alternatives", `${architectureDoc}${linksBlock}`).pass,
+  true,
+  "a data block beside a passing document leaves it passing",
+);
+const needleOnlyInBlock = architectureDoc.replace("## Trade-Off", "## Cost");
+assert.ok(
+  validateExplore("architecture-alternatives", `${needleOnlyInBlock}${linksBlock}`).failures.some((f) => f.code === "missing-section"),
+  "a needle that lives only inside the data block does not satisfy the contract",
+);
+const thinWithBlock = [
+  "# Tech strategy",
+  "## Construction Pattern",
+  pad(30),
+  "## Trade-Off",
+  pad(20),
+  "## Scope Compatibility",
+  pad(10),
+  "| A | B |",
+  "|---|---|",
+  "| 1 | 2 |",
+  "| 3 | 4 |",
+].join("\n") + dataBlock({ nodes: [{ id: "a", label: pad(700) }, { id: "b", dependsOn: ["a"] }] });
+assert.ok(
+  validateExplore("architecture-alternatives", thinWithBlock).failures.some((f) => f.code === "thin"),
+  "a data block does not count toward the word floor",
+);
+const shapeDoc = [
+  "# Shape",
+  "## Problem", pad(150),
+  "## Solution", pad(150),
+  "## Dangers", pad(150),
+  "## Out of Scope", pad(150),
+  "## Alternatives", pad(150),
+  "## Unanswered questions", pad(150),
+  "## Scope Table",
+  "| A | B |",
+  "|---|---|",
+  "| 1 | 2 |",
+  "| 3 | 4 |",
+  "product_type: feature",
+].join("\n");
+const qualityInBlock = shapeDoc + dataBlock({
+  nodes: [{ id: "a", label: "quality: high" }, { id: "b" }],
+  edges: [{ from: "a", to: "b" }],
+});
+assert.equal(validateExplore("shape-up", shapeDoc).pass, false, "the fixture still misses one needle on paper");
+assert.ok(
+  validateExplore("shape-up", qualityInBlock).failures.some((f) => f.code === "missing-content"),
+  "a needle that lives only inside the data block does not satisfy a contains check",
+);
+const bothNeedles = shapeDoc.replace("product_type: feature", "product_type: feature\nquality: high");
+assert.equal(validateExplore("shape-up", bothNeedles).pass, true, "both needles in the prose pass");
 
 // Wiring: depth failures flow through findInvalidSubsteps into verify text.
 const subs = [{ n: 1, label: "Jobs to be done", slug: "functional-needs", path: "rounds/f.md" }];
