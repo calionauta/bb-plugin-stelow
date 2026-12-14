@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.2.2](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.1...v1.2.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* draw the relation a technique decides, not boxes of its own headings ([#615](https://github.com/calionauta/bb-plugin-stelow/issues/615)) ([6873ec3](https://github.com/calionauta/bb-plugin-stelow/commit/6873ec37a82ecc655295bc00a737ab0b9485fbe9))
+
 ## [1.2.1](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.0...v1.2.1) (2026-12-14)
 
 
