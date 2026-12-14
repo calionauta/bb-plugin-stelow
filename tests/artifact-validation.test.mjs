@@ -277,6 +277,30 @@ assert.ok(
   validateArtifact(`${proseOnly}\n\n${pad(900)}`, contractForExplore("interface-alternatives")).failures.some((failure) => failure.code === "missing-sketches"),
   "interface alternatives demand a sketch per option too",
 );
+// A diagram fence is not a wireframe: an option that ends with a mermaid or
+// stelow-diagram block is still prose pretending to be a proposal.
+const diagramOnly = [
+  "## Option A — Stack",
+  "```mermaid",
+  "flowchart LR",
+  "  A --> B",
+  "```",
+  "## Option B — Pyramid",
+  "```stelow-diagram",
+  '{"nodes":[{"id":"a","label":"A"}]}',
+  "```",
+].join("\n");
+assert.deepEqual(
+  optionSketches(diagramOnly).map((option) => option.fenced),
+  [false, false],
+  "a diagram fence does not satisfy the option sketch",
+);
+const diagramContract = contractForExplore("interface-alternatives");
+const diagramFailures = validateArtifact(`${diagramOnly}\n\n${pad(900)}`, diagramContract).failures;
+assert.ok(
+  diagramFailures.some((failure) => failure.code === "missing-sketches"),
+  "an option ending in a diagram block still fails missing-sketches",
+);
 
 // --- A stelow-diagram data block is data: validateExplore strips it first. ---
 const architectureDoc = [
