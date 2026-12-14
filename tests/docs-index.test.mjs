@@ -16,7 +16,14 @@ import { fileURLToPath } from "node:url";
  */
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const rootMarkdown = new Set(["README.md", "CHANGELOG.md", "FEATURES.md", "AGENTS.md", "ARCHITECTURE.md"]);
+const rootMarkdown = new Set([
+  "README.md",
+  "CHANGELOG.md",
+  "FEATURES.md",
+  "AGENTS.md",
+  "ARCHITECTURE.md",
+  "PLUGIN_OVERVIEW.md",
+]);
 
 function globToRegExp(pattern) {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
