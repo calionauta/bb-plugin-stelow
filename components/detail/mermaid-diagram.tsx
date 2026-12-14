@@ -40,7 +40,7 @@ function useMermaidSvg(source: string) {
 function RenderFailed() {
   return (
     <p className="text-xs text-muted-foreground">
-      Diagram did not render in this install — the source below is intact.{" "}
+      Diagram did not render in this install.{" "}
       <UrlLink
         href={PELE_PLAYGROUND}
         className="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-foreground"
