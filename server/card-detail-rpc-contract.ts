@@ -11,7 +11,6 @@ import {
   trackableStatusSchema,
 } from "./contracts.js";
 import { executionRunSchema } from "./execution-contract.js";
-import { scopeDraftSchema, scopeXraySchema } from "./scope-xray-contract.js";
 
 /**
  * A boundary question's framing. Resolved from the `[Stelow boundary <id>]`
@@ -318,13 +317,12 @@ export const cardDetailRpcContract = {
         lines: z.array(z.string()),
         shared: z.number(),
       }),
-      // The approved scope map, drawn as a graph. A server projection and
-      // nothing the card can write: the X-ray reports the map, the worker owns
-      // the map. Null on a card with no approved map to draw.
-      scopeXray: scopeXraySchema.nullable(),
-      // The draft map preview for the gate review. Present only when no
-      // approved map exists, so a draft never competes with the real map.
-      scopeDraft: scopeDraftSchema.nullable(),
+      // The approved scope map, drawn as a graph, and its draft preview, were
+      // required here with no producer left: the build track owned both and
+      // #581 deleted it, so `assembleDetail` stopped emitting them and BB's
+      // output validation rejected every `cardDetail` read with
+      // "scopeXray: expected object, received undefined". The fields are gone
+      // rather than restored because nothing renders a scope map any more.
       // Which of this card's files another live card holds, derived from the
       // same enriched scopes the card renders. Null when nothing is blocked —
       // the hero reads it to say WHY it is idle instead of the generic

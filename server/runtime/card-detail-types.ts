@@ -1,5 +1,4 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import type { ScopeDraft, ScopeXray } from "../scope-map-reader.js";
 import type { WorkerCard } from "../workers-types.js";
 
 export type Db = ReturnType<BbPluginApi["storage"]["database"]>;
@@ -69,8 +68,6 @@ export type CardDetailDeps = {
     sourcePath: string,
     card: WorkerCard,
   ) => Promise<string | null>;
-  scopeXray: (stateDir: string | null) => Promise<ScopeXray | null>;
-  scopeDraft: (stateDir: string | null) => Promise<ScopeDraft | null>;
   fileTimestamp: (
     file: { modifiedAtMs?: unknown } | null,
     fallback: string,
