@@ -3,9 +3,10 @@
  * the prompt hands the worker a `<diagram>` value, and the card renders the
  * fence through the bundled pele.
  *
- * A type the renderer refuses is the failure mode this file exists for — the
- * artifact then claims a picture that draws nothing, and nothing else in the
- * suite would notice, because the prompt is still well-formed.
+ * Two failure modes, both silent without this file: a type the renderer
+ * refuses (the artifact claims a picture that draws nothing), and a `draw`
+ * that only re-lists the artifact's headings (the picture is a bullet list in
+ * boxes — `block-beta` shipped one release doing exactly that).
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,7 +16,6 @@ import { createTrackPrompts } from "../server/runtime/track-prompts.ts";
 
 const SAMPLE = {
   flowchart: "flowchart LR\n  plano[Plano] --> risco[Risco]\n  risco --> plano",
-  "block-beta": "block-beta\n  columns 3\n  a[\"Opcao A\"] b[\"Opcao B\"] c[\"Escolhida\"]",
   "architecture-beta": "architecture-beta\n  service api[API]\n  service db[Banco]\n  api:R -- L:db",
 };
 
@@ -44,6 +44,9 @@ test("every explore technique names a declared diagram type, or none at all", ()
     if (!plan) continue;
     assert.ok(DIAGRAM_TYPES[plan.type], `${entry.id} asks for ${plan.type}, which is declared`);
     assert.ok(plan.draw.length > 20, `${entry.id} names a subject, not just a shape`);
+    // A relation marker: the arrow of a flow, or the colon that names what a
+    // direction is made of. Without one the diagram restates the headings.
+    assert.match(plan.draw, /→|:/, `${entry.id} names a relation, not a list of names`);
     assert.ok(SAMPLE[plan.type], `${entry.id} asks for a type with a sample in this file`);
   }
 });
@@ -67,8 +70,12 @@ test("the explore prompt hands the worker its technique's type as a value", () =
     ...base,
     stage: { id: "interface-contrast", label: "Interaction contrast", skill: "stelow-workflow-interface-contrast" },
   });
-  assert.match(contrast, /- <diagram>: `block-beta` — the options as blocks, reaction and pick/);
+  assert.match(contrast, /- <diagram>: `flowchart` — decision → each option → what picking it commits/);
   assert.ok(contrast.includes("one ```mermaid fence of that type"), "the step names the fence it wants");
+  assert.ok(
+    contrast.includes("never a re-listing of its headings"),
+    "the step forbids the diagram that only copies the headings",
+  );
 
   const unplanned = exploreWorkerPrompt({
     ...base,

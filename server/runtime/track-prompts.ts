@@ -258,13 +258,13 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 function exploreWorkStep(): string {
   return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
 
-Step 2 — apply the stage to the request below. Work STANDALONE: there is no triage, no Shape Up pipeline, no stage machine, no gates, and no \
+Step 2 — apply the stage to the request below. Work STANDALONE: no triage, no Shape Up pipeline, no stage machine, no \
 \`bb stelow advance\`. Do NOT run the build workflow skills (stelow-workflow-entry, stelow-workflow-router, stelow-workflow-orchestrator) — only the stage \
-skill above. You may read code, docs or files in the workspace; use the structured form below only if the input is genuinely ambiguous. \
-Depth contract: the deliverable must meet its stage contract (required sections, tables, depth per the skill's Completeness contract — \
+skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely ambiguous. \
+Depth contract: meet the stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \
-Ask the user via the structured form whenever a choice affects the outcome — never auto-decide picks. But never park waiting for approval: \
-there are no gates here, so a decision that would be a gate in the pipeline resolves via ask, then you finish.`;
+When a choice affects the outcome, ask via the structured form — never auto-decide picks. Never park: a would-be gate \
+resolves via ask, then you finish.`;
 }
 
 function exploreArtifactStep(): string {
@@ -278,8 +278,8 @@ function exploreArtifactStep(): string {
 Prefer your host's file-write tool; in a shell write ONE file per command at a direct path, then read it back. Self-check BEFORE finishing: run \
 \`bb stelow verify\` — it prints PASS or the fix; never end your turn on a FAIL.
 
-When <diagram> names a type, end that file with one \`\`\`mermaid fence of that type, drawn only from what the artifact says. A diagram \
-that disagrees with the text is worse than none.
+When <diagram> names a type, end that file with one \`\`\`mermaid fence of that type: the relation it names, in the artifact's own \
+facts — never a re-listing of its headings. A diagram that repeats the text or disagrees with it is worse than none.
 
 Step 4 — register the artifact so it renders on the card: append one block to <state-dir>/state.md (create the artifacts: section if missing; paths \
 relative to <workspaceRoot>; never a duplicate of a block already there):
