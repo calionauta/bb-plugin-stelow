@@ -38,7 +38,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **The first reaction comes before the interface synthesis.** The gate pick is a decision after the comparison, never a substitute for the reaction the comparison answers.
 - **An option's letter never routes it to a different option's section.** The letter fallback fires only on a bare option marker, never on a heading that describes an option.
 - **When a stage registers several documents, the one that names the options wins.** Candidates are scored by how many of the ask's options they contain, with manifest order as the deterministic tie-break.
-- **Exploratory cards.** "Don't work in a project" gets an isolated persistent workspace under `~/.bb/stelow/exploratory/<cardId>`, backed by the "Stelow exploratory work" project.
+- **Exploratory cards.** "Don't work in a project" gets an isolated persistent workspace under `~/.bb/stelow/exploratory/<cardId>`, backed by the "Stelow exploratory work" project. It lives on the machine running BB, so the environment row's host is honoured (BB's own machine by default) and a different machine is refused by name.
 - **Turn into project.** Creates a real BB project from the card's workspace; files stay in place and the worker continues from its stage.
 - **Workspace recovery.** One evidenced next step: promote (real source is here), review a worker-reported checkout, choose between reported checkouts, or state that only documents remain.
 - **Recovered-diff integrity.** A recovered checkout is re-validated against the Git root the person attached before the diff renders; a root that moved refuses the view.

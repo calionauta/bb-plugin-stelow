@@ -1,6 +1,7 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join as nodeJoin } from "node:path";
 import { composerPresetOverride, composerSpawnInput } from "../lib/composer-execution.mjs";
+import { resolveExploratoryHost, requestedEnvironmentHostId } from "../lib/exploratory-host.mjs";
 import { selectCardEnvironment } from "../lib/card-environment.mjs";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
 import { bandForKind } from "../lib/tracks.mjs";
@@ -70,11 +71,13 @@ async function resolveExploratoryWorkspace(
 ): Promise<Workspace> {
   const workspace = { projectId: input.projectId, rootPath: projectSource?.path ?? "", source: projectSource, exploratory };
   if (!exploratory) return requireWorkspace(workspace);
-  const requestedHostId = typeof recordOf(input.environment).hostId === "string" ? recordOf(input.environment).hostId as string : null;
+  const requestedHostId = requestedEnvironmentHostId(input.environment) ?? await reusedEnvironmentHostId(deps, input.environment);
   const hosts = await deps.bb.sdk.hosts.list();
-  if (hosts.length !== 1) throw new Error("Exploratory work currently requires a single local BB host.");
-  const hostId = hosts[0]?.id ?? null;
-  if (requestedHostId && requestedHostId !== hostId) throw new Error("Exploratory work currently requires the local host.");
+  const hostId = hosts.length === 0 ? null : resolveExploratoryHost({
+    hosts: hosts.map((host) => ({ id: host.id, name: host.name })),
+    requestedHostId,
+    localHostId: thisHostId(),
+  }).id;
   if (!hostId) return requireWorkspace(workspace);
   const rootPath = nodeJoin(process.env.HOME ?? "/tmp", ".bb", "stelow", "exploratory", cardId);
   mkdirSync(rootPath, { recursive: true });
@@ -87,6 +90,33 @@ async function resolveExploratoryWorkspace(
     source: { type: "local_path", hostId, path: basePath },
   });
   return { projectId: exploratoryProject.id, rootPath, source: { path: rootPath, hostId }, exploratory: true };
+}
+
+/**
+ * The machine behind a reused environment. The only request variant whose host
+ * BB alone can answer: the composer sends an id, and a worker landed there
+ * while this plugin prepared a folder on its own machine would be the silent
+ * mismatch the resolver is here to refuse.
+ */
+async function reusedEnvironmentHostId(deps: CardsCreateDeps, environment: unknown): Promise<string | null> {
+  const environmentId = recordOf(environment).environmentId;
+  if (recordOf(environment).type !== "reuse" || typeof environmentId !== "string") return null;
+  const reused = await deps.bb.sdk.environments.get({ environmentId }).catch(() => null);
+  return reused?.hostId ?? null;
+}
+
+/**
+ * This machine's own host id. BB writes it beside its database, and it is the
+ * one answer to "where does a local `mkdir` and `$HOME` land" — host names and
+ * home directories coincide across machines, ids do not.
+ */
+function thisHostId(): string | null {
+  const dataDir = process.env.BB_DATA_DIR ?? nodeJoin(process.env.HOME ?? "/tmp", ".bb");
+  try {
+    return readFileSync(nodeJoin(dataDir, "host-id"), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 function requireWorkspace(workspace: {
