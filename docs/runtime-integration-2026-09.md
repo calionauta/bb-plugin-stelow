@@ -33,9 +33,13 @@ Base: `1f968be` (merge base) · integrated: `78723c6` (merge of `3f409d7` +
 - **`bb stelow answer`.** `server/runtime/cli/cli-answer.ts`. It parses argv in
   `lib/question-answer-recording.mjs` and calls the two door implementations the
   RPC contract calls — the verb owns no recording rule.
-- **Scope-map approval and freshness.** `server/scope-map-reader.ts`: one reader
-  for the advance gate (`scopeMapApproved`), the detail projection
-  (`scopeXray`), and the raw map, so "approved" cannot mean two things.
+- **Scope-map approval and freshness.** Was `server/scope-map-reader.ts`: one reader
+  for the advance gate, the detail projection (`scopeXray`), and the raw map. The
+  build track that owned them is gone (#581), and v1.1.3 deleted the reader, its
+  schema module, and the two contract fields it fed. What survives is the pure
+  projection in `lib/scope-xray.mjs` (`buildScopeXray`, `buildScopeDraft`) and
+  its `parseCurrentShapeVersion`, which `server/execution-boundary.ts` still
+  uses.
 - **BB Workflows dependency.** `server/runtime/workflow-dependency.ts` with three
   contracted RPCs in `platform-rpc-contract.ts`. The status decision is pure and
   the subprocess is injected; the runner deliberately does **not** isolate `HOME`

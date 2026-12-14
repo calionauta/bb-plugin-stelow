@@ -19,7 +19,6 @@
     "tests/artifact-contracts.test.mjs :: no-unused-vars :: buildDetail",
     "tests/artifact-criteria-judge.test.mjs :: no-unused-vars :: spied",
     "tests/artifact-viewer-diagram.test.mjs :: no-unused-vars :: SCOPE_MAP",
-    "tests/card-checks.test.mjs :: no-unused-vars :: pathToFileURL",
     "tests/card-detail-artifacts.test.mjs :: no-unused-vars :: STATE_PATH",
     "tests/card-detail-artifacts.test.mjs :: no-unused-vars :: relPath",
     "tests/card-mobile-layout.test.mjs :: no-unused-vars :: content",
