@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { diagramModel, splitDiagramBlock } from "../lib/diagram-block.mjs";
 import { flowchartFromModel, planDiagram } from "../lib/diagram-flowchart.mjs";
+import { validateExplore } from "../lib/artifact-validation.mjs";
 
 const LINKS = {
   nodes: [
@@ -148,5 +149,36 @@ for (const [source, needle, label] of [
   assert.ok(plan.reason.includes(needle), `${label}: reason says "${needle}" (got: ${plan.reason})`);
   assert.ok(plan.prose.includes("# T"), `${label}: the prose stays beside the refusal`);
 }
+
+// --- Seal: a block that cannot be drawn fails validateExplore, first. -------
+const pad = (n) => Array(n).fill("filler").join(" ");
+const architectureDoc = [
+  "# Tech strategy",
+  "## Construction Pattern", pad(200),
+  "## Trade-Off", pad(200),
+  "## Scope Compatibility", pad(200),
+  "| A | B |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |",
+].join("\n");
+const dataBlock = (data) => `\n\n\`\`\`stelow-diagram\n${JSON.stringify(data)}\n\`\`\`\n`;
+assert.equal(validateExplore("architecture-alternatives", architectureDoc).pass, true, "the plain document passes the seal");
+assert.equal(
+  validateExplore("architecture-alternatives", `${architectureDoc}${dataBlock(LINKS)}`).pass,
+  true,
+  "a drawable block beside a passing document still passes",
+);
+const refusedBlock = dataBlock({ nodes: [{ id: "a" }, { id: "b" }], edges: [{ from: "a", to: "z" }] });
+const refusedResult = validateExplore("architecture-alternatives", `${architectureDoc}${refusedBlock}`);
+assert.equal(refusedResult.pass, false, "a block that cannot be drawn fails the seal even when the prose passes");
+assert.equal(
+  refusedResult.failures[0].detail,
+  'diagram block refused: edges[0].to names unknown node "z"',
+  "the refusal names the field and the id, first in the list",
+);
+assert.equal(
+  validateExplore("architecture-alternatives", `${architectureDoc}${dataBlock(LINKS)}`)
+    .failures.some((f) => f.code === "diagram-block"),
+  false,
+  "a drawable block adds no failure",
+);
 
 console.log("diagram block ok: split, model, faithful refusals, deterministic source renders in pele");
