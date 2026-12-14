@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.1.3](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.2...v1.1.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* drop the two scope-map fields cardDetail requires but never writes ([#602](https://github.com/calionauta/bb-plugin-stelow/issues/602)) ([acd2243](https://github.com/calionauta/bb-plugin-stelow/commit/acd2243d00e97837ea4cdb46464a24109340a8e7))
+
 ## [1.1.2](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.1...v1.1.2) (2026-12-14)
 
 
