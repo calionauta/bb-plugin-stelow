@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.1.2](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.1...v1.1.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* exploratory cards honour the picked machine instead of demanding exactly one host ([#600](https://github.com/calionauta/bb-plugin-stelow/issues/600)) ([266beb0](https://github.com/calionauta/bb-plugin-stelow/commit/266beb00e1c5ab71ef6bb0ad8f2a88f6ae4f6d04))
+
 ## [1.1.1](https://github.com/calionauta/bb-plugin-stelow/compare/v1.1.0...v1.1.1) (2026-12-13)
 
 
