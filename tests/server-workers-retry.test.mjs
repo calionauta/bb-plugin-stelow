@@ -3,6 +3,19 @@ import test from "node:test";
 import { createWorkerRetry } from "../server/workers-retry.ts";
 import { workerTestDb } from "./helpers/worker-test-db.mjs";
 
+// The retries run on timers, and a 5ms sleep is a bet on an idle event loop:
+// under the full suite's parallel files that bet loses and the assertion reads
+// the state one attempt early. Waiting for the state itself removes the bet;
+// the deadline still fails loudly if the behaviour never happens, and a longer
+// deadline cannot turn a broken chain into a pass.
+async function settle(label, predicate, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error(`timed out after ${timeoutMs}ms waiting for ${label}`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 function card(overrides = {}) {
   return {
     id: "card-1",
@@ -79,7 +92,7 @@ function retryHarness({
 test("retry timers recover valid failures and skip stale or disposed work", async () => {
   const recovered = retryHarness();
   await recovered.retry.applyFailed("card-1", "thread-old", "ApiError 502 Bad Gateway");
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await settle("the first respawn", () => recovered.freshCalls === 1);
   assert.equal(recovered.freshCalls, 1);
   assert.match(recovered.comments[0][1], /attempt 1\/3/);
   assert.deepEqual(recovered.published, ["card-1"]);
@@ -88,7 +101,7 @@ test("retry timers recover valid failures and skip stale or disposed work", asyn
 
   const stale = retryHarness({ current: card({ worker_thread_id: "thread-replaced" }) });
   await stale.retry.applyFailed("card-1", "thread-old", "ApiError 502 Bad Gateway");
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 75));
   assert.equal(stale.freshCalls, 0);
   stale.retry.dispose();
   stale.db.close();
@@ -96,7 +109,7 @@ test("retry timers recover valid failures and skip stale or disposed work", asyn
   const disposed = retryHarness({ delayMs: 10 });
   await disposed.retry.applyFailed("card-1", "thread-old", "ApiError 502 Bad Gateway");
   disposed.retry.dispose();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await new Promise((resolve) => setTimeout(resolve, 75));
   assert.equal(disposed.freshCalls, 0);
   disposed.db.close();
 });
@@ -109,7 +122,7 @@ test("retry attempts reschedule once per failure and stop after exhaustion", asy
   });
   await exhausted.retry.applyFailed("card-1", "thread-old", "ApiError 503 Service Unavailable");
   await exhausted.retry.applyFailed("card-1", "thread-old", "ApiError 503 Service Unavailable");
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await settle("the retry chain to spend all three attempts", () => exhausted.freshCalls === 3);
   assert.equal(exhausted.freshCalls, 3);
   const claim = exhausted.db.prepare("SELECT spawn_retry_count AS count FROM cards").get();
   assert.equal(claim.count, 3);
@@ -164,7 +177,7 @@ test("automatic retries keep one budget across replacement threads", async () =>
 
   for (const [index, threadId] of ["thread-0", "thread-1", "thread-2"].entries()) {
     await state.retry.applyFailed("card-1", threadId, cause);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await settle(`replacement ${index} to recover`, () => state.comments.length === index + 1);
     const attempt = index + 1;
     assert.match(state.comments.at(-1)[1], new RegExp(`attempt ${attempt}/3`), `replacement reaches attempt ${attempt}/3`);
     const claimed = state.db.prepare("SELECT spawn_retry_count AS count FROM cards").get();
@@ -173,7 +186,7 @@ test("automatic retries keep one budget across replacement threads", async () =>
   assert.equal(state.freshCalls, 3, "exactly three automatic respawns");
 
   await state.retry.applyFailed("card-1", "thread-3", cause);
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 75));
   assert.equal(state.freshCalls, 3, "an exhausted episode spawns no fourth thread");
   assert.equal(updates.at(-1)[1].activity, "error");
   assert.match(updates.at(-1)[1].last_error, /502 Bad Gateway/);
@@ -194,7 +207,7 @@ test("a specific failure cause outranks the generic thread.start wrapper", async
   });
 
   await state.retry.applyFailed("card-1", "thread-old", "Command thread.start failed");
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 75));
   assert.equal(state.freshCalls, 0, "a permanent provider refusal never respawns");
   assert.equal(state.db.prepare("SELECT spawn_retry_count AS count FROM cards").get().count, 0, "no attempt is claimed");
   assert.equal(updates.at(-1).activity, "error");
