@@ -125,6 +125,15 @@ test("the explore prompt pins one artifact file and forbids the build pipeline",
   assert.ok(!prompt.includes("Run `bb stelow done`"), "the done prose lives in the const only");
 });
 
+test("the explore prompt asks for a data block, never diagram syntax", () => {
+  const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
+  const prompt = exploreWorkerPrompt(EXPLORE_BASE);
+  assert.ok(prompt.includes("```stelow-diagram fence of JSON"), "the step names the data block it wants");
+  assert.ok(!prompt.includes("```mermaid"), "the worker is no longer asked to author Mermaid");
+  assert.ok(!prompt.includes("- <diagram>:"), "no per-technique diagram value survives in the values block");
+  assert.match(prompt, /every linked node needs a link/, "the refusal a worker hits first is stated in the prompt");
+});
+
 test("the explore prompt preserves its standalone restart and artifact contract", () => {
   const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
   const restarted = exploreWorkerPrompt({ ...EXPLORE_BASE, flavor: "restart" });

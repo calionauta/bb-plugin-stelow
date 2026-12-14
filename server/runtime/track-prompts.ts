@@ -30,7 +30,7 @@
  */
 
 import { exploreArtifactFile } from "../../lib/research-artifacts.mjs";
-import { diagramValueLine } from "../../lib/diagram-strategy.mjs";
+import { DIAGRAM_BLOCK_FENCE } from "../../lib/diagram-block.mjs";
 
 export type TrackPromptProtocols = {
   cardOwnerRules: string;
@@ -278,8 +278,10 @@ function exploreArtifactStep(): string {
 Prefer your host's file-write tool; in a shell write ONE file per command at a direct path, then read it back. Self-check BEFORE finishing: run \
 \`bb stelow verify\` — it prints PASS or the fix; never end your turn on a FAIL.
 
-When <diagram> names a type, end that file with one \`\`\`mermaid fence of that type: the relation it names, in the artifact's own \
-facts — never a re-listing of its headings. A diagram that repeats the text or disagrees with it is worse than none.
+When the deliverable decides an order or links, end the file with ONE \`\`\`${DIAGRAM_BLOCK_FENCE} fence of JSON — facts, \
+never diagram syntax: {"nodes":[{"id":"a","label"?:"…","group"?:"…","dependsOn"?:["id"]}],"edges"?:[{"from":"a","to":"b","label"?:"…"}]}. \
+dependsOn draws order (waves), edges draw links — never both, every linked node needs a link. Keep the facts in the prose: \
+the picture repeats it, never replaces it.
 
 Step 4 — register the artifact so it renders on the card: append one block to <state-dir>/state.md (create the artifacts: section if missing; paths \
 relative to <workspaceRoot>; never a duplicate of a block already there):
@@ -308,7 +310,6 @@ function exploreCardValues(input: ExploreWorkerPromptInput): string {
 - <card>: ${input.displayName}
 - <stage> / <stage-skill>: ${input.stage.label} / ${input.stage.skill}
 - <artifact>: ${artifact}
-- <diagram>: ${diagramValueLine(input.stage.id)}
 - this run: ${exploreFlavorLine(input.flavor)}${previousWorkerContext(input.previousThreadId, "artifact")}`;
 }
 

@@ -86,6 +86,40 @@ function MockupFrame({ html, title }: { html: string; title: string }) {
   );
 }
 
+type DerivedBodyProps = {
+  derived: NonNullable<ReturnType<typeof derivedDiagram>>;
+  kind: string;
+  content: string;
+  label: string;
+  path: string;
+};
+
+// The derived branch: a picture and its caption when the file yields one, or
+// the refusal naming what to fix. Prose renders without the data block either
+// way, because the block is data and never reads as text.
+function DerivedBody({ derived, kind, content, label, path }: DerivedBodyProps) {
+  return (
+    <div className="space-y-2">
+      {derived.mermaid
+        ? <MermaidDiagram source={derived.mermaid} title={`${label || path} — derived diagram`} />
+        : derived.refusal
+          ? <p className="text-xs text-muted-foreground">No diagram: {derived.refusal}</p>
+          : null}
+      {kind === "markdown"
+        ? <div className="text-sm leading-relaxed"><Markdown content={derived.prose ?? content} /></div>
+        : <SourceCode content={content} path={path || "file.txt"} />}
+      {derived.mermaid ? (
+        <p className="text-xs text-muted-foreground">
+          {derived.caption}{" "}
+          <UrlLink href={PELE_PLAYGROUND} className="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-foreground">
+            Open in pele.run playground ↗
+          </UrlLink>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ArtifactContent({ file, content, truncated, loadError, loading, scrollRef }: ArtifactContentProps) {
   // `display` is the manifest's human label ("spec tech v1"), never a file
   // name. Every fixture in the suite spelled the two the same, so the kind was
@@ -108,20 +142,9 @@ export function ArtifactContent({ file, content, truncated, loadError, loading, 
       {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       {loadError ? <p className="text-sm text-destructive">{loadError}</p> : null}
       {!loading && !loadError && content !== null ? (
-        derived ? (
-          <div className="space-y-2">
-            <MermaidDiagram source={derived.mermaid} title={`${label || path} — derived diagram`} />
-            {kind === "markdown"
-              ? <div className="text-sm leading-relaxed"><Markdown content={content} /></div>
-              : <SourceCode content={content} path={path || "file.txt"} />}
-            <p className="text-xs text-muted-foreground">
-              {derived.caption}{" "}
-              <UrlLink href={PELE_PLAYGROUND} className="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-foreground">
-                Open in pele.run playground ↗
-              </UrlLink>
-            </p>
-          </div>
-        ) : kind === "markdown" ? <div className="text-sm leading-relaxed"><Markdown content={content} /></div>
+        derived
+          ? <DerivedBody derived={derived} kind={kind} content={content} label={label} path={path} />
+          : kind === "markdown" ? <div className="text-sm leading-relaxed"><Markdown content={content} /></div>
           : asMockup ? <MockupFrame html={content} title={`${label || path} — interface mockup`} />
             : <SourceCode content={content} path={path || "file.txt"} />
       ) : null}

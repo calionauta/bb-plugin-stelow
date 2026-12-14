@@ -55,4 +55,34 @@ for (const content of [null, undefined, "", 42, {}]) {
   assert.equal(derivedDiagram("notes/diagram.md", content, {}), null, `${String(content)} prose derives nothing`);
 }
 
+// (g) A stelow-diagram block is drawn from its facts; the block leaves the prose.
+const dataBlock = [
+  "# Tech",
+  "",
+  "Real prose stays.",
+  "",
+  "```stelow-diagram",
+  JSON.stringify({ nodes: [{ id: "a", label: "API" }, { id: "b", label: "DB", dependsOn: ["a"] }] }),
+  "```",
+  "",
+  "Trailing prose.",
+].join("\n");
+const blockOut = derivedDiagram("plans/spec-tech_v1.md", dataBlock, {});
+assert.ok(blockOut && blockOut.mermaid, "a data block derives Mermaid");
+assert.match(blockOut.mermaid, /^flowchart TB/, "dependsOn draws an ordered flowchart");
+assert.equal(blockOut.refusal, null, "a valid block has no refusal");
+assert.ok(blockOut.prose.includes("Real prose stays.") && blockOut.prose.includes("Trailing prose."), "prose survives around the block");
+assert.ok(!blockOut.prose.includes("stelow-diagram"), "the fence is gone from the prose");
+assert.ok(!blockOut.prose.includes('"nodes"'), "the JSON is gone from the prose");
+
+// (h) A refused block returns the reason, never a made-up picture.
+const badBlock = "# Tech\n\nProse.\n\n```stelow-diagram\n{\"nodes\":[{\"id\":\"only\"}]}\n```\n";
+const badOut = derivedDiagram("plans/x.md", badBlock, {});
+assert.equal(badOut.mermaid, null, "a refused block draws nothing");
+assert.ok(badOut.refusal.includes("fewer than 2"), "the refusal names what to fix");
+assert.ok(badOut.prose.includes("Prose.") && !badOut.prose.includes('"nodes"'), "the refused block still leaves the prose");
+
+// (i) A truncated data block derives nothing: a cut block is not a picture.
+assert.equal(derivedDiagram("plans/x.md", dataBlock, { truncated: true }), null, "a truncated block derives nothing");
+
 console.log("artifact diagram ok: .mmd passthrough, fenced prose, truncation honesty");

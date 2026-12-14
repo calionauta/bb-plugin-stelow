@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as artifactRender from "../lib/artifact-render.mjs";
 import * as artifactDiagram from "../lib/artifact-diagram.mjs";
-import { findElementByType, loadComponent, renderTree } from "./helpers/render-component.mjs";
+import { findElementByType, loadComponent, renderTree, treeText } from "./helpers/render-component.mjs";
 
 /**
  * The derived-diagram branch of the viewer, asked of the RENDERED tree.
@@ -132,5 +132,34 @@ assert.equal(
   "a build-only artifact never takes the diagram branch",
 );
 assert.ok(findElementByType(removed, "source-code"), "it still reads as code");
+
+// A data block renders the derived diagram beside prose that no longer holds it.
+const BLOCK_TECH = [
+  "# Tech",
+  "",
+  "Prose before.",
+  "",
+  "```stelow-diagram",
+  JSON.stringify({ nodes: [{ id: "a" }, { id: "b", dependsOn: ["a"] }] }),
+  "```",
+  "",
+  "Prose after.",
+].join("\n");
+const blocked = render({ file: { display: "spec-tech_v1.md", path: "plans/spec-tech_v1.md" }, content: BLOCK_TECH });
+const blockedDiagram = findElementByType(blocked, "mermaid-diagram");
+assert.ok(blockedDiagram, "a data block renders the derived diagram");
+assert.match(String(blockedDiagram.props.source), /^flowchart TB/, "the derived source reaches the renderer");
+const blockedMarkdown = findElementByType(blocked, "markdown");
+assert.ok(blockedMarkdown, "the prose stays beside the derived diagram");
+assert.ok(!String(blockedMarkdown.props.content).includes("stelow-diagram"), "the block is not rendered as prose");
+
+// A refused block draws no picture and names the fix beside the prose.
+const REFUSED_TECH = ["# Tech", "", "Prose before.", "", "```stelow-diagram", '{"nodes":[{"id":"only"}]}', "```"].join("\n");
+const refusedView = render({ file: { display: "spec-tech_v1.md", path: "plans/spec-tech_v1.md" }, content: REFUSED_TECH });
+assert.equal(findElementByType(refusedView, "mermaid-diagram"), null, "a refused block draws no picture");
+const refusedText = treeText(refusedView);
+assert.match(refusedText, /No diagram: /, "the refusal is labelled");
+assert.match(refusedText, /fewer than 2/, "the refusal names what to fix");
+assert.ok(!String(findElementByType(refusedView, "markdown").props.content).includes('"nodes"'), "the refused block is not rendered as prose");
 
 console.log("artifact viewer wiring ok: .mmd and fenced prose derive diagrams, removed artifacts do not");

@@ -23,3 +23,4 @@ no per-decision files.
 - We keep one question contract per stage (`lib/question-contracts.mjs`), not ad-hoc asks, because an unanswered wait must stay visible on the card.
 - We store card state only through the helper (`data/stelow`), not by hand, because a hand-edited copy is a stage the guard later refuses.
 - We generate per-card evidence into `docs/runs/`, not into a maintained document, because a bundle written twice is a bundle that disagrees with itself.
+- We draw an explore artifact's diagram from a `stelow-diagram` data block (`lib/diagram-block.mjs`), not from authored Mermaid syntax, because a picture derived from the same facts as the prose cannot disagree with it and a refusal can name the field that broke it.
