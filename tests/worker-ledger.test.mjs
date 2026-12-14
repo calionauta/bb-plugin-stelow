@@ -40,13 +40,21 @@ assert.equal(db.prepare("SELECT preset_restart_pending AS f FROM cards WHERE id 
 assert.equal(refreshRestartPending(db, "card_1", "thr_new", "preset_custom", "preset_custom"), 0, "aligned worker clears");
 assert.equal(refreshRestartPending(db, "card_1", null, "preset_default", "preset_custom"), 0, "no worker means nothing pending");
 
-// Self-heal: thread born before the override provably predates it.
-db.prepare("INSERT OR REPLACE INTO card_presets VALUES (?, ?, ?)").run("card_1", "preset_custom", 2000);
+// Self-heal: thread born well before the override provably predates it.
+db.prepare("INSERT OR REPLACE INTO card_presets VALUES (?, ?, ?)").run("card_1", "preset_custom", 60000);
 assert.equal(healPresetStaleness(db, "card_1", 1000, false), true, "ancestral thread raises the flag");
 assert.equal(healPresetStaleness(db, "card_1", 1000, true), false, "already-flagged never rewrites");
-assert.equal(healPresetStaleness(db, "card_1", 3000, false), false, "newer thread is not stale");
+assert.equal(healPresetStaleness(db, "card_1", 61000, false), false, "newer thread is not stale");
 assert.equal(healPresetStaleness(db, "card_1", null, false), false, "unknown birth stays best-effort");
 assert.equal(healPresetStaleness(db, "card_1", "yesterday", false), false, "non-numeric birth stays best-effort");
+// Creation spawns the thread and only then pins the card's preset, so the card's
+// own override lands a few hundred ms after its thread exists. That gap is the
+// create, not a change of mind: flagging it hid Retry and Resume on every card
+// made from the composer and left Restart (which throws the thread away) as the
+// only door. 150ms is the measured gap on card_rk7epm2c.
+db.prepare("INSERT OR REPLACE INTO card_presets VALUES (?, ?, ?)").run("card_1", "preset_custom", 5000 + 315);
+assert.equal(healPresetStaleness(db, "card_1", 315, false), false, "the create's own pin is not staleness");
+assert.equal(healPresetStaleness(db, "card_1", 5000 + 315 - 5001, false), true, "just outside the window still flags");
 
 db.close();
 console.log("worker ledger test ok: ledger rotation, stalls, flag transitions, self-heal");
