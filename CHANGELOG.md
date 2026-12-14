@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.3.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.5...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* draw the explore diagram from a stelow-diagram data block ([#624](https://github.com/calionauta/bb-plugin-stelow/issues/624)) ([f6b5c5d](https://github.com/calionauta/bb-plugin-stelow/commit/f6b5c5d390e11ff5cd3d3fe92cac16e7e4c3991b))
+* refuse an undrawable diagram block at the seal ([#628](https://github.com/calionauta/bb-plugin-stelow/issues/628)) ([c26c80d](https://github.com/calionauta/bb-plugin-stelow/commit/c26c80d3eb5cccac3da2d3ffbc44434060f80263))
+* restore the bb stelow CLI for the research and explore tracks ([#627](https://github.com/calionauta/bb-plugin-stelow/issues/627)) ([375d6e0](https://github.com/calionauta/bb-plugin-stelow/commit/375d6e0eeb45af756c47e987de68d44fc26c2ac0))
+
+
+### Bug Fixes
+
+* a diagram fence no longer satisfies the option sketch gate ([#623](https://github.com/calionauta/bb-plugin-stelow/issues/623)) ([7bcdf24](https://github.com/calionauta/bb-plugin-stelow/commit/7bcdf2407f73b54e7d3a49e7eb44032f9af61c00))
+* stop claiming the source sits below a failed diagram ([#626](https://github.com/calionauta/bb-plugin-stelow/issues/626)) ([85f2af4](https://github.com/calionauta/bb-plugin-stelow/commit/85f2af40285a7d3ae3d34616371c2fa2ff2dec1f))
+
 ## [1.2.5](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.4...v1.2.5) (2026-12-14)
 
 
