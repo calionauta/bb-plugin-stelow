@@ -328,6 +328,11 @@ export function createCardInternal(deps: CardsCreateDeps) {
     const slug = input.prompt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "stelow";
     const track = await resolveTrack(deps, input, workspace, slug, cardId);
     const resolvedPreset = resolvePreset(deps, input, cardId);
+    // Stamped here, before the spawn: `healPresetStaleness` reads the worker
+    // thread's birth against this pin, so a pin written after the thread exists
+    // claims the worker predates the preset that was chosen for it — which is
+    // what hid Retry and Resume on every card made from the composer.
+    const presetAssignedAt = deps.now();
     const prepared = await preparePrompts(deps, input, workspace, track, slug, resolvedPreset.preset);
     const trackWithEnvironment = { ...track, preset: resolvedPreset.preset, environment: prepared.environment };
     let thread: { id: string } | null = null;
@@ -337,7 +342,7 @@ export function createCardInternal(deps: CardsCreateDeps) {
       if (resolvedPreset.pinnedId) deps.removeCardPreset(cardId);
       throw error;
     }
-    const timestamp = await insertCard(deps, input, cardId, workspace, prepared, trackWithEnvironment, resolvedPreset.preset, resolvedPreset.pinnedId, thread);
-    return finishCard(deps, input, cardId, workspace, prepared, trackWithEnvironment, resolvedPreset.preset, resolvedPreset.pinnedId, thread, timestamp);
+    await insertCard(deps, input, cardId, workspace, prepared, trackWithEnvironment, resolvedPreset.preset, resolvedPreset.pinnedId, thread);
+    return finishCard(deps, input, cardId, workspace, prepared, trackWithEnvironment, resolvedPreset.preset, resolvedPreset.pinnedId, thread, presetAssignedAt);
   };
 }

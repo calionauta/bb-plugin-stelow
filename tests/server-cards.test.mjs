@@ -238,10 +238,15 @@ function creationHarness(presetOverrides = {}) {
   };
   const spawns = [];
   const insert = creationDb();
-  const create = createCardInternal(
-    creationDeps({ preset, db: insert.db, spawns }),
-  );
-  return { create, spawns, inserted: insert.values };
+  const deps = creationDeps({ preset, db: insert.db, spawns });
+  // A clock that ticks on every read, so "before the spawn" is observable.
+  let ticks = 0;
+  let spawnedAt = null;
+  const now = () => ++ticks;
+  deps.now = now;
+  deps.spawnInitial = async (args) => { spawnedAt = now(); spawns.push(args); return { id: "thread_1" }; };
+  const create = createCardInternal(deps);
+  return { create, spawns, inserted: insert.values, runs: insert.runs, spawnedAt: () => spawnedAt };
 }
 
 function creationDeps({ preset, db, spawns }) {
@@ -259,6 +264,7 @@ function creationDeps({ preset, db, spawns }) {
     exploreIds: () => [],
     defaultPreset: () => preset,
     getPreset: () => preset,
+    createCardOverride: (cardId, base) => ({ ...base, id: `card-override-${cardId}` }),
     getBandPresetId: () => "preset_1",
     getReliablePresetId: () => null,
     presetParams: (value) => ({
@@ -288,15 +294,16 @@ function creationDeps({ preset, db, spawns }) {
 
 function creationDb() {
   const written = { values: null };
+  const runs = [];
   const db = {
     prepare(sql) {
       return {
         get: () => sql.includes("stage_presets") ? { preset_id: "preset_1" } : undefined,
-        run: (...values) => { written.values = values; },
+        run: (...values) => { written.values = values; runs.push({ sql, values }); },
       };
     },
   };
-  return { db, values: () => written.values };
+  return { db, values: () => written.values, runs: () => runs };
 }
 
 function creationBb() {
@@ -347,4 +354,26 @@ test("the composer's choice overrides the preset's level per field", async () =>
   await create({ ...buildRequest(true), execution: { reasoningLevel: "banana" } });
   const args = spawns.at(-1);
   assert.equal(args.reasoningLevel, "high", "a level no host will spawn never reaches the worker");
+});
+
+test("the card's preset pin is stamped before the worker it explains", async () => {
+  const { create, runs, spawnedAt } = creationHarness();
+  // A composer execution that differs from the band preset is what makes
+  // creation pin a card override at all.
+  await create({
+    ...buildRequest(true),
+    execution: {
+      providerId: "acp-opencode",
+      model: "opencode/space-bunny-free",
+      reasoningLevel: "high",
+      permissionMode: "auto",
+    },
+  });
+  const pin = runs().find((run) => run.sql.includes("card_presets"));
+  assert.ok(pin, "creation pins the resolved preset");
+  assert.ok(spawnedAt() !== null, "the worker did spawn");
+  assert.ok(
+    pin.values[2] <= spawnedAt(),
+    `the pin (${pin.values[2]}) must not postdate the thread (${spawnedAt()}): a later pin reads as a preset change and hides Retry`,
+  );
 });
