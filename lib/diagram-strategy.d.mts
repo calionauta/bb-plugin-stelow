@@ -9,5 +9,12 @@ export interface DiagramRecommendation {
   derived: boolean;
 }
 export declare function diagramForArtifact(path: unknown): DiagramRecommendation | null;
+export declare const DIAGRAM_TYPES: Readonly<Record<string, string>>;
+export interface TechniqueDiagram {
+  type: string;
+  draw: string;
+}
+export declare function techniqueDiagram(stageId: unknown): TechniqueDiagram | null;
+export declare function diagramValueLine(stageId: unknown): string;
 export declare function isDiagrammable(path: unknown): boolean;
 export declare function pelePlaygroundUrl(source: unknown): string;

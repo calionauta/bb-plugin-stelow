@@ -30,6 +30,7 @@
  */
 
 import { exploreArtifactFile } from "../../lib/research-artifacts.mjs";
+import { diagramValueLine } from "../../lib/diagram-strategy.mjs";
 
 export type TrackPromptProtocols = {
   cardOwnerRules: string;
@@ -255,12 +256,11 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 /** The explore steps, shared verbatim. Takes no arguments for the same reason
  * as `researchSteps`: an input read here ends the cacheable prefix. */
 function exploreWorkStep(): string {
-  return `Step 1 — load the stage skill: <stage> (<stage-skill>) — \`bb stelow playbook\` names its exact path. Load it \
-and follow its instructions exactly.
+  return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
 
 Step 2 — apply the stage to the request below. Work STANDALONE: there is no triage, no Shape Up pipeline, no stage machine, no gates, and no \
 \`bb stelow advance\`. Do NOT run the build workflow skills (stelow-workflow-entry, stelow-workflow-router, stelow-workflow-orchestrator) — only the stage \
-skill above. You may read code, docs, or files in the workspace to ground the work; use the structured form below only if the input is genuinely ambiguous. \
+skill above. You may read code, docs or files in the workspace; use the structured form below only if the input is genuinely ambiguous. \
 Depth contract: the deliverable must meet its stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \
 Ask the user via the structured form whenever a choice affects the outcome — never auto-decide picks. But never park waiting for approval: \
@@ -274,13 +274,15 @@ function exploreArtifactStep(): string {
   // by the same function the seal and the review CLI use: when the prompt and
   // the check disagreed on the filename, the check silently stopped firing.
   // The VALUE lives in the card values block; the step names it as <artifact>.
-  return `Step 3 — produce the stage's deliverable as ONE Markdown file: <state-dir>/<artifact> (create it; overwrite any existing content \
-with the fresh result). Prefer your host's native file-write tool; if you must use a shell, write ONE file per command with a direct path and read it \
-back to verify it meets the stage contract (required sections, tables, depth — never a condensed summary). Self-check BEFORE finishing: run \
-\`bb stelow verify\` — it prints PASS or the fix. Do NOT end your turn on a FAIL.
+  return `Step 3 — produce the stage's deliverable as ONE Markdown file: <state-dir>/<artifact> (create it, or overwrite stale content). \
+Prefer your host's file-write tool; in a shell write ONE file per command at a direct path, then read it back. Self-check BEFORE finishing: run \
+\`bb stelow verify\` — it prints PASS or the fix; never end your turn on a FAIL.
+
+When <diagram> names a type, end that file with one \`\`\`mermaid fence of that type, drawn only from what the artifact says. A diagram \
+that disagrees with the text is worse than none.
 
 Step 4 — register the artifact so it renders on the card: append one block to <state-dir>/state.md (create the artifacts: section if missing; paths \
-relative to <workspaceRoot>; if a block with the same path is already there, do NOT append a duplicate):
+relative to <workspaceRoot>; never a duplicate of a block already there):
 
     artifacts:
       - stage: explore
@@ -289,8 +291,8 @@ relative to <workspaceRoot>; if a block with the same path is already there, do 
         label: <stage>
 
 Step 5 — end your turn with one file chip per produced file: emit \`::stelow-artifact{path="<path relative to <workspaceRoot>>" \
-display="<stage>"}\` on its own line — bb renders these as clickable chips. Then emit \`::stelow-quality{path="<same relative path>"}\` on its \
-own line — bb revalidates the file live and renders verified / hypothesis / needs-work / unverified.`;
+display="<stage>"}\` on its own line (bb renders clickable chips), then \`::stelow-quality{path="<same relative path>"}\` on its \
+own line — bb revalidates it live and renders verified / hypothesis / needs-work / unverified.`;
 }
 
 function exploreUserContract(contract: string): string {
@@ -306,6 +308,7 @@ function exploreCardValues(input: ExploreWorkerPromptInput): string {
 - <card>: ${input.displayName}
 - <stage> / <stage-skill>: ${input.stage.label} / ${input.stage.skill}
 - <artifact>: ${artifact}
+- <diagram>: ${diagramValueLine(input.stage.id)}
 - this run: ${exploreFlavorLine(input.flavor)}${previousWorkerContext(input.previousThreadId, "artifact")}`;
 }
 
