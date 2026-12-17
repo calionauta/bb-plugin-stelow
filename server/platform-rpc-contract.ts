@@ -123,14 +123,14 @@ export const platformRpcContract = {
     output: z.object({ deleted: z.boolean(), error: z.string().nullable() }),
   },
   listBandPresets: {
-    experimental_description: "Per-phase worker preset routing with stage lists",
+    experimental_description: "Per-track worker preset routing with research and explore lists",
     input: NO_INPUT,
     output: z.object({
       bands: z.array(z.object({ band: z.string(), presetId: z.string().nullable(), stages: z.array(z.string()) })),
     }),
   },
   setBandPreset: {
-    experimental_description: "Pin a preset to a workflow band; null inherits",
+    experimental_description: "Pin a preset to a track band; null inherits",
     input: z.object({ band: z.string(), presetId: z.string().nullable() }).strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },

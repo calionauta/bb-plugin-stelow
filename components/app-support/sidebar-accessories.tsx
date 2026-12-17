@@ -51,7 +51,7 @@ export function useInboxAccessory(): SidebarAccessoryHandle {
   );
 }
 
-function useTrackCardAccessory(kind: "build" | "research"): SidebarAccessoryHandle {
+function useTrackCardAccessory(kind: "research"): SidebarAccessoryHandle {
   const rpc = useRpc<typeof rpcContract>();
   const load = useCallback(async () => {
     const result = await rpc.call("listCards", { projectId: null, kind });
@@ -73,10 +73,6 @@ export function StelowInboxSidebarAccessory() {
       {updateAvailable ? <UpdateBadge label="Stelow plugin update available" /> : null}
     </span>
   );
-}
-
-export function useBuildAccessory(): SidebarAccessoryHandle {
-  return useTrackCardAccessory("build");
 }
 
 export function useResearchAccessory(): SidebarAccessoryHandle {

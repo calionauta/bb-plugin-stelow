@@ -15,6 +15,7 @@ import {
 
 assert.deepEqual(viewsForTrack("research"), ["board", "list"], "research excludes hill");
 assert.deepEqual(viewsForTrack("explore"), ["board", "list"], "explore excludes hill");
+assert.throws(() => viewsForTrack("build"), /Unknown board track/, "the retired build board has no views");
 assert.equal(normalizeBoardView("hill", "research"), "board", "a stale lightweight hill value cannot strand research");
 assert.equal(normalizeBoardView("hill", "explore"), "board", "a stale lightweight hill value cannot strand explore");
 assert.equal(normalizeBoardView("list", "research"), "list", "supported lightweight views still persist");

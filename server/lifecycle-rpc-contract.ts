@@ -30,12 +30,12 @@ export const lifecycleRpcContract = {
     output: z.object({ archived: z.boolean() }),
   },
   pauseCard: {
-    experimental_description: "Stop the worker without archiving: keeps stage, checkout; questions re-asked on resume",
+    experimental_description: "Stop the worker without archiving: keeps place and checkout; questions re-asked on resume",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ paused: z.boolean(), error: z.string().nullable() }),
   },
   resumeCard: {
-    experimental_description: "Restart a paused card's worker at the stage it paused in",
+    experimental_description: "Restart a paused card's worker where it stopped",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
@@ -93,7 +93,7 @@ export const lifecycleRpcContract = {
     output: z.object({ ok: z.boolean(), summary: z.string().nullable(), error: z.string().nullable() }),
   },
   reseedCard: {
-    experimental_description: "Restart a card fresh from triage; scopes and comments kept",
+    experimental_description: "Restart a card fresh from its recorded setup; scopes and comments kept",
     input: z
       .object({
         cardId: z.string(),
@@ -109,7 +109,7 @@ export const lifecycleRpcContract = {
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
   restartWorker: {
-    experimental_description: "Fresh worker thread on the current preset from the current stage",
+    experimental_description: "Fresh worker thread on the current preset without moving the card",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
@@ -129,7 +129,7 @@ export const lifecycleRpcContract = {
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
   restoreCard: {
-    experimental_description: "Restore an archived card to its stage with a fresh worker; drag never restores",
+    experimental_description: "Restore an archived card to its previous column with a fresh worker; drag never restores",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },

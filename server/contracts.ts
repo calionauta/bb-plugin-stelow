@@ -101,47 +101,9 @@ export const scopeSummarySchema = z.object({
   elapsedMs: z.number().nullable(),
 });
 
-/** @deprecated Alias only. Run knobs replaced the appetite ladder. */
-export const appetiteSchema = z.enum(["Lean", "Core", "Complete"]);
-export const qualitySchema = z.enum(["production", "experimental"]);
-export const explorationCountSchema = z.number().int().min(1).max(5);
-/** Red-first acceptance gate. Optional everywhere: absent means the
- * quality-derived default applies downstream, never an invented mode. */
-export const redFirstSchema = z.enum(["strict", "advisory", "off"]);
-export const reviewModeSchema = z.enum([
-  "Auto",
-  "Product Spec Gate",
-  "Product Spec + Interface Gates",
-  "Product Spec + Interface + Scopes",
-  "Product Spec + Interface + Tech Review",
-  "Product Spec + Interface + Tech Review + Code Diff",
-]);
 // Canonical storage is the gate set; legacy ladder strings are accepted
 // and normalized on read through the compat map (lib/review-gates).
 export const reviewGateAtomSchema = z.enum(["spec", "interface", "scope", "tech", "diff"]);
-export const reviewModeInputSchema = z.union([reviewModeSchema, z.array(reviewGateAtomSchema)]).default("Auto");
-export const boardWorkflowDefaultsSchema = z
-  .object({
-    quality: qualitySchema,
-    explorationCount: explorationCountSchema,
-    reviewMode: z.string(),
-    reviewGates: z.array(reviewGateAtomSchema).default([]),
-    /** Deprecated alias for stored values written before knobs; migrated on read. */
-    appetite: appetiteSchema.optional(),
-    redFirst: redFirstSchema.optional(),
-  })
-  // Tolerant, not strict, and deliberately generic: this schema reads a kv row
-  // written by an older build, so the row can carry keys this version retired.
-  // Naming each retired key here was the old approach and it rotted — every
-  // retirement needed a new optional field and a docstring explaining that the
-  // field means nothing, which is legacy kept alive to parse legacy. zod's
-  // default strips unknown keys while still validating the ones it knows, so a
-  // stale row parses, its unknown keys vanish, and the operator's review gates
-  // survive. A malformed KNOWN value still fails, so this is not a lax schema —
-  // only unknown keys are forgiven.
-  .strip();
-
-/** Legacy appetite → knobs. Rigor always strongest; breadth keeps old intent. */
 
 export const taskSchema = z.object({
   id: z.string(),

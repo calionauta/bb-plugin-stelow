@@ -91,9 +91,9 @@ export function PanelHeader({
 export function BoardScrollHint() {
   return (
     <p className="text-xs text-muted-foreground">
-      <span className="lg:hidden">Swipe sideways to view every stage.</span>
+      <span className="lg:hidden">Swipe sideways to view every column.</span>
       <span className="hidden lg:inline">
-        Use Shift + scroll to move across stages.
+        Use Shift + scroll to move across columns.
       </span>
     </p>
   );
