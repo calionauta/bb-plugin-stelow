@@ -45,6 +45,8 @@ function auditCardInput(
     appetite: "Complete",
     reviewMode: "Product Spec + Tech Review",
     kind: "research",
+    strategy: "opportunity-mapping",
+    strategies: ["opportunity-mapping"],
     start: true,
   };
 }

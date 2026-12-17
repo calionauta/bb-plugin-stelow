@@ -45,6 +45,10 @@ export interface GithubAutomationDeps {
       reviewMode: string | string[];
       presetId?: string | null;
       start?: boolean;
+      kind: "research" | "explore";
+      strategy?: string | null;
+      strategies?: string[] | null;
+      stageId?: string | null;
     }) => Promise<{ cardId: string; threadId: string | null }>;
     comment: (cardId: string, target: string, targetId: string, author: "user" | "agent", body: string) => string;
     workspace: (card: GithubCard) => Promise<{ path: string; hostId: string | null } | null>;
@@ -81,7 +85,7 @@ export function createWarnOnce(): (key: string) => boolean {
 }
 
 /**
- * Effective spawn environment for GitHub-created build cards. The
+ * Effective spawn environment for GitHub-created research cards. The
  * band-routed preset wins over any passed preset at spawn time, so the gate
  * must check this — never mere preset existence.
  */

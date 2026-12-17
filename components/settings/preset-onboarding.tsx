@@ -33,8 +33,8 @@ export type PresetOnboardingProps = {
   secondBody?: ReactNode;
   /**
    * Show the optional design-reference offer. Only for tracks that run
-   * interface work (Build, Explore) — offering it on a track that never
-   * proposes an interface is noise the reader has to dismiss.
+   * interface work — offering it on a track that never proposes an interface
+   * is noise the reader has to dismiss.
    */
   showDesignReference?: boolean;
 };

@@ -109,7 +109,8 @@ install only sources you trust.
 3. Answer structured questions in the form, the thread, or the card. The agent
    waits instead of guessing.
 4. Read the result on the card: the research summary and opportunities, or the
-   Explore artifact and its viewer. Accept the result when you are done.
+   Explore artifact and its viewer. Click an opportunity to open a new-thread
+   draft; nothing runs until you send it. Accept the result when you are done.
 
 CLI essentials: `bb stelow status`, `playbook`, `ask`, `verify`, `review`,
 `fan-out`, `preset list|add|assign` (full surface in [FEATURES.md](./FEATURES.md)).

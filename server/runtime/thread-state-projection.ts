@@ -67,11 +67,7 @@ export function projectRunningState(
     activity: "running",
     last_assistant_text: lastOutput,
     last_error: null,
-    status: statusForNewCardWork({
-      kind: card.kind,
-      status: card.status,
-      stage,
-    }).status,
+    status: statusForNewCardWork({ status: card.status }).status,
   };
   if (stage !== card.stage) updates.stage = stage;
   return updates;

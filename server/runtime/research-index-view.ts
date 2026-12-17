@@ -160,8 +160,7 @@ async function researchIndex(
   if (card.kind !== "research")
     return {
       ...emptyIndex(),
-      error:
-        "Only research cards have results to review. Build cards track scopes instead.",
+      error: "Only research cards have results to review.",
     };
   const resolved = await deps.readResearchIndex(card);
   if (!resolved.ok) return { ...emptyIndex(), error: resolved.error };

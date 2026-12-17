@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {
   DECISION_POINTS,
+  DECISION_POINT_ARTIFACT_CRITERIA,
   DECISION_POINT_AUTO_CONTINUE,
-  DECISION_POINT_TRIAGE_INTENT,
   getDecisionPoint,
   isDecisionPoint,
   modesForPoint,
@@ -39,9 +39,9 @@ assert.equal(normalizePointMode("bogus"), "rules", "unknown modes degrade to rul
 assert.equal(normalizePointMode(undefined), "rules", "unconfigured points degrade to rules");
 assert.equal(normalizePointMode("bogus", "api"), "api", "explicit fallbacks are honored");
 
-// Preset judge support: hot paths never support preset mode, triage and
-// criteria do. A point that cannot judge via preset offers rules/api only.
-assert.equal(pointSupportsPresetJudge(DECISION_POINT_TRIAGE_INTENT), true, "triage intent judges via preset");
+// Preset judge support: hot paths never support preset mode, criteria does.
+// A point that cannot judge via preset offers rules/api only.
+assert.equal(pointSupportsPresetJudge(DECISION_POINT_ARTIFACT_CRITERIA), true, "artifact criteria judges via preset");
 assert.equal(pointSupportsPresetJudge(DECISION_POINT_AUTO_CONTINUE), false, "auto-continue never burns a turn on preset");
 assert.deepEqual(
   modesForPoint(DECISION_POINT_AUTO_CONTINUE).sort(),
@@ -49,7 +49,7 @@ assert.deepEqual(
   "hot paths offer rules/api only",
 );
 assert.ok(
-  modesForPoint(DECISION_POINT_TRIAGE_INTENT).includes("preset"),
+  modesForPoint(DECISION_POINT_ARTIFACT_CRITERIA).includes("preset"),
   "judge points offer preset mode",
 );
 

@@ -15,7 +15,7 @@ export type CardCreateInput = {
   appetite?: string;
   reviewMode: string | string[];
   presetId?: string | null;
-  kind?: "research" | "explore";
+  kind: "research" | "explore";
   strategy?: string | null;
   /** Ordered picks for a research card; the first is the legacy `strategy`. */
   strategies?: string[] | null;
@@ -92,7 +92,6 @@ export type CardsCreateDeps = {
   now: () => number;
   randomId: (prefix: string) => string;
   roundTimestamp: () => string;
-  seedBuildIntent: (prompt: string, projectId: string | null) => Promise<string>;
   seedWorkflow: (
     bb: BbPluginApi,
     rootPath: string,

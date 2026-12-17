@@ -49,7 +49,7 @@ function harness({ roster = ROSTER } = {}) {
     )
   `);
   db.prepare("INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-    "card-1", "build", "build", "running", "thread-1", "preset_default", null,
+    "card-1", "research", "research", "running", "thread-1", "preset_default", null,
   );
   for (const statement of PRESET_MIGRATION_STATEMENTS) db.exec(statement);
   runPresetMigrations(db, () => 100);
@@ -57,8 +57,8 @@ function harness({ roster = ROSTER } = {}) {
   const cards = new Map([
     ["card-1", {
       id: "card-1",
-      kind: "build",
-      stage: "build",
+      kind: "research",
+      stage: "research",
       status: "running",
       worker_thread_id: "thread-1",
       worker_preset_id: "preset_default",
@@ -244,25 +244,25 @@ test("card, band, and reliable resolution follow the full fallback cascade", asy
   const band = await addPreset(server, { name: "Band" });
   const reliable = await addPreset(server, { name: "Reliable" });
   const pinned = await addPreset(server, { name: "Pinned" });
-  await server.handlers.setBandPreset({ band: "execution", presetId: band.preset.id });
+  await server.handlers.setBandPreset({ band: "research", presetId: band.preset.id });
   assert.equal(server.getPresetForCard("card-1").id, "preset_default");
-  assert.equal(server.getPresetForBand("execution", "card-1").id, band.preset.id);
-  assert.equal(server.getReliablePresetForBand("execution", "card-1").id, band.preset.id);
+  assert.equal(server.getPresetForBand("research", "card-1").id, band.preset.id);
+  assert.equal(server.getReliablePresetForBand("research", "card-1").id, band.preset.id);
 
   await server.handlers.assignReliablePreset({ presetId: reliable.preset.id });
-  assert.equal(server.getReliablePresetForBand("execution", "card-1").id, reliable.preset.id);
+  assert.equal(server.getReliablePresetForBand("research", "card-1").id, reliable.preset.id);
   await server.handlers.assignPreset({ cardId: "card-1", presetId: pinned.preset.id });
-  assert.equal(server.getPresetForBand("execution", "card-1").id, pinned.preset.id);
+  assert.equal(server.getPresetForBand("research", "card-1").id, pinned.preset.id);
   assert.equal(
-    server.getReliablePresetForBand("execution", "card-1").id,
+    server.getReliablePresetForBand("research", "card-1").id,
     pinned.preset.id,
     "the card pin must beat the reliable override",
   );
 
   db.prepare("DELETE FROM card_presets WHERE card_id = ?").run("card-1");
-  db.prepare("DELETE FROM stage_presets WHERE band = ?").run("execution");
+  db.prepare("DELETE FROM stage_presets WHERE band = ?").run("research");
   db.prepare("DELETE FROM reliable_preset WHERE id = 1").run();
-  assert.equal(server.getPresetForBand("execution", "card-1").id, "preset_default");
+  assert.equal(server.getPresetForBand("research", "card-1").id, "preset_default");
 });
 
 test("card creation accessors preserve the base environment and assignment timestamp", async () => {
@@ -304,7 +304,7 @@ test("band, singleton, default, and unassignment mutations persist and publish",
   });
 
   assert.deepEqual(await server.handlers.setBandPreset({
-    band: "execution",
+    band: "research",
     presetId: worktree.preset.id,
   }), { ok: true, error: null });
   await server.handlers.assignReviewPreset({ presetId: review.preset.id });

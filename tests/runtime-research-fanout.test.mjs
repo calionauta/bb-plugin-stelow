@@ -10,7 +10,7 @@ import {
   researchCard,
 } from "./helpers/research-track-harness.mjs";
 
-/** Fan-out: which opportunities are claimable, where the build cards land,
+/** Fan-out: which opportunities are claimable, where the research cards land,
  * and what the index and the trail record when a spawn fails midway. */
 
 test("fanOutResearch refuses unknown, non-research, and archived cards in order", async () => {
@@ -96,7 +96,7 @@ test("fanOutResearch spawns one research card per unchecked selection and flips 
   );
   assert.match(spawned.prompt, /Opportunity: Second marketplace launch/);
   assert.match(spawned.prompt, /full index at \/w\/research-index\.md/);
-  assert.match(spawned.prompt, /read its ## Summary before triage/);
+  assert.match(spawned.prompt, /read its ## Summary first/);
 });
 
 test("fanOutResearch flips exactly the spawned boxes in the index", async () => {
@@ -113,7 +113,7 @@ test("fanOutResearch flips exactly the spawned boxes in the index", async () => 
   assert.match(flipped.content, /- \[ \] Checkout funnel teardown/);
 });
 
-test("fanOutResearch routes exploratory research into fresh personal build cards", async () => {
+test("fanOutResearch routes exploratory research into fresh personal research cards", async () => {
   const { calls, handlers } = harness({
     card: researchCard({ workspace_kind: "exploratory" }),
   });
@@ -150,7 +150,7 @@ test("a partial fan-out stops the sweep, flips only what spawned, and says so", 
   assert.equal(result.created.length, 1, "the card that did spawn is still reported");
   assert.match(
     result.error,
-    /^Created 1 build card before the remaining opportunities could not be created\. Worker cap reached\.$/,
+    /^Created 1 research card before the remaining opportunities could not be created\. Worker cap reached\.$/,
   );
   assert.equal(
     callsNamed(calls, "createCard").length,
@@ -189,7 +189,7 @@ test("a non-Error spawn failure still names an actionable reason", async () => {
     cardId: "card_r1",
     opportunityIds: [OPPORTUNITY.marketplace],
   });
-  assert.equal(result.error, "Could not spawn a build card.");
+  assert.equal(result.error, "Could not spawn a research card.");
 });
 
 test("fanOutResearch keeps the spawn and the trail when the flip write fails", async () => {
@@ -205,7 +205,7 @@ test("fanOutResearch keeps the spawn and the trail when the flip write fails", a
   assert.equal(result.ok, true, "a failed flip is recoverable; the boxes just stay open");
   assert.equal(result.created.length, 1);
   assert.deepEqual(comments(calls), [
-    "Fanned out 1 opportunity into build: Second marketplace launch — demand is thin.",
+    "Fanned out 1 opportunity into research cards: Second marketplace launch — demand is thin.",
   ]);
 });
 
@@ -224,7 +224,7 @@ test("fanOutResearch names every spawned card and publishes both board events", 
     ],
   );
   assert.deepEqual(comments(calls), [
-    "Fanned out 2 opportunities into build: Second marketplace launch — demand is thin; Retain pricing experiment — churn is high.",
+    "Fanned out 2 opportunities into research cards: Second marketplace launch — demand is thin; Retain pricing experiment — churn is high.",
   ]);
   assert.deepEqual(
     callsNamed(calls, "publish").map(([, event]) => event),

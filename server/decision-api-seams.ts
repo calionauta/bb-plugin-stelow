@@ -2,9 +2,9 @@
  * The decision seams, assembled: the named verbs the runtime calls instead
  * of the whole api. Each seam owns its slice —
  *   decision-route            per-point route + key cascade for every call
- *   decision-seed             triage intent seeding (api or preset judge)
  *   decision-auto-continue    the resume veto
  *   decision-severity         the advisory inbox severity bump
+ *   decision-strategy-suggestion  research playbook fit suggestions
  *
  * The dependency seam stays the public shape: callers inject the judge
  * runner and the evaluator, the host injects the database and the log.
@@ -13,10 +13,8 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { evaluateDecisionCall } from "../lib/decision-api.mjs";
 import { createAutoContinueVeto } from "./decision-auto-continue.js";
 import { createDecisionRoute } from "./decision-route.js";
-import { createDecisionSeed } from "./decision-seed.js";
 import { createSeverityBump } from "./decision-severity.js";
 import { createStrategySuggestion } from "./decision-strategy-suggestion.js";
-import { createTierShadow } from "./decision-tier.js";
 import type { ConfigRow, PointRow } from "./decision-store.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
@@ -52,10 +50,8 @@ export function createDecisionApiSeams(ctx: DecisionSeamDeps) {
   };
   return {
     routeConfig: shared.route.routeConfig,
-    ...createDecisionSeed({ ...shared, judgeViaPreset: ctx.judgeViaPreset }),
     ...createAutoContinueVeto(shared),
     ...createSeverityBump({ ...shared, db: ctx.db, now: ctx.now }),
-    ...createTierShadow(shared),
     ...createStrategySuggestion(shared),
   };
 }

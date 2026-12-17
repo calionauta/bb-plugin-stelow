@@ -56,8 +56,8 @@ test("every status the app writes to a card is in the vocabulary", async () => {
   const writtenStatuses = await statusesWrittenOnCreate();
   assert.deepEqual(
     writtenStatuses,
-    ["draft", "pending", "pending"],
-    "a build card starts draft; the lightweight tracks start pending",
+    ["pending", "pending"],
+    "both lightweight tracks start pending",
   );
   assert.ok(writtenStatuses.includes("pending"), "research/explore creation writes pending; if this stops, the check is stale");
   for (const status of writtenStatuses) {
@@ -90,7 +90,6 @@ async function statusesWrittenOnCreate() {
     ...overrides,
   });
   for (const [label, resolved] of [
-    ["build", track()],
     ["research", track({ research: true })],
     ["explore", track({ explore: true })],
   ]) {

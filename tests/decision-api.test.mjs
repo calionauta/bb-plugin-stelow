@@ -21,15 +21,12 @@ import {
   buildProbeCall,
 } from "../lib/decision-api.mjs";
 import {
-  DECISION_POINT_TRIAGE_INTENT,
+  DECISION_POINT_ARTIFACT_CRITERIA,
   isDecisionPoint,
   getDecisionPoint,
   normalizePointMode,
   defaultThresholdsFor,
   normalizeThresholds,
-  TRIAGE_INTENT_CRITERIA,
-  triageIntentQuestions,
-  resolveSeedIntent,
   DECISION_POINT_AUTO_CONTINUE,
   autoContinueQuestions,
   resolveAutoContinue,
@@ -110,45 +107,26 @@ assert.equal(timed.ok, false, "slow providers time out instead of hanging creati
 assert.ok(timed.error.includes("timed out"), "timeouts name themselves");
 
 // Registry: one entry per point, unknown ids/modes degrade to rules.
-assert.equal(isDecisionPoint(DECISION_POINT_TRIAGE_INTENT), true, "triage-intent is registered");
+assert.equal(isDecisionPoint(DECISION_POINT_ARTIFACT_CRITERIA), true, "artifact-criteria is registered");
 assert.equal(isDecisionPoint("nope"), false, "unknown points are not registered");
 assert.equal(getDecisionPoint("nope"), null, "unknown points resolve to null");
 assert.equal(normalizePointMode("api"), "api", "api survives");
 assert.equal(normalizePointMode("mystery"), "rules", "unknown modes degrade to rules");
-assert.deepEqual(defaultThresholdsFor(DECISION_POINT_TRIAGE_INTENT), { routeAt: 0.6 }, "triage defaults to a 0.6 floor");
+assert.deepEqual(defaultThresholdsFor(DECISION_POINT_ARTIFACT_CRITERIA), { routeAt: 0.6 }, "artifact criteria defaults to a 0.6 floor");
 assert.deepEqual(normalizeThresholds({ routeAt: 0.9 }, { routeAt: 0.6 }), { routeAt: 0.9 }, "stored thresholds apply");
 assert.deepEqual(normalizeThresholds({ routeAt: 9 }, { routeAt: 0.6 }), { routeAt: 1 }, "out-of-range thresholds clamp");
 assert.deepEqual(normalizeThresholds("junk", { routeAt: 0.6 }), { routeAt: 0.6 }, "junk thresholds fall back");
 
-// Triage questions carry exactly the workflow's seedable intents.
-const questions = triageIntentQuestions();
-assert.equal(questions.intent.type, "choice", "triage asks one Choice");
-assert.deepEqual(Object.keys(questions.intent.criteria).sort(), ["bugfix", "feature", "investigate", "new-product", "refactor"], "criteria match the seedable intents");
-assert.ok(Object.keys(TRIAGE_INTENT_CRITERIA).every((key) => typeof TRIAGE_INTENT_CRITERIA[key] === "string" && TRIAGE_INTENT_CRITERIA[key].length > 0), "every option carries reviewable criteria copy");
-
-// Seed resolution: confident in-schema Choices win; everything else stays
-// "unknown" for the worker's triage — the seed is advisory, never final.
-assert.deepEqual(
-  resolveSeedIntent({ apiAnswers: { intent: { type: "choice", choice: "bugfix", confidence: 0.9 } }, routeAt: 0.6 }),
-  { intent: "bugfix", source: "api", confidence: 0.9 },
-  "confident in-schema answers seed",
-);
-assert.deepEqual(resolveSeedIntent({ apiAnswers: null, routeAt: 0.6 }), { intent: "unknown", source: "rules", confidence: null }, "failures seed unknown");
-assert.deepEqual(
-  resolveSeedIntent({ apiAnswers: { intent: { type: "choice", choice: "bugfix", confidence: 0.4 } }, routeAt: 0.6 }),
-  { intent: "unknown", source: "rules", confidence: null },
-  "low confidence seeds unknown",
-);
-assert.deepEqual(
-  resolveSeedIntent({ apiAnswers: { intent: { type: "choice", choice: "explore", confidence: 0.99 } }, routeAt: 0.6 }),
-  { intent: "unknown", source: "rules", confidence: null },
-  "out-of-schema choices never seed (explore is not a build intent)",
-);
-assert.deepEqual(
-  resolveSeedIntent({ apiAnswers: { intent: { type: "noul", noul: 1 } }, routeAt: 0.6 }),
-  { intent: "unknown", source: "rules", confidence: null },
-  "wrong answer types never seed",
-);
+// Generic Choice fixture for classifier wire tests; no production point is
+// Choice-only today.
+const CHOICE_CRITERIA = { alpha: "First option", beta: "Second option" };
+const choiceQuestions = () => ({
+  pick: {
+    type: "choice",
+    instructions: "Which option fits?",
+    criteria: { ...CHOICE_CRITERIA },
+  },
+});
 
 // Providers: jev speaks state+questions (key required), classifier speaks
 // labels (keyless). Unknown providers degrade to jev — never to an
@@ -169,35 +147,67 @@ assert.equal(defaultEndpointFor("classifier"), CLASSIFIER_DEFAULT_ENDPOINT, "cla
 assert.equal(defaultEndpointFor("mystery").includes("simple-jev"), true, "unknown providers default to the default (simplejev) endpoint");
 
 // Classifier request: one Choice maps to labels + composed instructions.
-const triage = triageIntentQuestions();
-const built = buildClassifierRequest({ state: "the checkout button does nothing", questions: triage });
-assert.equal(built.ok, true, "triage Choice maps to a classifier call");
-assert.deepEqual(built.body.labels, ["bugfix", "refactor", "feature", "new-product", "investigate"], "criteria keys become labels");
-assert.ok(built.body.instructions.includes("bugfix:"), "criteria copy rides the instructions");
+const choice = choiceQuestions();
+const built = buildClassifierRequest({ state: "the checkout button does nothing", questions: choice });
+assert.equal(built.ok, true, "Choice maps to a classifier call");
+assert.deepEqual(built.body.labels, ["alpha", "beta"], "criteria keys become labels");
+assert.ok(built.body.instructions.includes("alpha:"), "criteria copy rides the instructions");
 assert.equal(buildClassifierRequest({ state: "x", questions: {} }).ok, false, "zero questions refuse");
-assert.equal(buildClassifierRequest({ state: "x", questions: { a: { type: "noul" }, b: { type: "noul" } } }).ok, false, "two questions refuse (one call, one decision)");
-assert.equal(buildClassifierRequest({ state: "x", questions: { a: { type: "noul", instructions: "y?" } } }).ok, false, "Noul has no labels equivalent");
-assert.equal(buildClassifierRequest({ state: "x", questions: { a: { type: "noul", instructions: "y?", criteria: { yes: "Y", no: "N" } } } }).ok, false, "even a criteria-carrying Noul refuses (labels decide between congeners, never yes/no)");
+const twoNoul = { a: { type: "noul" }, b: { type: "noul" } };
+assert.equal(buildClassifierRequest({ state: "x", questions: twoNoul }).ok, false, "two questions refuse (one call, one decision)");
+assert.equal(
+  buildClassifierRequest({ state: "x", questions: { a: { type: "noul", instructions: "y?" } } }).ok,
+  false,
+  "Noul has no labels equivalent",
+);
+assert.equal(
+  buildClassifierRequest({
+    state: "x",
+    questions: { a: { type: "noul", instructions: "y?", criteria: { yes: "Y", no: "N" } } },
+  }).ok,
+  false,
+  "even a criteria-carrying Noul refuses (labels decide between congeners, never yes/no)",
+);
 
 // Classifier response: results[0] normalizes to a Choice; out-of-schema
 // labels null the answer instead of routing.
-const parsed = parseClassifierResponse({ model: "jev-1.13.0", results: [{ label: "bugfix", confidence: 0.99, scores: { bugfix: 0.99 } }] }, "intent", TRIAGE_INTENT_CRITERIA);
+const parsed = parseClassifierResponse(
+  { model: "jev-1.13.0", results: [{ label: "alpha", confidence: 0.99, scores: { alpha: 0.99 } }] },
+  "pick",
+  CHOICE_CRITERIA,
+);
 assert.equal(parsed.ok, true, "classifier answers parse");
-assert.deepEqual(parsed.answers.intent, { type: "choice", choice: "bugfix", probabilities: { bugfix: 0.99 }, confidence: 0.99 }, "scores become probabilities");
-assert.deepEqual(parseClassifierResponse({ results: [{ label: "nope", confidence: 1 }] }, "intent", TRIAGE_INTENT_CRITERIA).answers.intent, null, "out-of-schema labels null");
-assert.equal(parseClassifierResponse({ results: [] }, "intent", TRIAGE_INTENT_CRITERIA).ok, false, "empty results fail soft");
-assert.equal(parseClassifierResponse({}, "intent", TRIAGE_INTENT_CRITERIA).ok, false, "answer-less bodies fail soft");
+assert.deepEqual(
+  parsed.answers.pick,
+  { type: "choice", choice: "alpha", probabilities: { alpha: 0.99 }, confidence: 0.99 },
+  "scores become probabilities",
+);
+assert.equal(
+  parseClassifierResponse({ results: [{ label: "nope", confidence: 1 }] }, "pick", CHOICE_CRITERIA).answers.pick,
+  null,
+  "out-of-schema labels null",
+);
+assert.equal(parseClassifierResponse({ results: [] }, "pick", CHOICE_CRITERIA).ok, false, "empty results fail soft");
+assert.equal(parseClassifierResponse({}, "pick", CHOICE_CRITERIA).ok, false, "answer-less bodies fail soft");
 
 // Classifier end-to-end through the dispatcher, no key, no auth header.
 let seenHeaders = null;
 const classifierFetch = async (url, opts) => {
   seenHeaders = opts.headers;
   assert.ok(String(url).includes("classifier.dev"), "classifier calls hit the classifier endpoint");
-  return { status: 200, json: async () => ({ model: "jev-1.13.0", results: [{ label: "feature", confidence: 0.8, scores: { feature: 0.8 } }] }) };
+  return { status: 200, json: async () => ({ model: "jev-1.13.0", results: [{ label: "beta", confidence: 0.8, scores: { beta: 0.8 } }] }) };
 };
-const routed = await evaluateDecisionCall({ provider: "classifier", endpoint: "", apiKey: "", model: "", state: "add dark mode", questions: triage, fetchImpl: classifierFetch });
+const routed = await evaluateDecisionCall({
+  provider: "classifier",
+  endpoint: "",
+  apiKey: "",
+  model: "",
+  state: "add dark mode",
+  questions: choice,
+  fetchImpl: classifierFetch,
+});
 assert.equal(routed.ok, true, "classifier resolves without a key");
-assert.equal(routed.answers.intent.choice, "feature", "classifier answers normalize through the dispatcher");
+assert.equal(routed.answers.pick.choice, "beta", "classifier answers normalize through the dispatcher");
 assert.ok(!("Authorization" in (seenHeaders ?? {})), "keyless calls send no auth header");
 // An unknown id degrades to the DEFAULT, and the default is keyless — so the
 // failure here is the body shape, not a missing key. The keyed path is opt-in.
@@ -228,9 +238,17 @@ assert.equal(
 let keylessHeaders = null;
 const keylessFetch = async (url, opts) => {
   keylessHeaders = opts.headers;
-  return { status: 200, json: async () => ({ answers: { intent: { type: "choice", choice: "feature", confidence: 0.8 } } }) };
+  return { status: 200, json: async () => ({ answers: { pick: { type: "choice", choice: "alpha", confidence: 0.8 } } }) };
 };
-const keyless = await evaluateDecisionCall({ provider: "simplejev", endpoint: "https://x.test/v1", apiKey: "", model: "m", state: "s", questions: triageIntentQuestions(), fetchImpl: keylessFetch });
+const keyless = await evaluateDecisionCall({
+  provider: "simplejev",
+  endpoint: "https://x.test/v1",
+  apiKey: "",
+  model: "m",
+  state: "s",
+  questions: choiceQuestions(),
+  fetchImpl: keylessFetch,
+});
 assert.equal(keyless.ok, true, "keyless jev-schema providers resolve without a key");
 assert.ok(!("Authorization" in (keylessHeaders ?? {})), "empty keys send no auth header");
 
@@ -257,14 +275,11 @@ const bumpQuestions = severityBumpQuestions();
 assert.equal(bumpQuestions.blocking.type, "noul", "the bump asks one yes/no");
 assert.ok(bumpQuestions.blocking.instructions.includes("blocked"), "the question names blocking, not importance");
 
-// Provider requirements ride the registry so the UI states them: triage
-// Choice works on both providers; Score/Noul need the Jev schema.
-assert.equal(getDecisionPoint(DECISION_POINT_TRIAGE_INTENT).requires ?? null, null, "triage runs on any provider");
-assert.ok(getDecisionPoint(DECISION_POINT_TRIAGE_INTENT).rules.includes("card worker"), "triage rules name who judges (card worker, not the host)");
-assert.ok(getDecisionPoint(DECISION_POINT_TRIAGE_INTENT).rules.includes("card pin, reliable override"), "triage rules name the full preset precedence");
+// Provider requirements ride the registry so the UI states them: Score/Noul
+// need the Jev schema.
 assert.ok(getDecisionPoint("artifact-criteria").requires.includes("Jev-compatible"), "criteria judging names its provider need");
 assert.ok(getDecisionPoint(DECISION_POINT_AUTO_CONTINUE).requires.includes("Jev-compatible"), "the veto names its provider need");
 assert.ok(getDecisionPoint(DECISION_POINT_INBOX_SEVERITY).requires.includes("Jev-compatible"), "the bump names its provider need");
 assert.deepEqual(defaultThresholdsFor(DECISION_POINT_INBOX_SEVERITY), { routeAt: 0.6 }, "the bump defaults to a 0.6 floor");
 
-console.log("decision api test ok: key resolution, validation, fail-soft calls, thresholds, triage seed");
+console.log("decision api test ok: key resolution, validation, fail-soft calls, thresholds, routing");

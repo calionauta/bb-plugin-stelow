@@ -256,11 +256,10 @@ function creationDeps({ preset, db, spawns }) {
     now: () => 100,
     randomId: () => "card_created",
     roundTimestamp: () => "stamp",
-    seedBuildIntent: async () => "feature",
     seedWorkflow: async () => ({ error: null, dirHash: "hash", stateDir: ".stelow/state" }),
-    researchStrategy: () => null,
+    researchStrategy: (id) => id === "discovery" ? { id: "discovery", label: "Discovery", skill: "research" } : null,
     exploreStage: () => null,
-    researchIds: () => [],
+    researchIds: () => ["discovery"],
     exploreIds: () => [],
     defaultPreset: () => preset,
     getPreset: () => preset,
@@ -314,22 +313,21 @@ function creationBb() {
   };
 }
 
-const buildRequest = (start) => ({
+const researchRequest = (start) => ({
   projectId: "proj_1",
-  prompt: "Improve the thing",
+  prompt: "Investigate the thing",
   attachments: [],
-  intent: "feature",
-  appetite: "Lean",
-  reviewMode: "Auto",
+  kind: "research",
+  strategies: ["discovery"],
   start,
 });
 
-test("deferred build creation stores the card kind and never spawns a worker", async () => {
+test("deferred research creation stores the card kind and never spawns a worker", async () => {
   const { create, spawns, inserted } = creationHarness();
-  const result = await create(buildRequest(false));
+  const result = await create(researchRequest(false));
   assert.deepEqual(result, { cardId: "card_created", threadId: null });
   assert.equal(spawns.length, 0);
-  assert.equal(inserted()[CARD_COLUMNS.indexOf("kind")], "build");
+  assert.equal(inserted()[CARD_COLUMNS.indexOf("kind")], "research");
 });
 
 test("the initial spawn carries the preset's reasoning level with its provider and model", async () => {
@@ -338,7 +336,7 @@ test("the initial spawn carries the preset's reasoning level with its provider a
     model_id: "opencode/space-bunny-free",
     reasoning_level: "high",
   });
-  await create(buildRequest(true));
+  await create(researchRequest(true));
   const args = spawns.at(-1);
   assert.equal(args.providerId, "acp-opencode");
   assert.equal(args.model, "opencode/space-bunny-free");
@@ -351,7 +349,7 @@ test("the initial spawn carries the preset's reasoning level with its provider a
 
 test("the composer's choice overrides the preset's level per field", async () => {
   const { create, spawns } = creationHarness({ reasoning_level: "high" });
-  await create({ ...buildRequest(true), execution: { reasoningLevel: "banana" } });
+  await create({ ...researchRequest(true), execution: { reasoningLevel: "banana" } });
   const args = spawns.at(-1);
   assert.equal(args.reasoningLevel, "high", "a level no host will spawn never reaches the worker");
 });
@@ -361,7 +359,7 @@ test("the card's preset pin is stamped before the worker it explains", async () 
   // A composer execution that differs from the band preset is what makes
   // creation pin a card override at all.
   await create({
-    ...buildRequest(true),
+    ...researchRequest(true),
     execution: {
       providerId: "acp-opencode",
       model: "opencode/space-bunny-free",

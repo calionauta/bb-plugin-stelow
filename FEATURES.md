@@ -14,7 +14,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 *When I have an idea, problem, or issue, I want it tracked as a card.*
 
 - **New card composer.** Prompt + file/image attachments, intent, run knobs, review gates and an analysis-band preset, with compact rows that expand in place.
-- **GitHub issues.** One Build entry point with Import now and Auto-import tabs sharing one matcher, one intent heuristic and one creation path with a `github_imports` dedupe claimed before work starts, so manual and automatic never draft the same `repo#number` twice, even racing.
+- **GitHub issues.** One entry point with Import now and Auto-import tabs sharing one matcher, one intent heuristic and one Research creation path with a `github_imports` dedupe claimed before work starts, so manual and automatic never draft the same `repo#number` twice, even racing.
 - **Automation rules.** Per-project label watchers (all labels required, exact case), optional author allowlist (explicit logins only — the plugin cannot see GitHub roles), optional worker-instructions template and start policy.
 - **GitHub completion write-back.** A completed imported card offers one explicit Manage action posting a factual summary as an issue comment, optionally closing the issue behind the same confirm.
 - **GitHub issue creation at card birth.** One opt-in checkbox: the card is created first, then `gh` creates the issue with a hidden marker and the link lands in `github_imports`.
@@ -42,26 +42,26 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Turn into project.** Creates a real BB project from the card's workspace; files stay in place and the worker continues from its stage.
 - **Workspace recovery.** One evidenced next step: promote (real source is here), review a worker-reported checkout, choose between reported checkouts, or state that only documents remain.
 - **Recovered-diff integrity.** A recovered checkout is re-validated against the Git root the person attached before the diff renders; a root that moved refuses the view.
-- **Recovery audits are real Build cards.** One idempotent Build card in the registered project; the original exploratory card stays an immutable mismatch record and both cross-link.
+- **Recovery audits are real Research cards.** One idempotent Research card in the registered project; the original exploratory card stays an immutable mismatch record and both cross-link.
 
 ## 2. Orient myself
 
 *When I open Stelow, I want to see everything and find my card.*
 
-- **One panel, five tracks.** One sidebar row with Inbox / Build / Research / Explore / About tabs (subPath-routed, last tab remembered); names, icons and routes come from one table, and a card link resolves its track live.
+- **One panel, four tracks.** One sidebar row with Inbox / Research / Explore / About tabs (subPath-routed, last tab remembered); names, icons and routes come from one table, and a card link resolves its track live.
 - **Board.** Columns are the phases of the synced catalog plus Done/Archived, labelled by `PHASE_LABELS`; the Bucket is not a column.
 - **A drop that changes nothing changes nothing.** A move to the position a card already holds is a silent no-op, and a move into a phase the card is already inside refuses, naming the stage it is at and the stage re-entry would impose.
-- **One state language.** Tiles and the open header share ordered pills: board location, lifecycle state, worker state, workflow type.
+- **One state language.** Tiles and the open header share ordered pills: board location, lifecycle state, worker state, intent.
 - **Bucket.** Cards with no worker: a per-track header button opens an 80vw × 80dvh gallery modal (internal scroll, one-to-four column ladder, top-aligned).
 - **The bucket is ordered by what the reader came to find.** Last changed (default), oldest, newest, and worth doing first, in one `<select>` with a native control underneath; the choice persists per reader in `localStorage`.
 - **The bucket tells you which parked cards are duplicates or already done.** One **Check bucket** button compares the parked cards with each other and with master and prints a verdict per tile with its evidence.
-- **The header explains the board at any width.** One shared component for Build, Explore and Research: the explanation never shares a row with a button at any width.
+- **The header explains the board at any width.** One shared component for Explore and Research: the explanation never shares a row with a button at any width.
 - **List view.** The same cards grouped by column, toggled by a quiet icon beside the filters.
 - **The control strip sits on the board, and the board can expand.** The strip is the last row before the columns. `Expand` takes the zone onto the viewport (`fixed inset-0`, below dialogs and drawers) and renames itself `Restore`; `Esc` restores too, except while select mode is armed or a dialog or the filters popover owns the…
 - **Card keyboard.** Enter/Space opens a focused card's detail, W opens its worker thread; the handler is bound to the card surface, so typing in nested controls never navigates.
 - **Filters.** Project, stage, intent, status, activity and needs-attention with reset; the chip badges the active count.
 - **Review queue.** A board-chrome trigger (count and oldest wait) opens a fixed rail, so no column narrows.
-- **First-visit setup, not tours.** Each track opens a one-time setup dialog about agent presets; Build adds run knobs and review gates as board defaults.
+- **First-visit setup, not tours.** Each track opens a one-time setup dialog about agent presets.
 - **Sidebar badge.** Unresolved actions and unread completions, always agreeing with the Inbox's Needs attention list.
 - **About tab.** Two sections — Stelow (upstream) and this plugin — each with its paragraph, repo link and version.
 - **BB Workflows status.** About and first-visit setup report the built-in plugin as installed, disabled, starting or ready, naming durable native execution, resume, cancellation, structured outputs and safe fan-out.
@@ -127,7 +127,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 *When I open a card, I want the full picture without reading the thread.*
 
-- **Board cards.** The requested outcome is a full-width wrapping heading; Build cards name their stage and workflow type below it, never the column or a duplicated lifecycle label.
+- **Board cards.** The requested outcome is a full-width wrapping heading; cards name their intent below it, never the column or a duplicated lifecycle label.
 - **Hero.** One sentence and one primary action per state, secondary actions as real buttons.
 - **Stage section.** One section: the timeline of where the card is plus the runs that belong to no scope, replacing three siblings.
 - **Workflow progress.** sits beside the stage section and never pretends to be it. Its scope rows are the one place a scope's work is read.
@@ -162,7 +162,6 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **One card, one coordinator thread, one pending band swap.** The replacement spawns before the old worker stops, so the window must not overlap a second respawn: a concurrent caller is **refused, not queued**, because queueing reproduces the same orphan one tick later.
 - **Automatic spawn retry.** A worker that dies before output from a transient start-phase cause is respawned up to 3 attempts with jittered backoff.
 - **Restart worker.** A fresh thread on the current preset from the current stage, applying preset changes; the predecessor is archived with an inline mention.
-- **Pause and Resume.** Pause stops a card WITHOUT ending it — worker stopped, stage and checkout kept — offered on Build cards only, because the lightweight tracks have no stage to return to; Reclassify stands down on a paused card.
 - **Restart fresh.** New worker from triage; scopes and comments kept. The preset resolves like any fresh start, and the card's run knobs and gate set carry over — a reseed restarts the workflow, not the human's review choices.
 - **Worker ledger + lineage.** Every worker thread recorded and mirrored into the workflow's `stelow.json`, so history survives plugin DB loss.
 - **Provider token usage.** Each worker-history row shows BB's latest provider-reported total when available; missing provider data stays hidden rather than a misleading zero or an estimate.
@@ -223,7 +222,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Contradictory approvals are discarded in code.** A `pass` carrying its own `FAIL` findings degrades to `human-review` in the shared parser, so the record never covers the fingerprint gate.
 - **Portable audit receipt.** After the checkout-bound `audit.md` gate passes, completion builds and checks the deterministic cross-host receipt; the plugin never owns a second trail format.
 - **One tree, one receipt.** `audit-trail build --strict` runs only after the gate, `check --strict` re-validates, and the gate binds the trail's snapshot to the verified Git identity: a checkout that moved blocks completion with the fix named. `--strict` refuses to seal a receipt that…
-- **Audit evidence, labelled.** A completed Build card carries two receipts one word apart: the host's `audit.md` (acceptance criteria, tests, checkout) and Stelow's portable trail (state, artifacts, worktree snapshot).
+- **Audit evidence, labelled.** A completed card carries two receipts one word apart: the host's `audit.md` (acceptance criteria, tests, checkout) and Stelow's portable trail (state, artifacts, worktree snapshot).
 - **Machine receipts are counted apart, and say so.** Stelow's `audit-trail.md` and `recon-receipt.json` are real audit value and not deliverables: they never inflate the file count and render in their own **Machine receipts** disclosure, closed by default.
 - **Flow metrics.** Lead and cycle per finished card with p50/p90 over a project, one batched pass, no per-card round trips; active cards carry no times.
 - **Recent releases.** A **Releases** chip names the newest release and opens a slide-over with the last five of the selected project, or the newest across every project plus how many shipped and how many could not be read.
@@ -249,7 +248,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 ## 8. Research track
 
-*When I need to understand before building, I want a lightweight investigation that feeds the build board.*
+*When I need to understand before deciding, I want a lightweight investigation whose opportunities feed a new thread.*
 
 - **A published RPC contract says what the handler can do.** `listCards` answers "every project" when `projectId` is absent, but the contract declared it nullable-but-required, so the host's own plugin probe was refused at validation for a call the handler supports — and the refusal showed on the plugin's status line.…
 - **A published RPC contract admits the call its handler answers.** All three card creators fall back to the workspace's own environment for an absent or unrecognised request, so every creator answers "the project default"; `environment: z.unknown()` read as "any value", which the host's derivation reports as REQUIRED, and the…
@@ -258,13 +257,13 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Research tab.** Inbox / Doing / Done / Archived columns over research cards only, the shared `FiltersBar`, collapsible columns and per-tab active counts — no stages, no gates.
 - **Strategy picker.** Visual cards with instant search over label, summary and keywords. Research offers an ordered multi-pick of up to three, with the fourth option disabled and the cap as its stated reason; the plan strip repeats the order, the remaining slots and a per-entry…
 - **Let Stelow choose.** A deterministic keyword shortlist picks 3-6 candidates, one decision call asks one yes/no per candidate (8 s budget), and the picks land in the same editable selection in rank order, truncated to the cap.
-- **Research index.** The card renders the worker's `research-index.md` Summary as prose and its Outputs table with the Artifact column resolved to clickable artifact buttons (same reviewer as build).
+- **Research index.** The card renders the worker's `research-index.md` Summary as prose and its Outputs table with the Artifact column resolved to clickable artifact buttons.
 - **Round files.** Every round persists its playbook output verbatim (one file per round, one per sub-step when a playbook fans out) under `rounds/` and registers each in the manifest; `research-index.md` stays the aggregator.
 - **Output contracts.** Each strategy declares `single`, `variant` or `composite` (plus expected substep slugs); missing substeps surface explicitly on the round, never as silent done.
-- **Fan-out.** A selection-first dialog: nothing pre-checked, nothing created until the user confirms (selection resets only on open, never on background index reloads).
+- **Opportunity hand-off.** Clicking a ranked opportunity opens a new-thread draft seeded with its title, rationale, card and research index, in the card's project (or the personal project for exploratory research). Nothing runs until the human sends it, and the used-opportunity checkbox is never flipped by the hand-off.
 - **Artifact chips in the thread.** One directive per produced file, rendered as a clickable chip opening in bb's viewer.
 - **Quality seals in the thread.** One seal per produced file; the chip revalidates live and renders verified / hypothesis / needs-work / unverified with failure details on hover and a 44px touch target.
-- **Shared machinery.** Hero, questions, artifacts viewer, presets, retry/restart/reseed, worker history, inbox and realtime are the same components as build.
+- **Shared machinery.** Hero, questions, artifacts viewer, presets, retry/restart/reseed, worker history, inbox and realtime are the same shared components as the other track.
 - **Artifact guarantee.** Round validity (non-empty, substantive, never a mirror of the index) is enforced in code: the plugin pre-creates every round file at spawn, and readiness requires a reviewable index AND every round valid AND every registered composite substep valid.
 - **Completed research.** An idle worker whose index parses to ≥1 opportunity is complete, never a `paused` stall: the sync moves the card to Done, resolves paused signals, and emits one `completed` event per index fingerprint.
 
@@ -279,9 +278,8 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Gap-to-scope loop.** Escalated gaps become `audit-gap` rework scopes in the card's own `stelow.json` entry — created by code (idempotent, trail comment), never by prose, never as new cards.
 - **Oscillation.** Rework that will not converge: a finding closed and re-opened across 3+ rounds.
 - **Documented debt rides a date.** Settled until the date, open after it: past-date debt rejoins the loop, `verify` warns and `done` refuses, with three exits — fix inline, re-scope as escalated, or re-date with an owner.
-- **`bb stelow metrics [--json]`.** reports lead/cycle per stage plus gap counts and escalated rate, read-only; without `--card` it aggregates the whole Build fleet. **Rework** is the number that says whether the loop is converging: a finding closed in one critique round and re-opened in a…
+- **`bb stelow metrics [--json]`.** reports lead/cycle per stage plus gap counts and escalated rate, read-only; **Rework** is the number that says whether the loop is converging: a finding closed in one critique round and re-opened in a…
 - **Gap areas across the fleet.** Asks "what has already been flagged in this area?" through the artifacts the host already reads — no second parser, no new table, no write.
-- **Build document depth.** At `done`, recognized workflow documents registered in `state.md` are validated against the same stage contracts; `audit.md`, receipts and unknown files never block.
 - **Tri-state security scan.** A scan that did not run is not a clean scan: SARIF 2.1.0 or the neutral `{scanners, findings}` format reads as **clean** (exit 0), **failed** (exit 1, findings at `--fail-on`, default high), or **did-not-run** (exit 2 — missing, unreadable, unknown format, or…
 - **Acceptance-tests mode at `done`.** **strict** refuses on the first failing frozen fact (baseline → test_map → red_proof → freeze_sha), **advisory** checks all four, prints the finding and records it, and still completes, **off** does not run the gate.
 - **Shared machinery.** Board columns, list view, status pill, hero, questions, presets, retry/restart/reseed, worker history, inbox and realtime reuse the Research definitions — Explore adds only its catalog, prompt and artifact path.

@@ -1,7 +1,7 @@
 /**
  * The decision API and the adapters that reach it.
  *
- * Seeding a build's intent, vetting an auto-continue, and bumping inbox
+ * Vetting an auto-continue, suggesting research strategies, and bumping inbox
  * severity all route through one decision client. The adapters exist so a
  * consumer depends on a named verb instead of the whole client, and so the
  * client is constructed in dependency order rather than through forward
@@ -15,17 +15,9 @@ export function createDecisionSurface(deps: DecisionSurfaceDeps) {
   const api = createDecisionApi(deps);
   return {
     handlers: api.handlers,
-    /** Seed a build's intent through the router instead of guessing locally. */
-    seedBuildIntent: (promptText: string, projectId: string | null) =>
-      api.seedBuildIntent(promptText, projectId),
     /** Whether a silent stop is worth resuming the worker for. */
     vetAutoContinue: (stateText: string | null) =>
       api.vetAutoContinue(stateText),
-    /** Shadow tier suggestion for the stage model hint; records, never overrides. */
-    suggestTierShadow: (
-      card: { kind?: unknown; intent?: unknown },
-      stage: string,
-    ) => api.suggestTierShadow(card, stage),
     /** Which research playbooks fit a request — one call, rules fallback. */
     suggestStrategies: (promptText: string) => api.suggestStrategies(promptText),
     maybeBumpSeverity: () => api.maybeBumpSeverity(),

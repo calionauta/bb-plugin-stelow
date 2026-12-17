@@ -120,7 +120,6 @@ const refusalSources = [
   ["server/runtime/workflow-state.ts", "the requireOwnedState card-worker guard"],
   ["server/runtime/worker-respawn-preparation.ts", "the Restart-worker path"],
   ["server/runtime/build-thread-sync.ts", "the card's own last_error"],
-  ["server/runtime/card-mutations.ts", "the workflow-type mutation"],
 ];
 for (const [file, role] of refusalSources) {
   const source = readFileSync(join(root, file), "utf8");

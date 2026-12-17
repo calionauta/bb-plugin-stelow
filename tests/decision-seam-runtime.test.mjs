@@ -14,7 +14,6 @@ import {
 // worker turn from being resumed. It is advisory and veto-only, so the guard
 // that matters is the one that keeps it from spending a resume decision on a
 // bad answer — the heuristic has to stand on every failure.
-// The triage intent seed is tested alongside it in decision-seed-runtime.test.mjs.
 
 const saved = savedEnv();
 

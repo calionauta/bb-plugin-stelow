@@ -7,10 +7,9 @@ import type { PresetManagerRoutingProps } from "./preset-manager-routing-props";
 
 const BAND_ROUTING = {
   title: "Worker preset per track",
-  hint: "phase routing",
-  explanation: "Each track runs on its own preset. Build phases can each override it; "
-    + "the worker switches automatically at phase boundaries. Unset rows fall back to "
-    + "the card preset (or default).",
+  hint: "track routing",
+  explanation: "Each track runs on its own preset. A card pin overrides it; "
+    + "unset rows fall back to the default preset.",
 };
 
 const DELEGATED_WORK = {

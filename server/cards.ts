@@ -15,7 +15,7 @@ import { normalizeKind } from "../lib/tracks.mjs";
 import { readCardStatus, isTerminalCardStatus } from "../lib/card-status.mjs";
 import { stallCount } from "../lib/worker-ledger.mjs";
 import { runFailure } from "../lib/run-failure.mjs";
-import { createCardInternal, type CardCreateInput, type CardsCreateDeps } from "./cards-create.js";
+import { createCardInternal, type CardsCreateDeps } from "./cards-create.js";
 import { githubUnavailableStatus, type GithubStatus } from "./github-status.js";
 import type { WorkerCard } from "./workers-types.js";
 import { stageEntriesByCard, type StageEntryTimes } from "./runtime/card-ledger.js";
@@ -133,7 +133,6 @@ export function createCardsServer(deps: CardsDeps) {
       }),
       listCards,
       ...fileHandlers,
-      createCard: (input: CardCreateInput) => createInternal(input),
     },
   };
 }

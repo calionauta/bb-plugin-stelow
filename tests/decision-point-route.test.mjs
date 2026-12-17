@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { normalizePointRoute, resolvePointRoute, modesForPoint, pointSupportsPresetJudge, DECISION_POINTS, DECISION_POINT_TRIAGE_INTENT, DECISION_POINT_AUTO_CONTINUE } from "../lib/decision-points.mjs";
+import {
+  normalizePointRoute,
+  resolvePointRoute,
+  modesForPoint,
+  pointSupportsPresetJudge,
+  DECISION_POINTS,
+  DECISION_POINT_ARTIFACT_CRITERIA,
+  DECISION_POINT_AUTO_CONTINUE,
+} from "../lib/decision-points.mjs";
 
 // Per-point route overrides fall back to the shared endpoint field by field:
 // a point can pin just a model (or just a key) without redeclaring the route.
@@ -38,18 +46,18 @@ assert.deepEqual(
 assert.deepEqual(normalizePointRoute("jev"), { provider: null, endpoint: null, apiKey: null, model: null }, "non-objects normalize empty");
 
 // Preset judging is offered only where a spawned thread per judgment is
-// affordable: triage seeds once per card, criteria runs on explicit calls.
-// Hot paths never see the mode, so they can never burn turns on it.
-assert.equal(pointSupportsPresetJudge(DECISION_POINT_TRIAGE_INTENT), true, "triage may judge via preset");
+// affordable: criteria runs on explicit calls. Hot paths never see the mode,
+// so they cannot burn turns on it.
+assert.equal(pointSupportsPresetJudge(DECISION_POINT_ARTIFACT_CRITERIA), true, "criteria may judge via preset");
 assert.equal(pointSupportsPresetJudge(DECISION_POINT_AUTO_CONTINUE), false, "auto-continue may not judge via preset");
-assert.ok(modesForPoint(DECISION_POINT_TRIAGE_INTENT).includes("preset"), "triage advertises preset mode");
+assert.ok(modesForPoint(DECISION_POINT_ARTIFACT_CRITERIA).includes("preset"), "criteria advertises preset mode");
 assert.ok(!modesForPoint(DECISION_POINT_AUTO_CONTINUE).includes("preset"), "auto-continue hides preset mode");
 
 // Registry order is alphabetical by label: the routers section reads
 // A-Z without a sort control, so a new point slotted elsewhere fails here.
 assert.deepEqual(
   DECISION_POINTS.map((point) => point.label),
-  ["Artifact criteria", "Auto-continue", "Inbox severity", "Preset tier", "Research strategy suggestion", "Retry transient", "Triage intent"],
+  ["Artifact criteria", "Auto-continue", "Inbox severity", "Research strategy suggestion", "Retry transient"],
   "routers list alphabetically",
 );
 

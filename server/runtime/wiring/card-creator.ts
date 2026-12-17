@@ -57,7 +57,6 @@ export function createCardCreator(core: RuntimeCore): CardCreatorConfig {
     now,
     randomId,
     roundTimestamp,
-    seedBuildIntent: core.decision.seedBuildIntent,
     seedWorkflow,
     researchStrategy: trackCapabilities.researchStrategy,
     exploreStage: trackCapabilities.exploreStage,

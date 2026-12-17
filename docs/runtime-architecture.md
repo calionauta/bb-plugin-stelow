@@ -52,8 +52,8 @@ The runtime constructs these modules and spreads or delegates their handlers:
   a point accepts, the refusals, the merge), `decision-point-rpcs` (reading
   and writing one point's settings), `decision-review-policy` (the
   independent-review gate singleton), and `decision-api-seams` with
-  `decision-route`, `decision-seed`, `decision-auto-continue`, and
-  `decision-severity` (route, seed, veto, severity bump).
+  `decision-route`, `decision-auto-continue`, `decision-severity`, and
+  `decision-strategy-suggestion` (route, veto, severity bump, strategy fit).
 - `server/github-issues.ts` owns GitHub tables, import claims, automation,
   matching, the scheduler entry point, and all GitHub handlers.
   `server/github-status.ts` owns the status shape the board's GitHub column

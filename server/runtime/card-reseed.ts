@@ -152,7 +152,7 @@ async function reseedCard(
   const refusal = reseedRefusal(deps, card);
   if (refusal) return reseedFailure(refusal);
   const decision = resolveReseedIntent(card, input.intent);
-  if (!decision) return reseedFailure("Only Build cards use a workflow type.");
+  if (!decision) return reseedFailure("Reseeding keeps the card's recorded intent.");
   const workspace = await deps.cardWorkspace(card);
   if (!workspace?.hostId || !workspace.path) {
     return reseedFailure(`${deps.errors.workspaceUnavailable} Archive this card to remove it.`);
@@ -184,7 +184,7 @@ async function reseedCard(
   const thread = await replaceReseedWorker(deps, card, source, seed, preset, track, decision.intent);
   deps.db.prepare("UPDATE cards SET intent = ?, updated_at = ? WHERE id = ?")
     .run(decision.intent, deps.now(), input.cardId);
-  applyReseedState(deps, input.cardId, card, preset.id, thread.id, decision.reclassified);
+  applyReseedState(deps, input.cardId, card, preset.id, thread.id);
   deps.recordThread(input.cardId, thread.id, preset.id, "reseed");
   recordReseedLineage(deps, source.path, seed, thread.id, preset.id);
   deps.publishCard(input.cardId);
@@ -355,12 +355,11 @@ function applyReseedState(
   card: WorkerCard,
   presetId: string,
   threadId: string,
-  reclassified: boolean,
 ): void {
   const reset = deps.resetAutoContinue();
   deps.updateCard(cardId, {
-    stage: card.kind === "research" ? "research" : card.kind === "explore" ? "explore" : "triage",
-    status: freshStatusForReseed(card, reclassified),
+    stage: card.kind === "explore" ? "explore" : "research",
+    status: freshStatusForReseed(card),
     activity: "running",
     last_error: null,
     worker_thread_id: threadId,
