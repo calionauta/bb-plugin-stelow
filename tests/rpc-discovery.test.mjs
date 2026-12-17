@@ -14,6 +14,11 @@ import { rpcContract } from "../server/rpc-contract.ts";
 
 const entries = Object.entries(rpcContract);
 assert.ok(entries.length > 0, "the composed contract exposes methods");
+assert.equal(
+  "boardWorkflowDefaults" in rpcContract,
+  false,
+  "the retired Build board-defaults RPC is gone from discovery",
+);
 
 for (const [name, entry] of entries) {
   assert.equal(typeof entry, "object", `${name} is a contract entry`);

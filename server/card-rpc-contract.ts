@@ -3,7 +3,6 @@ import { NO_INPUT, optionalInput } from "./rpc-input.js";
 import { gateClockFields } from "./gate-clock-schema.js";
 import {
   answerResultSchema,
-  boardWorkflowDefaultsSchema,
   cardStatusSchema,
   scopeSummarySchema,
   workflowSchema,
@@ -11,7 +10,7 @@ import {
 
 export const cardRpcContract = {
   board: {
-    experimental_description: "Board workflows, stages, and GitHub status for one project",
+    experimental_description: "Research and Explore boards, cards, and GitHub status for one project",
     input: z.object({ projectId: z.string().nullable() }).strict(),
     output: z.object({
       rootPath: z.string().nullable(),
@@ -275,14 +274,6 @@ export const cardRpcContract = {
         }),
       ),
     }),
-  },
-  boardWorkflowDefaults: {
-    experimental_description: "Board defaults: run knobs and review gates for new cards",
-    input: NO_INPUT,
-    /** The stored shape carries no retired keys: readers of persisted rows are
-     * tolerant of them (see `boardWorkflowDefaultsSchema`), so nothing has to be
-     * advertised here for old data to keep parsing. */
-    output: boardWorkflowDefaultsSchema,
   },
   renameCard: {
     experimental_description: "Rename a card's display title (1-120 chars); blank restores the heuristic",
