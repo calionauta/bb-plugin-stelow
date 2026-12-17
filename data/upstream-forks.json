@@ -1,6 +1,6 @@
 {
   "$comment": "Versioned upstream-first allowlist. Every vendored path that differs from the pinned upstream commit must be named here with its reason, or scripts/check-upstream-drift.mjs (CI) fails. Behavioral entries document standing host policy divergences from upstream playbook defaults. A fork healed by an upstream sync goes stale (warned, then dropped) — never widened silently.",
-  "pin": "8ed6e2ec9780dac453d70694eda2f8f653c92311",
+  "pin": "6b48a1232c2cf9abbad2baffaeb225379f02e5a4",
   "upstream_version": "0.88.16-alpha",
   "forks": [
     {
