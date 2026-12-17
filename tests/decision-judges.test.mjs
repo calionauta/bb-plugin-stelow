@@ -300,8 +300,7 @@ const batchBase = {
 // the regression only they can: re-adding either string, or narrowing the
 // mode's key away from the plain ok check, which would hide a real payload
 // change behind a second refusal path.
-// decision-seed.ts no longer parses a preset verdict: the hidden judge thread
-// is removed, so preset mode refuses before any parse. The no-shape-guard
+// Preset mode is gone, so no point parses a preset verdict. The no-shape-guard
 // pin covers only the two shared judges that still parse verdicts.
 for (const file of [
   join("decisions", "scored-batch-judge.ts"),

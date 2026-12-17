@@ -128,7 +128,7 @@ function researchPrelude(protocols: TrackPromptProtocols): string {
 function researchSteps(): string {
   return `Step 1 — load the strategy playbook: the <strategy> method (<strategy-skill>) is provided by this \
 plugin — \`bb stelow playbook\` names its path (fetch via \`npx skills add calionauta/stelow\` only \
-if the playbook reports it missing), then follow that playbook — none of the build stage skills apply here.
+if the playbook reports it missing), then follow that playbook — not the general workflow-stage skills.
 
 Step 2 — research the request below inside this workspace. Research happens primarily on the WEB using your search tools — the playbook expects \
 real-time sources (LinkedIn, X/Twitter, Reddit practitioner communities, industry reports), not prior knowledge. You may also read code and docs. \
@@ -258,8 +258,8 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 function exploreWorkStep(): string {
   return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
 
-Step 2 — apply the stage to the request below. Work STANDALONE: no triage, no Shape Up pipeline, no stage machine, no \
-\`bb stelow advance\`. Do NOT run the build workflow skills (stelow-workflow-entry, stelow-workflow-router, stelow-workflow-orchestrator) — only the stage \
+Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine, no \
+\`bb stelow advance\`. Do NOT run stelow-workflow-entry, stelow-workflow-router, or stelow-workflow-orchestrator — only the stage \
 skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely ambiguous. \
 Depth contract: meet the stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \

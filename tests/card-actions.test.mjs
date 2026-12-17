@@ -26,18 +26,6 @@ import {
   gateWiring,
 } from "./card-lifecycle-contract.fixtures.mjs";
 
-const updateIntent = rpcMethod("updateCardIntent", "addCardComment");
-assert.match(
-  updateIntent,
-  /if \(!canEditWorkflowIntent\(card\)\)/,
-  "only triage Build cards can edit their workflow type",
-);
-assert.doesNotMatch(
-  updateIntent,
-  /threads\.send\(/,
-  "editing type never silently redirects an existing worker",
-);
-
 // Inline rename: any card renames to 1-120 chars through one RPC; blank
 // restores the prompt-derived heuristic instead of refusing or blanking,
 // and every surface refreshes through the shared card-state publish.
@@ -133,8 +121,8 @@ assert.match(rpcRegistry, /\n    reseedCard: gates\.reseedCard,\n/,
   "the reseed factory result is the registered RPC handler");
 assert.match(cardReseed, /resolveReseedIntent\(card, input\.intent\)/,
   "fresh restarts are the only route reclassification path");
-assert.match(cardReseed, /freshStatusForReseed\(card, reclassified\)/,
-  "reclassification reopens the card at a coherent status");
+assert.match(cardReseed, /freshStatusForReseed\(card\)/,
+  "reseed restarts the card at a coherent status");
 assert.match(cardReseed, /publishCard\(input\.cardId\)/,
   "reclassification refreshes open card surfaces");
 

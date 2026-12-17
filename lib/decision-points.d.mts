@@ -1,9 +1,7 @@
-export declare const DECISION_POINT_TRIAGE_INTENT: string;
 export declare const DECISION_POINT_ARTIFACT_CRITERIA: string;
 export declare const DECISION_POINT_AUTO_CONTINUE: string;
 export declare const DECISION_POINT_INBOX_SEVERITY: string;
 export declare const DECISION_POINT_RETRY_TRANSIENT: string;
-export declare const DECISION_POINT_PRESET_TIER: string;
 export declare const DECISION_POINT_STRATEGY_SUGGESTION: string;
 
 export declare const PRESET_JUDGE_POINTS: string[];
@@ -63,21 +61,6 @@ export declare function defaultThresholdsFor(id: string): Record<string, number>
 
 export declare function normalizeThresholds(input: unknown, fallback?: Record<string, number> | null): Record<string, number>;
 
-export declare const TRIAGE_INTENT_CRITERIA: Record<string, string>;
-
-export declare function triageIntentQuestions(): Record<string, unknown>;
-
-export interface SeedIntentResolution {
-  intent: string;
-  source: "api" | "preset" | "rules";
-  confidence: number | null;
-}
-
-export declare function resolveSeedIntent(options: {
-  apiAnswers?: Record<string, { type?: string; choice?: string; confidence?: number | null } | null> | null;
-  routeAt?: number | null;
-}): SeedIntentResolution;
-
 export declare function autoContinueQuestions(): Record<string, unknown>;
 
 export declare function severityBumpQuestions(): Record<string, unknown>;
@@ -106,18 +89,4 @@ export declare function resolveRetryTransient(options: {
   routeAt?: number | null;
 }): RetryTransientResolution;
 
-export declare const PRESET_TIER_CRITERIA: Record<string, string>;
-
 export declare function strategySuggestionQuestions(shortlist: string[], strategies: unknown[]): Record<string, { type: "noul"; instructions: string }>;
-export declare function presetTierQuestions(): Record<string, unknown>;
-
-export interface PresetTierResolution {
-  tier: string | null;
-  source: "api" | "rules";
-  confidence: number | null;
-}
-
-export declare function resolvePresetTier(options: {
-  apiAnswers?: Record<string, { type?: string; choice?: string; confidence?: number | null } | null> | null;
-  routeAt?: number | null;
-}): PresetTierResolution;

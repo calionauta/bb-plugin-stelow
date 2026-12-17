@@ -3,7 +3,6 @@ import {
   server,
   buildDetail,
   detailSource,
-  creationModule,
   strategyPickerModule,
   detailViewer,
   detailContent,
@@ -56,30 +55,6 @@ assert.match(
   detailViewer,
   /\(no note — for context\)/,
   "an excerpt without a note still sends honest context",
-);
-// Review checkpoints: bulk actions write into the same multi-select state as
-// the checkboxes — shortcuts, never a second model; rows render through one
-// shared row. The template list was removed on purpose (a person picks the
-// gates themselves), so its copy is pinned absent rather than pinned present.
-assert.match(
-  creationModule,
-  /<ReviewGateBulkActions onChange=\{onChange\} \/>/,
-  "select-all and clear share the picker state",
-);
-assert.doesNotMatch(
-  creationModule,
-  /Start from a template|ReviewGateTemplates|REVIEW_GATE_PRESETS/,
-  "no template list survives behind a hidden branch: the gates are the person's picks",
-);
-assert.match(
-  creationModule,
-  /value\.includes\(atom\) \? value\.filter\(\(entry\) => entry !== atom\) : \[\.\.\.value, atom\]/,
-  "a checkbox writes exactly the atom the person toggled, never a preset set",
-);
-assert.match(
-  creationModule,
-  /<ReviewGateOptionRow key=\{option\.value\} option=\{option\} selected=\{value\.includes\(option\.value\)\} groupName=\{groupName\} onToggle=\{toggle\} \/>/,
-  "options render through one shared row",
 );
 // Strategy picker: search narrows across identity, label, blurb, and
 // keywords; results delegate rows; the attention signal drives the flash.

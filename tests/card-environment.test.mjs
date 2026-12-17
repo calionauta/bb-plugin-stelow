@@ -97,7 +97,6 @@ const deps = {
   now: () => 1,
   randomId: (prefix) => `${prefix}_1`,
   roundTimestamp: () => "stamp",
-  seedBuildIntent: async () => "feature",
   seedWorkflow: async () => ({ error: null, dirHash: null, stateDir: null }),
   researchStrategy: () => null,
   exploreStage: () => null,
@@ -178,7 +177,6 @@ const creator = createCardCreator({
   trackCapabilities: {},
   roundRelPath: (stateDir) => stateDir,
   roundFileName: () => "round.md",
-  decision: { seedBuildIntent: () => {} },
   ledger: { recordStageEvent: () => {}, logCardComment: (...args) => ledgerCalls.push(args) },
   drafting: { suggestCardName: async () => {} },
 });

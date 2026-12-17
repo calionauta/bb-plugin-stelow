@@ -284,16 +284,6 @@ export const cardRpcContract = {
      * advertised here for old data to keep parsing. */
     output: boardWorkflowDefaultsSchema,
   },
-  updateCardIntent: {
-    experimental_description: "Correct a build card's workflow type while it is still in triage",
-    input: z
-      .object({
-        cardId: z.string(),
-        intent: z.enum(["new-product", "feature", "bugfix", "refactor", "investigate", "unknown"]),
-      })
-      .strict(),
-    output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
-  },
   renameCard: {
     experimental_description: "Rename a card's display title (1-120 chars); blank restores the heuristic",
     input: z.object({ cardId: z.string(), name: z.string().max(120) }).strict(),

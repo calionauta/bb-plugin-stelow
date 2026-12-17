@@ -39,12 +39,12 @@ assert.match(
 );
 assert.match(
   server,
-  /statusForNewCardWork\(\{[\s\S]*?kind: card\.kind,[\s\S]*?status: card\.status,[\s\S]*?stage: card\.stage[\s\S]*?\}\)/,
+  /statusForNewCardWork\(\{ status: card\.status \}\)/,
   "a card comment reopens completed work through the shared lifecycle helper",
 );
 assert.match(
   threadProjection,
-  /status: statusForNewCardWork\(\{\s*kind: card\.kind,\s*status: card\.status,\s*stage,\s*\}\)\.status,/,
+  /status: statusForNewCardWork\(\{ status: card\.status \}\)\.status,/,
   "a direct thread message reopens completed work through the same helper, on the projected stage",
 );
 assert.equal(

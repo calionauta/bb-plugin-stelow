@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { acceptanceRefusal, acceptedDate } from "../../lib/card-acceptance.mjs";
 import { heuristicDisplayName } from "../../lib/draft-burst.mjs";
@@ -9,8 +8,6 @@ import { commentDeliveryLine, answerFeedbackHolds } from "../../lib/answer-feedb
 import { holdUpdates } from "../../lib/host-hold.mjs";
 import { openExpiredCount } from "./answer-feedback.js";
 import { sendWorkerInput } from "./thread-send.js";
-import { canEditWorkflowIntent } from "../../lib/workflow-intent-policy.mjs";
-import { OWNERSHIP_UNVERIFIED } from "../../lib/ownership-refusal.mjs";
 import type { WorkerCard } from "../workers-types.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
@@ -23,12 +20,6 @@ type CardMutationDeps = {
   now: () => number;
   getCard: (cardId: string) => WorkerCard | undefined;
   cardWorkspace: (card: WorkerCard) => Promise<Workspace | null>;
-  workflowStateDir: (
-    bb: BbPluginApi,
-    rootPath: string,
-    workflowId: string,
-    dirHash: string,
-  ) => Promise<string | null>;
   logCardComment: (
     cardId: string,
     target: string,
@@ -43,43 +34,8 @@ type CardMutationDeps = {
   errors: { cardNotFound: string; cardArchived: string };
 };
 
-async function syncIntentState(
-  deps: CardMutationDeps,
-  card: WorkerCard,
-  intent: string,
-): Promise<string | null> {
-  const workspace = await deps.cardWorkspace(card);
-  if (!workspace?.path) return null;
-  const stateDir = card.dir_hash
-    ? await deps.workflowStateDir(
-        deps.bb,
-        workspace.path,
-        card.id,
-        card.dir_hash,
-      )
-    : null;
-  if (card.dir_hash && !stateDir) {
-    return `${OWNERSHIP_UNVERIFIED} Reseed this card before changing its workflow type.`;
-  }
-  const statePath = stateDir
-    ? join(stateDir, "state.md")
-    : join(workspace.path, "state.md");
-  const existing = await deps.bb.sdk.files
-    .read({ path: statePath })
-    .catch(() => null);
-  if (existing) {
-    await deps.bb.sdk.files.write({
-      path: statePath,
-      content: existing.content.replace(/^intent:.*$/m, `intent: ${intent}`),
-    });
-  }
-  return null;
-}
-
 export function createCardMutationHandlers(deps: CardMutationDeps) {
   return {
-    updateCardIntent: (input: { cardId: string; intent: string }) =>
-      updateCardIntent(deps, input),
     renameCard: (input: { cardId: string; name: string }) =>
       renameCard(deps, input),
     updateCardPrompt: (input: { cardId: string; prompt: string }) =>
@@ -94,27 +50,6 @@ export function createCardMutationHandlers(deps: CardMutationDeps) {
     }) => addCardComment(deps, input),
     acceptCard: (input: { cardId: string }) => acceptCard(deps, input),
   };
-}
-
-async function updateCardIntent(
-  deps: CardMutationDeps,
-  { cardId, intent }: { cardId: string; intent: string },
-) {
-  const card = deps.getCard(cardId);
-  if (!card) return { ok: false, error: deps.errors.cardNotFound };
-  if (!canEditWorkflowIntent(card)) {
-    return { ok: false, error: "Only Build cards use a workflow type." };
-  }
-  deps.db.prepare("UPDATE cards SET intent = ?, updated_at = ? WHERE id = ?")
-    .run(intent, deps.now(), cardId);
-  try {
-    const error = await syncIntentState(deps, card, intent);
-    if (error) return { ok: false, error };
-  } catch {
-    /* state.md sync is best-effort */
-  }
-  deps.bb.realtime.publish("card-state", { cardId });
-  return { ok: true, error: null };
 }
 
 /**
@@ -331,7 +266,7 @@ async function deliverComment(
   deps.db
     .prepare("UPDATE comments SET delivered_at = ? WHERE id = ? AND delivered_at IS NULL")
     .run(deps.now(), commentId);
-  const resume = statusForNewCardWork({ kind: card.kind, status: card.status, stage: card.stage });
+  const resume = statusForNewCardWork({ status: card.status });
   deps.updateCard(card.id, { activity: "running", status: resume.status });
   return { error: null, delivery: "sent", line: null };
 }

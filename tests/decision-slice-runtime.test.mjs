@@ -43,7 +43,7 @@ try {
       { routeAt: 0.95 },
     );
     const def = {
-      id: "triage-intent",
+      id: "artifact-criteria",
       defaultMode: "rules",
       modes: ["rules", "api", "preset"],
       thresholdLabel: "Accept the seeded intent at confidence ≥",
@@ -91,13 +91,13 @@ try {
     );
 
     const unknownMode = resolvePointWrite(
-      { point: "triage-intent", mode: "mystery" },
+      { point: "artifact-criteria", mode: "mystery" },
       undefined,
       { presetExists },
     );
     assert.match(
       unknownMode.error,
-      /^Unknown mode "mystery" for triage-intent/,
+      /^Unknown mode "mystery" for artifact-criteria/,
     );
     assert.match(unknownMode.error, /Available: rules, api, preset/);
 
@@ -133,13 +133,13 @@ try {
     );
 
     const missingJudge = resolvePointWrite(
-      { point: "triage-intent", mode: "preset" },
+      { point: "artifact-criteria", mode: "preset" },
       undefined,
       { presetExists },
     );
     assert.match(missingJudge.error, /needs a judge preset/);
     const unknownJudge = resolvePointWrite(
-      { point: "triage-intent", mode: "preset", presetId: "ghost" },
+      { point: "artifact-criteria", mode: "preset", presetId: "ghost" },
       undefined,
       { presetExists },
     );
@@ -153,7 +153,7 @@ try {
     // assertion. It pins that the switch is not a preset-mode concern.
     process.env.STELOW_DECISION_API = "0";
     const disabled = resolvePointWrite(
-      { point: "triage-intent", mode: "api", presetId: "ghost" },
+      { point: "artifact-criteria", mode: "api", presetId: "ghost" },
       undefined,
       { presetExists },
     );
@@ -162,7 +162,7 @@ try {
     delete process.env.STELOW_DECISION_API;
     assert.equal(
       resolvePointWrite(
-        { point: "triage-intent", mode: "api" },
+        { point: "artifact-criteria", mode: "api" },
         undefined,
         { presetExists },
       ).ok,
@@ -182,7 +182,7 @@ try {
       preset_id: "judge",
     });
     const flipped = resolvePointWrite(
-      { point: "triage-intent", mode: "api" },
+      { point: "artifact-criteria", mode: "api" },
       existing,
       { presetExists },
     );
@@ -201,7 +201,7 @@ try {
     assert.deepEqual(flipped.write.thresholds, { routeAt: 0.6 });
 
     const cleared = resolvePointWrite(
-      { point: "triage-intent", mode: "api", route: null, presetId: null },
+      { point: "artifact-criteria", mode: "api", route: null, presetId: null },
       existing,
       { presetExists },
     );

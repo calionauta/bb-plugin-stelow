@@ -34,8 +34,8 @@ export function PresetManagerEditor(props: PresetManagerEditorProps) {
         <DialogTitle>Manage agent presets</DialogTitle>
         <DialogDescription>
           Presets set the provider, model, reasoning level, permission mode, and
-          whether cards work in an isolated worktree. Research investigations use
-          the research phase preset.
+          whether cards work in an isolated worktree. Each track uses its own
+          preset unless a card pins one.
         </DialogDescription>
       </DialogHeader>
       <PresetManagerList

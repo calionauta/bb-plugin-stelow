@@ -195,9 +195,7 @@ function delegatedPanel(rpc) {
   const Delegated = loadComponent(
     "components/settings/preset-manager-band-routing.tsx",
     "PresetManagerDelegatedWork",
-    // The tiers table loads the Stelow stage catalog, which validates data this
-    // panel does not read; the refusal helper under test is left real.
-    { "../../lib/preset-staleness.mjs": { PRESET_TIERS: [], tierBandForStage: () => null } },
+    {},
   );
   const seen = { messages: [], changed: 0 };
   const tree = renderTree(Delegated({

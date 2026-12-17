@@ -1,17 +1,17 @@
-/** Which publication actions this card's kind and intent can justify. */
+/** Which publication actions this card's kind can justify. */
 export declare function publishActionsFor(
   kind: string,
-  intent: string,
+  intent?: string,
 ): Set<string>;
 
 /** Whether this card produces work that belongs in the repository. */
-export declare function cardPublishesCode(kind: string, intent: string): boolean;
+export declare function cardPublishesCode(kind: string, intent?: string): boolean;
 
 /**
  * One sentence for a card whose deliverable is not code, saying why the
- * delivery buttons are absent. Null when the card publishes code.
+ * delivery buttons are absent.
  */
 export declare function publishRelevanceNote(
   kind: string,
-  intent: string,
-): string | null;
+  intent?: string,
+): string;

@@ -126,20 +126,11 @@ Full mapping output files:
 
 Each uses the common strategy/round/stamp filename convention.
 
-### 6. Fan-out behavior
+### 6. Opportunity hand-off
 
-A checkbox represents one independently actionable opportunity and maps to one build card.
+Each checked opportunity is a candidate for a new thread, not a card. Clicking an opportunity opens a new bb thread in the card's project (or the personal project for exploratory research) with the composer prefilled from the opportunity's title, rationale, card and research index. The human chooses the agent and sends it; nothing runs on click.
 
-The existing UI multi-select action can create multiple build cards in one operation. It creates one card per selected checkbox, then marks only those exact checkboxes as selected.
-
-A worker must never create cards merely from ambiguous prose. For a user comment such as “create a build card for X”:
-
-1. Worker resolves X against `research-index.md` opportunities and native outputs.
-2. If scope/target is ambiguous, it asks a structured confirmation using the portable Stelow ask contract.
-3. Once confirmed, worker invokes an explicit host integration command/RPC to fan out the resolved opportunity.
-4. Server creates the delivery card, updates the exact checkbox, and appends an audit comment.
-
-The new direct fan-out capability must accept only an existing opportunity ID. It must not parse natural language, invent an opportunity, or bypass confirmation.
+The checkbox state stays untouched until the human actually starts a thread. A worker must never create cards merely from ambiguous prose: it asks for clarification through the portable Stelow ask contract and points to the research index instead.
 
 ### 7. Portable user-question contract
 

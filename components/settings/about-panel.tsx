@@ -202,7 +202,7 @@ function PluginSummary({ buildInfo, onOpenSkills }: {
       <div className="rounded-lg border bg-muted/20 p-3">
         <h3 className="text-sm font-semibold text-foreground">What this plugin gives you</h3>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          This plugin hosts Stelow inside bb: Build, Research, and Explore boards,
+          This plugin hosts Stelow inside bb: Research and Explore boards,
           a quiet inbox that only interrupts when the agent needs you, and a worker
           CLI with deterministic artifact checks.
         </p>
@@ -242,7 +242,7 @@ function ResourcesCard() {
   function reset() {
     resetOnboarding(window.localStorage);
     setConfirming(false);
-    toast.success("Onboarding reset — Build, Research, and Explore open their setup dialogs again on visit.");
+    toast.success("Onboarding reset — Research and Explore open their setup dialogs again on visit.");
   }
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
