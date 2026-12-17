@@ -1,6 +1,6 @@
 import { ConfirmActionDialog } from "../manage/confirm-action-dialog";
 import { PresetAssignDialog } from "../settings/preset-assign-dialog";
-import { FanOutDialog, StrategyRunDialog } from "./research-detail-dialogs";
+import { StrategyRunDialog } from "./research-detail-dialogs";
 import { ArtifactViewerDialog } from "./artifact-viewer-dialog";
 import type { InboxEventItem } from "./inbox-event-banner";
 import { liveBorderClass } from "../../lib/detail-presentation.mjs";
@@ -9,6 +9,7 @@ import { ResearchDetailContent } from "./research-detail-content";
 import { LinkedDiscussionSection } from "../github/github-linked-discussion";
 import type { ResearchCard, ResearchDetail } from "./research-detail-types";
 import { useResearchDetailState } from "./use-research-detail-state";
+import { useResearchOpportunityThread } from "./use-research-opportunity-thread";
 
 type ResearchDetailBodyProps = {
   cardId: string;
@@ -28,9 +29,9 @@ type ResearchDialogsProps = {
 
 function ResearchDialogs({ cardId, state, onChanged, runIds }: ResearchDialogsProps) {
   const {
-    index, strategies, restartWorker, restartWorkerOpen, setRestartWorkerOpen,
-    presetDialogOpen, setPresetDialogOpen, viewerFile, setViewerFile, fanOutOpen,
-    setFanOutOpen, strategyRunOpen, setStrategyRunOpen,
+    strategies, restartWorker, restartWorkerOpen, setRestartWorkerOpen,
+    presetDialogOpen, setPresetDialogOpen, viewerFile, setViewerFile,
+    strategyRunOpen, setStrategyRunOpen,
   } = state;
   return (
     <>
@@ -42,7 +43,6 @@ function ResearchDialogs({ cardId, state, onChanged, runIds }: ResearchDialogsPr
         onChanged={state.onQuestionsChanged}
       />
       <ArtifactViewerDialog open={viewerFile !== null} onOpenChange={(next) => { if (!next) setViewerFile(null); }} cardId={cardId} file={viewerFile} editorTarget={viewerFile?.target ?? null} mode={viewerFile?.mode} onCommented={onChanged} />
-      <FanOutDialog open={fanOutOpen} onOpenChange={setFanOutOpen} cardId={cardId} opportunities={index?.opportunities ?? []} onFanned={() => { onChanged(); state.refreshIndex(); }} />
       <StrategyRunDialog open={strategyRunOpen} onOpenChange={setStrategyRunOpen} cardId={cardId} strategies={strategies} runIds={runIds} onStarted={() => { onChanged(); state.refreshIndex(); }} />
     </>
   );
@@ -50,6 +50,7 @@ function ResearchDialogs({ cardId, state, onChanged, runIds }: ResearchDialogsPr
 
 export function ResearchDetailBody({ cardId, inboxEventId, inboxEvent, card, detail, onChanged }: ResearchDetailBodyProps) {
   const state = useResearchDetailState(cardId, card.status, onChanged);
+  const openOpportunity = useResearchOpportunityThread(card);
   useInboxEventFocus(inboxEventId, inboxEvent, state.inboxEventRef);
   return (
     <div className={`stelow-live-surface stelow-detail-surface flex h-full flex-col ${liveBorderClass(card)}`}>
@@ -69,7 +70,7 @@ export function ResearchDetailBody({ cardId, inboxEventId, inboxEvent, card, det
             actions={state.actions}
             onOpenRestart={() => state.setRestartWorkerOpen(true)}
             onOpenPreset={() => state.setPresetDialogOpen(true)}
-            onOpenFanOut={() => state.setFanOutOpen(true)}
+            onOpenOpportunity={(item) => openOpportunity(item, state.index?.indexPath ?? null)}
             onOpenStrategyRun={() => state.setStrategyRunOpen(true)}
             onQuestionsChanged={state.onQuestionsChanged}
             setViewerFile={state.setViewerFile}

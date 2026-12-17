@@ -56,7 +56,6 @@ export function useResearchDetailState(cardId: string, cardStatus: string | unde
   const [restartWorkerOpen, setRestartWorkerOpen] = useState(false);
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   const [viewerFile, setViewerFile] = useState<ViewerFile | null>(null);
-  const [fanOutOpen, setFanOutOpen] = useState(false);
   const [strategyRunOpen, setStrategyRunOpen] = useState(false);
   const inboxEventRef = useRef<HTMLElement | null>(null);
 
@@ -73,7 +72,7 @@ export function useResearchDetailState(cardId: string, cardStatus: string | unde
   return {
     index, strategies, comment, setComment, submitComment, actions, restartWorker,
     restartWorkerOpen, setRestartWorkerOpen, presetDialogOpen, setPresetDialogOpen,
-    viewerFile, setViewerFile, fanOutOpen, setFanOutOpen, strategyRunOpen,
+    viewerFile, setViewerFile, strategyRunOpen,
     setStrategyRunOpen, inboxEventRef, onQuestionsChanged, refreshIndex,
   };
 }

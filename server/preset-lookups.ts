@@ -147,7 +147,7 @@ function firstWorktreePreset(db: PresetDb): string | null {
 }
 
 function effectiveBuildEnvironmentKind(db: PresetDb): string {
-  const bandId = bandPresetId(db, bandForKind("build"));
+  const bandId = bandPresetId(db, bandForKind("research"));
   const bandRow = bandId
     ? db.prepare("SELECT environment_kind FROM presets WHERE id = ?").get(bandId) as
         { environment_kind: string } | undefined

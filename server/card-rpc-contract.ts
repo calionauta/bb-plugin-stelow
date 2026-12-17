@@ -3,14 +3,7 @@ import { NO_INPUT, optionalInput } from "./rpc-input.js";
 import { gateClockFields } from "./gate-clock-schema.js";
 import {
   answerResultSchema,
-  attachmentSchema,
-  appetiteSchema,
   boardWorkflowDefaultsSchema,
-  composerExecutionSchema,
-  explorationCountSchema,
-  qualitySchema,
-  redFirstSchema,
-  reviewModeInputSchema,
   cardStatusSchema,
   scopeSummarySchema,
   workflowSchema,
@@ -290,36 +283,6 @@ export const cardRpcContract = {
      * tolerant of them (see `boardWorkflowDefaultsSchema`), so nothing has to be
      * advertised here for old data to keep parsing. */
     output: boardWorkflowDefaultsSchema,
-  },
-  createCard: {
-    experimental_description: "Create a build card and optionally start its triage worker",
-    input: z
-      .object({
-        projectId: z.string(),
-        // Optional, not merely unconstrained. `selectCardEnvironment` returns
-        // the workspace's own environment whenever the request is absent or
-        // unrecognised, so every creator genuinely answers "the project
-        // default" — but a non-optional property is what the host's schema
-        // derivation reports as REQUIRED. The host's plugin probe omits it and
-        // was refused at validation for a call the handler supports, which
-        // surfaced as "rpc createCard failed" on the plugin's own status line:
-        // the one place a person looks to see whether a plugin is healthy.
-        environment: z.unknown().optional(),
-        prompt: z.string().min(1).max(20_000),
-        attachments: z.array(attachmentSchema).max(20).default([]),
-        intent: z.enum(["new-product", "feature", "bugfix", "refactor", "investigate", "unknown"]).default("unknown"),
-        quality: qualitySchema.default("production"),
-        explorationCount: explorationCountSchema.default(3),
-        redFirst: redFirstSchema.optional(),
-        /** Deprecated alias; when present without knobs it maps once to knobs. */
-        appetite: appetiteSchema.optional(),
-        reviewMode: reviewModeInputSchema,
-        presetId: z.string().nullable().optional(),
-        start: z.boolean().default(true),
-        execution: composerExecutionSchema.optional(),
-      })
-      .strict(),
-    output: z.object({ cardId: z.string(), threadId: z.string().nullable() }),
   },
   updateCardIntent: {
     experimental_description: "Correct a build card's workflow type while it is still in triage",

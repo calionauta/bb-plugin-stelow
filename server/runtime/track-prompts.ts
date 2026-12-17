@@ -152,9 +152,8 @@ for review and fan-out):
     ### <strategy> — <today's YYYY-MM-DD date>
     - [ ] <opportunity title> — <one-line why it matters>
 
-Unchecked boxes mean "available for fan-out" and NOTHING else — they are not task state. NEVER check a box yourself — the plugin checks the ones the \
-user turns into build cards. If you run another strategy later, APPEND a new ### section under ## Opportunities plus new rows under ## Outputs; never \
-rewrite existing items.`;
+Unchecked boxes mark opportunities not yet handed off and NOTHING else — they are not task state. NEVER check a box yourself. If you run another \
+strategy later, APPEND a new ### section under ## Opportunities plus new rows under ## Outputs; never rewrite existing items.`;
 }
 
 function researchRoundStep(): string {
@@ -197,8 +196,9 @@ needs-work / unverified (the seal resolves from the host, never from your claim)
 
 function researchUserContract(contract: string): string {
   return `${contract} There are no stages and no gates here: NEVER run \`bb stelow advance\`. When the index is complete with ranked \
-opportunities, STOP and end your turn — the user reviews the index, marks the card Done, and fans opportunities out into build cards. If the user \
-instead confirms specific opportunities in-thread, fan them out yourself ONLY after that structured confirmation: \`bb stelow fan-out --opportunity <id> \
+opportunities, STOP and end your turn — the user reviews the index, opens any opportunity they want to pick up in a new \
+thread, and marks the card Done. If the user instead confirms specific opportunities in-thread, fan them out yourself ONLY after that structured confirmation: \
+\`bb stelow fan-out --opportunity <id> \
 [--opportunity ...]\` (ids from the index, never prose — the command refuses unknown ids). Stop early when the user archives the card.`;
 }
 

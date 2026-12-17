@@ -13,7 +13,7 @@ import {
 
 const EXPLORATORY_PROJECT_ID = "proj_personal";
 const NONE_AVAILABLE =
-  "None of the selected opportunities are still available — reopen the index; they may already have been fanned out.";
+  "None of the selected opportunities are still available — reopen the index; they may already have been used.";
 
 type FanOutOutcome = {
   created: CreatedCard[];
@@ -38,7 +38,7 @@ async function fanOutResearch(
   if (!card) return fanOutRefusal(deps.errors.cardNotFound);
   if (card.kind !== "research")
     return fanOutRefusal(
-      "Only research cards fan out. This is already a build card.",
+      "Only research cards fan out. This is an explore card.",
     );
   if (card.status === "archived")
     return fanOutRefusal(deps.errors.cardArchived);
@@ -77,9 +77,9 @@ async function fanOutResearch(
   return { ok: true, created: outcome.created, error: null };
 }
 
-// Exploratory research fans out into fresh exploratory build cards (each owns
-// its isolated workspace) instead of piling every card's state into the shared
-// container directory. Project research stays in its project.
+// Exploratory research fans out into fresh exploratory research cards (each
+// owns its isolated workspace) instead of piling every card's state into the
+// shared container directory. Project research stays in its project.
 async function spawnFanOutCards(
   deps: ResearchTrackDeps,
   card: WorkerCard,
@@ -119,7 +119,7 @@ async function spawnFanOutCards(
       // recoverable (the boxes that did flip stay flipped), a partially
       // reported one is not.
       outcome.failure =
-        error instanceof Error ? error.message : "Could not spawn a build card.";
+        error instanceof Error ? error.message : "Could not spawn a research card.";
       break;
     }
   }
@@ -137,7 +137,7 @@ function fanOutCardInput(
     projectId,
     prompt: `Spawned from research "${card.display_name ?? card.name}" (${strategyLabel}).\n\nOpportunity: ${item.title}\n\nResearch context: \
 full index at \
-${indexPath} — read its ## Summary before triage. Treat the opportunity above as the request; classify intent first, then work it through \
+${indexPath} — read its ## Summary first. Treat the opportunity above as the request and investigate it through \
 the normal research workflow.`,
     attachments: [],
     intent: "unknown",
@@ -150,12 +150,12 @@ the normal research workflow.`,
 function fanOutTrail(created: CreatedCard[]): string {
   const noun = created.length === 1 ? "opportunity" : "opportunities";
   const titles = created.map((entry) => entry.title).join("; ");
-  return `Fanned out ${created.length} ${noun} into build: ${titles}.`;
+  return `Fanned out ${created.length} ${noun} into research cards: ${titles}.`;
 }
 
 function fanOutProgressPrefix(created: CreatedCard[]): string {
   if (created.length === 0) return "";
-  const noun = created.length === 1 ? "build card" : "build cards";
+  const noun = created.length === 1 ? "research card" : "research cards";
   const prefix = `Created ${created.length} ${noun} before the remaining opportunities`;
   return `${prefix} could not be created. `;
 }

@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { cardRpcContract } from "../server/card-rpc-contract.ts";
 import { lifecycleRpcContract } from "../server/lifecycle-rpc-contract.ts";
 import { selectCardEnvironment } from "../lib/card-environment.mjs";
 
 /**
  * A published contract must admit the call its handler supports.
  *
- * All three card creators run through `createCardInternal`, which resolves the
+ * Both track card creators run through `createCardInternal`, which resolves the
  * worker environment with `selectCardEnvironment(input.environment, <the
  * workspace's own environment>)` — a request that is absent or unrecognised
  * falls back rather than failing. So every creator genuinely answers "the
@@ -15,7 +14,7 @@ import { selectCardEnvironment } from "../lib/card-environment.mjs";
  * The contract said `environment: z.unknown()`. That reads as "any value",
  * which is not the same claim as "may be absent" — and a non-optional property
  * is exactly what the host's schema derivation reports as REQUIRED. The host's
- * own plugin probe omits it, so all three were refused at validation for a call
+ * own plugin probe omits it, so both were refused at validation for a call
  * the handler supports, and the refusal surfaced on the plugin's status line:
  * the one place a person looks to see whether a plugin is healthy.
  *
@@ -26,7 +25,6 @@ import { selectCardEnvironment } from "../lib/card-environment.mjs";
 // Each creator's own extra required field, so the payloads below are explicit
 // and a shared helper cannot quietly supply the very field under assertion.
 const CREATORS = [
-  ["createCard", cardRpcContract.createCard, {}],
   ["createResearchCard", lifecycleRpcContract.createResearchCard, { strategy: "x" }],
   ["createExploreCard", lifecycleRpcContract.createExploreCard, { stageId: "x" }],
 ];
@@ -93,4 +91,4 @@ assert.deepEqual(
   "a real request is still honoured, so the contract is not a blanket",
 );
 
-console.log("card creator environment test ok: the three creators admit the call their handler already answers");
+console.log("card creator environment test ok: both track creators admit the call their handler already answers");

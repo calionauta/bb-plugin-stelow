@@ -11,25 +11,26 @@ import {
   detailQuestions,
   manageRecovery,
   researchDialogs,
+  researchOpportunityThread,
 } from "./card-lifecycle-contract.fixtures.mjs";
 
 // Research follow-up dialogs own their RPC and transient state as one slice.
-// Background index refreshes must not disturb an open selection, and the panel
-// must not accumulate a second implementation of either dialog.
+// Strategy rounds own the remaining dialog; the panel must not accumulate a
+// second implementation of it.
 assert.match(
   researchDetail,
-  /import \{ FanOutDialog, StrategyRunDialog \} from "\.\/research-detail-dialogs"/,
-  "research details read the extracted dialog slice",
+  /import \{ StrategyRunDialog \} from "\.\/research-detail-dialogs"/,
+  "research details read the extracted strategy dialog slice",
 );
 assert.match(
   researchDialogs,
   /export type ResearchIndexState =/,
   "the research index shape belongs to the dialog slice",
 );
-assert.match(
+assert.doesNotMatch(
   researchDialogs,
-  /export function FanOutDialog\(props: FanOutDialogProps\)/,
-  "fan-out owns its component boundary",
+  /export function FanOutDialog|fanOutResearch|Select To Build/,
+  "the old fan-out dialog is gone",
 );
 assert.match(
   researchDialogs,
@@ -40,6 +41,21 @@ assert.doesNotMatch(
   app,
   /^type ResearchIndexState =|^function (?:FanOutDialog|StrategyRunDialog)\(/m,
   "no local research dialog or index-state copy remains in the panel",
+);
+assert.match(
+  researchOpportunityThread,
+  /composer\.setText\(prompt\)/,
+  "new-thread drafts are seeded through the composer",
+);
+assert.match(
+  researchOpportunityThread,
+  /actions\.openNewThread\(\{ projectId, focusPrompt: true \}\)/,
+  "opening a thread selects the card's project and focuses the composer",
+);
+assert.match(
+  researchOpportunityThread,
+  /navigate\.toCompose\(\{ initialPrompt: prompt, focusPrompt: true \}\)/,
+  "other scopes open the composer with the opportunity prompt",
 );
 assert.match(
   cardDetailBody,
@@ -98,8 +114,8 @@ assert.match(
 );
 assert.match(
   researchDetail,
-  /<ConfirmActionDialog[\s\S]*<PresetAssignDialog[\s\S]*<ArtifactViewerDialog[\s\S]*<FanOutDialog[\s\S]*<StrategyRunDialog/,
-  "research composes its confirm, preset, viewer, fan-out, and strategy leaves in order",
+  /<ConfirmActionDialog[\s\S]*<PresetAssignDialog[\s\S]*<ArtifactViewerDialog[\s\S]*<StrategyRunDialog/,
+  "research composes its confirm, preset, viewer, and strategy leaves in order",
 );
 assert.match(
   researchDetail,
@@ -156,28 +172,13 @@ assert.doesNotMatch(
 );
 assert.match(
   researchDetail,
-  /onFanned=\{\(\) => \{ onChanged\(\); state\.refreshIndex\(\); \}\}/,
-  "fan-out refreshes card detail and the research index",
-);
-assert.match(
-  researchDetail,
   /onStarted=\{\(\) => \{ onChanged\(\); state\.refreshIndex\(\); \}\}/,
   "a strategy round refreshes card detail and the research index",
 );
 assert.match(
   researchDialogs,
-  /rpc\.call\("fanOutResearch", \{ cardId: props\.cardId, opportunityIds: chosen\.map\(\(item\) => item\.id\) \}\)/,
-  "fan-out reaches the host through its single owned RPC seam",
-);
-assert.match(
-  researchDialogs,
   /rpc\.call\("runResearchStrategy", \{ cardId: props\.cardId, strategy: active\.id \}\)/,
   "strategy rounds reach the host through their single owned RPC seam",
-);
-assert.match(
-  researchDialogs,
-  /if \(!open\) return;\s*setSelected\(\{\}\);\s*setBusy\(false\);[\s\S]*?\}, \[open\]\);/,
-  "opening fan-out clears selection and busy state without watching refreshed opportunity arrays",
 );
 assert.match(
   researchDialogs,
@@ -208,4 +209,10 @@ assert.match(
   manageRecovery,
   /const retried = await rpc\.call\("retryWorker", \{ cardId \}\)/,
   "repair resumes through the retry rail, never a second path",
+);
+
+assert.doesNotMatch(
+  app + researchDetail + researchContent + researchDialogs,
+  /Select To Build|FanOutDialog|onOpenFanOut|fanOutOpen/,
+  "the Build-era selection and fan-out handoff is gone from the panel",
 );

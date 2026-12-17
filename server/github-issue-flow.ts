@@ -71,7 +71,7 @@ function execGh(path: string, args: string[]): Promise<string> {
 }
 
 // A curated issue reference for the card prompt, so the worker reads the
-// issue without re-fetching GitHub. Body + comments give the triage context.
+// issue without re-fetching GitHub. Body + comments give the investigation context.
 export function githubIssuePrompt(issue: GithubIssueRef, comments: GithubIssueComment[] = []): string {
   const lines = [
     `GitHub issue ${issue.repo}#${issue.number}: ${issue.title}`,
@@ -153,6 +153,9 @@ export async function createCardFromGithub(
       intent,
       appetite: "Lean",
       reviewMode: "Auto",
+      kind: "research",
+      strategy: "opportunity-mapping",
+      strategies: ["opportunity-mapping"],
       presetId: presetId ?? null,
       start,
     });

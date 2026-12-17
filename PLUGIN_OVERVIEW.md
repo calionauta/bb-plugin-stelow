@@ -2,7 +2,7 @@ Research and Explore product decisions in bb with Stelow's strategy playbooks.
 
 ## Research board
 
-Ask a product question and pick up to three strategies — Business models, Evolutionary strategy, Jobs to be done, Launch promotions, Market analysis, Marketplace playbook, Open source strategy, Opportunity mapping, Paywall & onboarding, Pricing, Product ads, Product discovery, Product health, Trust building — or let Stelow choose. Rounds run in order on an AI agent and write their artifacts on the card; the last round writes a cross-strategy summary and a research index of ranked opportunities you can promote into Explore. Uncheck Start immediately to park a card in the Bucket until you want it running.
+Ask a product question and pick up to three strategies — Business models, Evolutionary strategy, Jobs to be done, Launch promotions, Market analysis, Marketplace playbook, Open source strategy, Opportunity mapping, Paywall & onboarding, Pricing, Product ads, Product discovery, Product health, Trust building — or let Stelow choose. Rounds run in order on an AI agent and write their artifacts on the card; the last round writes a cross-strategy summary and a research index of ranked opportunities you can open in a new-thread draft. Uncheck Start immediately to park a card in the Bucket until you want it running.
 
 ## Explore board
 

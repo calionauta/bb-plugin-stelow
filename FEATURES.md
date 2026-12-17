@@ -249,7 +249,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 ## 8. Research track
 
-*When I need to understand before building, I want a lightweight investigation that feeds the build board.*
+*When I need to understand before deciding, I want a lightweight investigation whose opportunities feed a new thread.*
 
 - **A published RPC contract says what the handler can do.** `listCards` answers "every project" when `projectId` is absent, but the contract declared it nullable-but-required, so the host's own plugin probe was refused at validation for a call the handler supports — and the refusal showed on the plugin's status line.…
 - **A published RPC contract admits the call its handler answers.** All three card creators fall back to the workspace's own environment for an absent or unrecognised request, so every creator answers "the project default"; `environment: z.unknown()` read as "any value", which the host's derivation reports as REQUIRED, and the…
@@ -261,10 +261,10 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Research index.** The card renders the worker's `research-index.md` Summary as prose and its Outputs table with the Artifact column resolved to clickable artifact buttons (same reviewer as build).
 - **Round files.** Every round persists its playbook output verbatim (one file per round, one per sub-step when a playbook fans out) under `rounds/` and registers each in the manifest; `research-index.md` stays the aggregator.
 - **Output contracts.** Each strategy declares `single`, `variant` or `composite` (plus expected substep slugs); missing substeps surface explicitly on the round, never as silent done.
-- **Fan-out.** A selection-first dialog: nothing pre-checked, nothing created until the user confirms (selection resets only on open, never on background index reloads).
+- **Opportunity hand-off.** Clicking a ranked opportunity opens a new-thread draft seeded with its title, rationale, card and research index, in the card's project (or the personal project for exploratory research). Nothing runs until the human sends it, and the used-opportunity checkbox is never flipped by the hand-off.
 - **Artifact chips in the thread.** One directive per produced file, rendered as a clickable chip opening in bb's viewer.
 - **Quality seals in the thread.** One seal per produced file; the chip revalidates live and renders verified / hypothesis / needs-work / unverified with failure details on hover and a 44px touch target.
-- **Shared machinery.** Hero, questions, artifacts viewer, presets, retry/restart/reseed, worker history, inbox and realtime are the same components as build.
+- **Shared machinery.** Hero, questions, artifacts viewer, presets, retry/restart/reseed, worker history, inbox and realtime are the same shared components as the other track.
 - **Artifact guarantee.** Round validity (non-empty, substantive, never a mirror of the index) is enforced in code: the plugin pre-creates every round file at spawn, and readiness requires a reviewable index AND every round valid AND every registered composite substep valid.
 - **Completed research.** An idle worker whose index parses to ≥1 opportunity is complete, never a `paused` stall: the sync moves the card to Done, resolves paused signals, and emits one `completed` event per index fingerprint.
 

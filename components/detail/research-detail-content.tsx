@@ -29,6 +29,8 @@ import { Button } from "@/components/ui/button";
 import type { ResearchStrategyOption } from "../creation/creation-settings";
 import { planStatusLine } from "../../lib/research-plan.mjs";
 
+type OpportunityAction = (item: ResearchIndexState["opportunities"][number]) => void;
+
 type ResearchContentProps = {
   cardId: string;
   inboxEventId: string | null;
@@ -43,7 +45,7 @@ type ResearchContentProps = {
   actions: ReturnType<typeof import("./use-research-detail-state")["useResearchDetailState"]>["actions"];
   onOpenRestart: () => void;
   onOpenPreset: () => void;
-  onOpenFanOut: () => void;
+  onOpenOpportunity: OpportunityAction;
   onOpenStrategyRun: () => void;
   onQuestionsChanged: () => void;
   setViewerFile: Dispatch<SetStateAction<ViewerFile | null>>;
@@ -57,7 +59,7 @@ function ReviewHint({ index, card }: { index: ResearchContentProps["index"]; car
   if (card.status === "completed" || card.status === "archived") return null;
   return (
     <p className="text-xs text-muted-foreground">
-      Review the results below, select opportunities to build, then move this card to Done.
+      Review the opportunities below, open one in a new thread when you want to pick it up, then move this card to Done.
     </p>
   );
 }
@@ -210,23 +212,55 @@ function ResearchIdentity({ card, strategyLabel }: { card: ResearchCard; strateg
   );
 }
 
-function ResearchOpportunities({ index, onOpenFanOut, onOpenStrategyRun }: { index: ResearchIndexState; onOpenFanOut: () => void; onOpenStrategyRun: () => void }) {
-  const available = index.opportunities.filter((item) => !item.checked);
+function ResearchOpportunities({
+  index,
+  onOpenOpportunity,
+  onOpenStrategyRun,
+}: {
+  index: ResearchIndexState;
+  onOpenOpportunity: OpportunityAction;
+  onOpenStrategyRun: () => void;
+}) {
   return (
     <div className="space-y-2 border-t pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Opportunities</h4>
         <span className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={onOpenStrategyRun} title="Run another strategy on the same request. Its findings are added to these results.">Explore another strategy…</Button>
-          <Button size="sm" variant="outline" disabled={available.length === 0} onClick={onOpenFanOut} title="Select opportunities, then create the build cards.">Select To Build</Button>
         </span>
       </div>
-      <ul className="space-y-1">{index.opportunities.map((item) => <li key={item.id} className="flex items-start gap-2 text-sm"><span className="mt-0.5 shrink-0" aria-hidden>•</span><span className={item.checked ? "text-muted-foreground line-through" : ""}>{item.title}</span>{item.checked ? <span className="shrink-0 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">fanned out</span> : null}</li>)}</ul>
+      <ul className="space-y-1">{index.opportunities.map((item) => (
+        <li key={item.id} className="flex items-start gap-2 text-sm">
+          <span className="mt-0.5 shrink-0" aria-hidden>•</span>
+          <button
+            type="button"
+            className={`min-h-11 min-w-0 flex-1 cursor-pointer text-left ${item.checked ? "text-muted-foreground line-through" : "hover:underline"}`}
+            disabled={item.checked}
+            onClick={() => onOpenOpportunity(item)}
+            title={item.checked ? "Already used" : "Open this opportunity in a new thread — nothing is sent until you do."}
+          >
+            {item.title}
+          </button>
+          {item.checked ? <span className="shrink-0 self-center text-[11px] font-medium text-emerald-600 dark:text-emerald-400">used</span> : null}
+        </li>
+      ))}</ul>
     </div>
   );
 }
 
-function ResearchSummary({ index, groups, body, onOpenFanOut, onOpenStrategyRun }: { index: ResearchIndexState | null; groups: ArtifactInventoryGroup[]; body: ReturnType<typeof parseResearchIndexSections> | null; onOpenFanOut: () => void; onOpenStrategyRun: () => void }) {
+function ResearchSummary({
+  index,
+  groups,
+  body,
+  onOpenOpportunity,
+  onOpenStrategyRun,
+}: {
+  index: ResearchIndexState | null;
+  groups: ArtifactInventoryGroup[];
+  body: ReturnType<typeof parseResearchIndexSections> | null;
+  onOpenOpportunity: OpportunityAction;
+  onOpenStrategyRun: () => void;
+}) {
   const available = index?.opportunities.filter((item) => !item.checked) ?? [];
   return (
     <DisclosureSection title="Research summary" hint={index?.found ? researchOpportunityHint(available.length, index.opportunities.length) : "being prepared"} defaultOpen>
@@ -235,7 +269,13 @@ function ResearchSummary({ index, groups, body, onOpenFanOut, onOpenStrategyRun 
       {index?.found && body?.summary ? <div className="text-sm leading-relaxed"><Markdown content={body.summary} /></div> : null}
       {index?.found && groups.length > 0 ? <p className="text-xs text-muted-foreground">Read the artifacts for the full evidence and detail.</p> : null}
       {index?.truncated ? <p className="text-xs text-muted-foreground">Results are shortened here. Open the full research file at {index.indexPath}.</p> : null}
-      {index?.found && index.opportunities.length > 0 ? <ResearchOpportunities index={index} onOpenFanOut={onOpenFanOut} onOpenStrategyRun={onOpenStrategyRun} /> : null}
+      {index?.found && index.opportunities.length > 0 ? (
+        <ResearchOpportunities
+          index={index}
+          onOpenOpportunity={onOpenOpportunity}
+          onOpenStrategyRun={onOpenStrategyRun}
+        />
+      ) : null}
     </DisclosureSection>
   );
 }
@@ -312,7 +352,7 @@ export function ResearchDetailContent(props: ResearchContentProps) {
         />
       </section>
       <InputFiles card={card} detail={detail} onView={setViewerFile} />
-      <ResearchSummary index={index} groups={groups} body={body} onOpenFanOut={props.onOpenFanOut} onOpenStrategyRun={props.onOpenStrategyRun} />
+      <ResearchSummary index={index} groups={groups} body={body} onOpenOpportunity={props.onOpenOpportunity} onOpenStrategyRun={props.onOpenStrategyRun} />
       <PreviewSection cardId={card.id} />
       <ResearchQualitySection rounds={index?.rounds ?? []} repairing={actions.repairing} onRepair={(lines) => void actions.doQualityRepair(lines)} />
       <ResearchArtifacts card={card} detail={detail} groups={groups} setViewerFile={setViewerFile} onReviewedChanged={props.onQuestionsChanged} />

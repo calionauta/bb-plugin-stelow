@@ -228,7 +228,7 @@ export const lifecycleRpcContract = {
     }),
   },
   fanOutResearch: {
-    experimental_description: "Fan checked index opportunities out into build cards",
+    experimental_description: "Fan checked index opportunities out into research cards",
     input: z
       .object({ cardId: z.string(), opportunityIds: z.array(z.string().min(1).max(120)).min(1).max(20) })
       .strict(),
