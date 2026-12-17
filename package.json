@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Stelow",
-    "description": "Give your product team a strategist partner: 34 skills your AI agents run before code. It stops at the decision; no build pipeline.",
+    "description": "Turn a product question into ranked opportunities, then explore the interface and architecture directions — no build pipeline.",
     "branding": {
       "icon": "Star"
     },
@@ -19,7 +19,13 @@
     ]
   },
   "bbMarketplace": {
-    "category": "tasks-and-workflows"
+    "category": "tasks-and-workflows",
+    "screenshots": [
+      "./screenshots/01-research-board.jpg",
+      "./screenshots/02-new-research-strategies.jpg",
+      "./screenshots/03-research-result.jpg",
+      "./screenshots/04-scope-map-viewer.jpg"
+    ]
   },
   "keywords": [
     "bb-plugin",
@@ -182,6 +188,7 @@
     "dist",
     "data",
     "assets",
+    "screenshots",
     "skills",
     "lib",
     "components",
