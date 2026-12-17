@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to a single-version-per-release tag format
 (`vX.Y.Z`) on the `master` branch.
 
+## [1.4.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* open research opportunities as new-thread drafts ([#632](https://github.com/calionauta/bb-plugin-stelow/issues/632)) ([86f294e](https://github.com/calionauta/bb-plugin-stelow/commit/86f294ebd435f20e749b4fcd70ac9960a3b40ff0))
+
+
+### Bug Fixes
+
+* refresh marketplace screenshots and README around strategies ([#630](https://github.com/calionauta/bb-plugin-stelow/issues/630)) ([58bb50c](https://github.com/calionauta/bb-plugin-stelow/commit/58bb50caa70afcac0c6af196b5f8d1a3f5cee41f))
+
 ## [1.3.0](https://github.com/calionauta/bb-plugin-stelow/compare/v1.2.5...v1.3.0) (2026-12-14)
 
 
