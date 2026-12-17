@@ -52,7 +52,7 @@ export const RESEARCH_VIEW_CONFIG: TrackViewConfig = {
   headerBlurb: (
     <>
       An AI agent applies specialized research strategy to surface prioritized opportunities
-      you can promote into Explore cards.
+      you can open in a new-thread draft.
     </>
   ),
   newLabel: "New research",

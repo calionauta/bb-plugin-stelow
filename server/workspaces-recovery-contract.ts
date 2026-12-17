@@ -67,6 +67,8 @@ export type AuditCardInput = {
   appetite: "Complete";
   reviewMode: "Product Spec + Tech Review";
   kind: "research";
+  strategy: "opportunity-mapping";
+  strategies: ["opportunity-mapping"];
   start: true;
 };
 
@@ -133,7 +135,7 @@ export const workspaceRecoveryRpcContract = defineRpcContract({
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
   createRecoveryAudit: {
-    experimental_description: "Create a build card auditing an attached recovery checkout",
+    experimental_description: "Create a research card auditing an attached recovery checkout",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({
       ok: z.boolean(),

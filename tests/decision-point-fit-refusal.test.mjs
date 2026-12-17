@@ -17,16 +17,6 @@ const deps = { presetExists: () => true };
   }
 }
 
-// Same pin on a Choice point: allowed.
-{
-  const allowed = resolvePointWrite(
-    { point: "preset-tier", mode: "api", route: { provider: "classifier" } },
-    undefined,
-    deps,
-  );
-  assert.equal(allowed.ok, true, "labels+Choice in api mode is allowed");
-}
-
 // Existing mismatched pin poisons later saves until fixed.
 {
   const existing = {

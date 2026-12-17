@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { buildPresetJudgePrompt, parsePresetJudgeOutput } from "../lib/preset-judge.mjs";
-import { TRIAGE_INTENT_CRITERIA, triageIntentQuestions } from "../lib/decision-points.mjs";
+
+const CHOICE_CRITERIA = { alpha: "First option", beta: "Second option" };
+const choiceQuestions = () => ({
+  pick: {
+    type: "choice",
+    instructions: "Which option fits?",
+    criteria: { ...CHOICE_CRITERIA },
+  },
+});
 
 // The only shape the parser reads: one fenced JSON block, reasoning optional.
 const fenced = (payload) => `\`\`\`json\n${JSON.stringify(payload)}\n\`\`\``;
@@ -8,10 +16,10 @@ const fenced = (payload) => `\`\`\`json\n${JSON.stringify(payload)}\n\`\`\``;
 // The preset judge answers inside one fenced JSON block after free reasoning.
 // The prompt must carry the state, the question, and the closed option set —
 // a judge that can invent options is a router that cannot route.
-const prompt = buildPresetJudgePrompt({ kind: "choice", state: "The login button does nothing.", questions: triageIntentQuestions() });
+const prompt = buildPresetJudgePrompt({ kind: "choice", state: "The login button does nothing.", questions: choiceQuestions() });
 assert.ok(prompt.includes("The login button does nothing."), "the state reaches the judge");
-assert.ok(prompt.includes("Which workflow intent"), "the question reaches the judge");
-for (const id of Object.keys(TRIAGE_INTENT_CRITERIA)) {
+assert.ok(prompt.includes("Which option fits?"), "the question reaches the judge");
+for (const id of Object.keys(CHOICE_CRITERIA)) {
   assert.ok(prompt.includes(id), `the closed option set names ${id}`);
 }
 assert.ok(prompt.includes("```json"), "the verdict contract is a fenced block");
@@ -19,19 +27,19 @@ assert.ok(prompt.includes("```json"), "the verdict contract is a fenced block");
 // A valid fenced verdict normalizes to choice + confidence.
 const good = parsePresetJudgeOutput({
   kind: "choice",
-  text: `Some reasoning about the crash.\n\`\`\`json\n{"choice": "bugfix", "confidence": 0.85}\n\`\`\``,
-  validChoices: Object.keys(TRIAGE_INTENT_CRITERIA),
+  text: `Some reasoning about the crash.\n\`\`\`json\n{"choice": "alpha", "confidence": 0.85}\n\`\`\``,
+  validChoices: Object.keys(CHOICE_CRITERIA),
 });
-assert.deepEqual(good, { ok: true, choice: "bugfix", confidence: 0.85 });
+assert.deepEqual(good, { ok: true, choice: "alpha", confidence: 0.85 });
 
 // The LAST block wins, so trailing chatter after the verdict cannot spoof it
 // and a corrected verdict supersedes an earlier one.
 const last = parsePresetJudgeOutput({
   kind: "choice",
-  text: '```json\n{"choice": "feature", "confidence": 0.4}\n```\nOn reflection:\n```json\n{"choice": "bugfix", "confidence": 0.9}\n```',
-  validChoices: Object.keys(TRIAGE_INTENT_CRITERIA),
+  text: '```json\n{"choice": "beta", "confidence": 0.4}\n```\nOn reflection:\n```json\n{"choice": "alpha", "confidence": 0.9}\n```',
+  validChoices: Object.keys(CHOICE_CRITERIA),
 });
-assert.deepEqual(last, { ok: true, choice: "bugfix", confidence: 0.9 });
+assert.deepEqual(last, { ok: true, choice: "alpha", confidence: 0.9 });
 
 // Every failure mode fails closed with a named error — the call site falls
 // back to built-in rules, never to a guessed intent.
@@ -41,7 +49,7 @@ for (const [label, text] of [
   ["wrong shape", '```json\n{"answer": "bugfix"}\n```'],
   ["invented choice", '```json\n{"choice": "teleport", "confidence": 1}\n```'],
 ]) {
-  const parsed = parsePresetJudgeOutput({ kind: "choice", text, validChoices: Object.keys(TRIAGE_INTENT_CRITERIA) });
+  const parsed = parsePresetJudgeOutput({ kind: "choice", text, validChoices: Object.keys(CHOICE_CRITERIA) });
   assert.equal(parsed.ok, false, `${label} fails closed`);
   assert.equal(typeof parsed.error, "string", `${label} names its failure`);
 }

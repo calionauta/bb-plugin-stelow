@@ -52,9 +52,7 @@ async function runResearchStrategy(
   const card = deps.getCard(cardId);
   if (!card) return strategyRefusal(deps.errors.cardNotFound);
   if (card.kind !== "research")
-    return strategyRefusal(
-      "Only research cards run strategies. Build cards advance stages instead.",
-    );
+    return strategyRefusal("Only research cards run strategies.");
   if (card.status === "archived")
     return strategyRefusal(deps.errors.cardArchived);
   // One writer to the plan: while it still owes rounds, a manual round would

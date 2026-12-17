@@ -4,12 +4,10 @@ import { composerPresetOverride, composerSpawnInput } from "../lib/composer-exec
 import { resolveExploratoryHost, requestedEnvironmentHostId } from "../lib/exploratory-host.mjs";
 import { selectCardEnvironment } from "../lib/card-environment.mjs";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
-import { bandForKind } from "../lib/tracks.mjs";
-import { normalizeBuildSeedIntent } from "../lib/workflow-intent-policy.mjs";
+import { bandForKind, isValidKind } from "../lib/tracks.mjs";
 import { formatReviewGates, legacyLabelForGates, normalizeReviewGates } from "../lib/review-gates.mjs";
 import { resolveKnobInput } from "../lib/workflow-config.mjs";
 import { RESEARCH_PLAN_CAP, strategySeed } from "../lib/research-plan.mjs";
-import { buildBuildPrompt } from "./cards-create-prompt.js";
 import { workerEnvironment } from "./workers.js";
 import { finishCard, insertCard } from "./cards-create-persist.js";
 
@@ -50,13 +48,6 @@ async function resolveWorkspace(
 ): Promise<Workspace> {
   const project = await deps.bb.sdk.projects.get({ projectId: input.projectId }).catch(() => null);
   const exploratory = input.projectId === "proj_personal" || project?.kind === "personal";
-  if (exploratory && (input.kind ?? "build") === "build") {
-    throw new Error(
-      "Build cards require a project workspace with a Git source. "
-      + "Choose the code project in BB before starting; use Research or Explore "
-      + "for personal, document-only work.",
-    );
-  }
   const projectSource = project?.sources.find((entry) => entry.isDefault) ?? project?.sources[0];
   if (!exploratory && !projectSource?.path) throw new Error("Project workspace path is unavailable.");
   return resolveExploratoryWorkspace(deps, input, cardId, projectSource, exploratory);
@@ -168,10 +159,7 @@ async function resolveTrack(
   if (explore && !exploreStage) {
     throw new Error(`Unknown explore technique "${input.stageId ?? ""}". Pick one of: ${deps.exploreIds().join(", ")}.`);
   }
-  const explicitIntent = normalizeBuildSeedIntent(input.intent);
-  const intent = research ? "investigate" : explore ? "explore"
-    : explicitIntent !== "unknown" ? explicitIntent
-      : await deps.seedBuildIntent(input.prompt, workspace.projectId);
+  const intent = research ? "investigate" : "explore";
   const reviewGates = normalizeReviewGates(input.reviewMode);
   const reviewRung = legacyLabelForGates(reviewGates)
     ?? (reviewGates.length === 0 ? "Auto" : `Custom ${formatReviewGates(reviewGates)}`);
@@ -197,7 +185,7 @@ function resolvePreset(
   const selected = input.presetId
     ? deps.getPreset(input.presetId) ?? deps.defaultPreset()
     : deps.defaultPreset();
-  const bandId = deps.getBandPresetId(bandForKind(input.kind ?? "build"));
+  const bandId = deps.getBandPresetId(bandForKind(input.kind));
   const reliableId = deps.getReliablePresetId();
   const bandPreset = bandId ? deps.getPreset(bandId) : null;
   const reliablePreset = reliableId ? deps.getPreset(reliableId) : null;
@@ -240,7 +228,6 @@ async function preparePrompts(
       track,
       displayName,
       params.instructions,
-      environment,
       creationStamp,
       roundFile,
     ),
@@ -254,7 +241,6 @@ async function promptForTrack(
   track: ResolvedTrack,
   displayName: string,
   instructions: string | null,
-  environment: unknown,
   creationStamp: string,
   roundFile: string,
 ): Promise<string> {
@@ -279,16 +265,7 @@ async function promptForTrack(
     });
   }
   if (track.explore && track.exploreStage) return deps.explorePrompt({ ...shared, stage: track.exploreStage });
-  return buildBuildPrompt({
-    stateDir: textValue(track.seed.stateDir),
-    intent: track.intent,
-    managedWorktree: deps.describeManagedWorktree(environment),
-    knobs: resolveKnobInput(input),
-    reviewGates: formatReviewGates(track.reviewGates),
-    reviewRung: track.reviewRung,
-    instructions,
-    prompt: input.prompt,
-  }, deps.rules);
+  throw new Error('Card kind must be "research" or "explore".');
 }
 
 function textValue(value: string | null | undefined): string {
@@ -323,6 +300,7 @@ async function spawnInitial(
 
 export function createCardInternal(deps: CardsCreateDeps) {
   return async (input: CardCreateInput): Promise<{ cardId: string; threadId: string | null }> => {
+    if (!isValidKind(input.kind)) throw new Error('Card kind must be "research" or "explore".');
     const cardId = deps.randomId("card");
     const workspace = await resolveWorkspace(deps, input, cardId);
     const slug = input.prompt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "stelow";

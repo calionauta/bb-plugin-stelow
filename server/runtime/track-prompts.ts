@@ -128,7 +128,7 @@ function researchPrelude(protocols: TrackPromptProtocols): string {
 function researchSteps(): string {
   return `Step 1 — load the strategy playbook: the <strategy> method (<strategy-skill>) is provided by this \
 plugin — \`bb stelow playbook\` names its path (fetch via \`npx skills add calionauta/stelow\` only \
-if the playbook reports it missing), then follow that playbook — none of the build stage skills apply here.
+if the playbook reports it missing), then follow that playbook — not the general workflow-stage skills.
 
 Step 2 — research the request below inside this workspace. Research happens primarily on the WEB using your search tools — the playbook expects \
 real-time sources (LinkedIn, X/Twitter, Reddit practitioner communities, industry reports), not prior knowledge. You may also read code and docs. \
@@ -152,9 +152,8 @@ for review and fan-out):
     ### <strategy> — <today's YYYY-MM-DD date>
     - [ ] <opportunity title> — <one-line why it matters>
 
-Unchecked boxes mean "available for fan-out" and NOTHING else — they are not task state. NEVER check a box yourself — the plugin checks the ones the \
-user turns into build cards. If you run another strategy later, APPEND a new ### section under ## Opportunities plus new rows under ## Outputs; never \
-rewrite existing items.`;
+Unchecked boxes mark opportunities not yet handed off and NOTHING else — they are not task state. NEVER check a box yourself. If you run another \
+strategy later, APPEND a new ### section under ## Opportunities plus new rows under ## Outputs; never rewrite existing items.`;
 }
 
 function researchRoundStep(): string {
@@ -197,8 +196,9 @@ needs-work / unverified (the seal resolves from the host, never from your claim)
 
 function researchUserContract(contract: string): string {
   return `${contract} There are no stages and no gates here: NEVER run \`bb stelow advance\`. When the index is complete with ranked \
-opportunities, STOP and end your turn — the user reviews the index, marks the card Done, and fans opportunities out into build cards. If the user \
-instead confirms specific opportunities in-thread, fan them out yourself ONLY after that structured confirmation: \`bb stelow fan-out --opportunity <id> \
+opportunities, STOP and end your turn — the user reviews the index, opens any opportunity they want to pick up in a new \
+thread, and marks the card Done. If the user instead confirms specific opportunities in-thread, fan them out yourself ONLY after that structured confirmation: \
+\`bb stelow fan-out --opportunity <id> \
 [--opportunity ...]\` (ids from the index, never prose — the command refuses unknown ids). Stop early when the user archives the card.`;
 }
 
@@ -258,8 +258,8 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 function exploreWorkStep(): string {
   return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
 
-Step 2 — apply the stage to the request below. Work STANDALONE: no triage, no Shape Up pipeline, no stage machine, no \
-\`bb stelow advance\`. Do NOT run the build workflow skills (stelow-workflow-entry, stelow-workflow-router, stelow-workflow-orchestrator) — only the stage \
+Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine, no \
+\`bb stelow advance\`. Do NOT run stelow-workflow-entry, stelow-workflow-router, or stelow-workflow-orchestrator — only the stage \
 skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely ambiguous. \
 Depth contract: meet the stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \

@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-stelow",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "engines": {
     "bb": ">=0.43",
@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Stelow",
-    "description": "Give your product team a strategist partner: 34 skills your AI agents run before code. It stops at the decision; no build pipeline.",
+    "description": "Turn a product question into ranked opportunities, then explore the interface and architecture directions — no build pipeline.",
     "branding": {
       "icon": "Star"
     },
@@ -19,7 +19,13 @@
     ]
   },
   "bbMarketplace": {
-    "category": "tasks-and-workflows"
+    "category": "tasks-and-workflows",
+    "screenshots": [
+      "./screenshots/01-research-board.jpg",
+      "./screenshots/02-new-research-strategies.jpg",
+      "./screenshots/03-research-result.jpg",
+      "./screenshots/04-scope-map-viewer.jpg"
+    ]
   },
   "keywords": [
     "bb-plugin",
@@ -118,7 +124,7 @@
     "test:contrast-wiring": "node tests/contrast-artifact.test.mjs && node tests/contrast-asks.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/answer-premise-staleness.test.mjs",
     "test:composer-execution": "node tests/composer-execution.test.mjs",
     "test:preset-ui": "node tests/preset-ui.test.mjs && node tests/preset-execution-picker.test.mjs && node tests/preset-level-support-ui.test.mjs && node tests/reliable-preset.test.mjs && node tests/preset-staleness.test.mjs",
-    "test:decision": "node tests/decision-api.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-api-factory.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-router-triage.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-slice-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-seam-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-seed-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-severity-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-judges.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node tests/decision-routers.test.mjs && node tests/decision-new-points.test.mjs && node tests/decision-provider-fit.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/decision-point-fit-refusal.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/decision-retry-judge.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/worker-retry-judge.test.mjs && node tests/decision-routers-ui.test.mjs && node tests/decision-point-route.test.mjs && node tests/preset-judge.test.mjs && node tests/score-verdicts.test.mjs && node tests/task-evidence.test.mjs && node tests/artifact-criteria-judge.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/auto-continue-veto.test.mjs && node tests/inbox-severity-bump.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node tests/decision-coverage.test.mjs && node tests/decision-freshness.test.mjs && node tests/decision-challenge.test.mjs && node tests/decision-lineage.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-reads.test.mjs && node tests/decision-receipts.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-store.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-integration.test.mjs && node tests/decision-xray.test.mjs",
+    "test:decision": "node tests/decision-api.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-api-factory.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-slice-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-seam-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-severity-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-judges.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node tests/decision-routers.test.mjs && node tests/decision-new-points.test.mjs && node tests/decision-provider-fit.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/decision-point-fit-refusal.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/decision-retry-judge.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/worker-retry-judge.test.mjs && node tests/decision-routers-ui.test.mjs && node tests/decision-point-route.test.mjs && node tests/preset-judge.test.mjs && node tests/score-verdicts.test.mjs && node tests/task-evidence.test.mjs && node tests/artifact-criteria-judge.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/auto-continue-veto.test.mjs && node tests/inbox-severity-bump.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node tests/decision-coverage.test.mjs && node tests/decision-freshness.test.mjs && node tests/decision-challenge.test.mjs && node tests/decision-lineage.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-reads.test.mjs && node tests/decision-receipts.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-store.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/decision-integration.test.mjs && node tests/decision-xray.test.mjs",
     "test:paths": "node tests/plugin-paths.test.mjs && node tests/panel-routes.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/runtime-mentions.test.mjs tests/runtime-flow-metrics.test.mjs tests/server-worktree-cleanup.test.mjs",
     "test:about": "node tests/about-logo.test.mjs && node tests/plugin-update.test.mjs && node tests/host-tools.test.mjs && node tests/host-tools-install-all.test.mjs && node tests/host-tool-consumers.test.mjs && node tests/about-ui-contract.test.mjs && node tests/diagram-strategy.test.mjs && node tests/diagram-zoom.test.mjs && node tests/diagram-pin-consistency.test.mjs && node tests/ui-design-mcp.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs tests/diagram-renderer.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/capability-affordances.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/runtime-platform.test.mjs tests/ui-design-mcp-runtime.test.mjs && node --experimental-strip-types --import ./tests/register-ts-source.mjs --test tests/diagram-renderer-contract.test.mjs",
     "test:app-support": "node tests/app-support-helpers.test.mjs",
@@ -182,6 +188,7 @@
     "dist",
     "data",
     "assets",
+    "screenshots",
     "skills",
     "lib",
     "components",

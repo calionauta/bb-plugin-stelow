@@ -128,6 +128,10 @@ export const researchState = readFileSync(
   join(root, "components/detail/use-research-detail-state.ts"),
   "utf8",
 );
+export const researchOpportunityThread = readFileSync(
+  join(root, "components/detail/use-research-opportunity-thread.ts"),
+  "utf8",
+);
 export const exploreDetail = readFileSync(
   join(root, "components/detail/explore-detail-body.tsx"),
   "utf8",

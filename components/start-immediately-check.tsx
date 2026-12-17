@@ -1,10 +1,8 @@
-import { BUILD_BOARD_COLUMN_LABELS, BUILD_BOARD_INBOX } from "../lib/workflow-vocabulary.mjs";
+import { LIGHTWEIGHT_COLUMN_LABELS } from "../lib/tracks.mjs";
 import { Icon } from "@/components/ui/icon";
 
 export function StartImmediatelyCheck({ checked, onChange, onViewBucket }: { checked: boolean; onChange: (next: boolean) => void; onViewBucket?: (() => void) | null }) {
-  // The word rides the board label map, never a pasted string — renaming
-  // the concept again is one line in lib/workflow-vocabulary.mjs.
-  const bucket = BUILD_BOARD_COLUMN_LABELS[BUILD_BOARD_INBOX] ?? "Bucket";
+  const bucket = LIGHTWEIGHT_COLUMN_LABELS.inbox;
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 cursor-pointer" />

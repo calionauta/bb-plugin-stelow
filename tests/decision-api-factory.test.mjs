@@ -131,7 +131,7 @@ try {
   assert.equal(unknownPoint.ok, false);
   assert.match(unknownPoint.error, /Available: artifact-criteria/);
   const unknownMode = await api.handlers.setDecisionPoint({
-    point: "triage-intent",
+    point: "artifact-criteria",
     mode: "mystery",
   });
   assert.match(unknownMode.error, /Available: rules, api, preset/);
@@ -143,12 +143,12 @@ try {
   assert.equal(hotPreset.ok, false);
   assert.match(hotPreset.error, /Available: rules, api/);
   const missingPreset = await api.handlers.setDecisionPoint({
-    point: "triage-intent",
+    point: "artifact-criteria",
     mode: "preset",
   });
   assert.match(missingPreset.error, /needs a judge preset/);
   const unknownPreset = await api.handlers.setDecisionPoint({
-    point: "triage-intent",
+    point: "artifact-criteria",
     mode: "preset",
     presetId: "missing",
   });
@@ -160,7 +160,7 @@ try {
 
   assert.deepEqual(
     await api.handlers.setDecisionPoint({
-      point: "triage-intent",
+      point: "artifact-criteria",
       mode: "api",
       thresholds: { routeAt: 0.8 },
       route: { model: "point-model" },
@@ -168,14 +168,14 @@ try {
     }),
     { ok: true, error: null },
   );
-  const point = await api.handlers.getDecisionPoint({ point: "triage-intent" });
+  const point = await api.handlers.getDecisionPoint({ point: "artifact-criteria" });
   assert.equal(point.mode, "api");
   assert.deepEqual(point.thresholds, { routeAt: 0.8 });
   assert.equal(point.route.model, "point-model");
   assert.equal(point.route.endpoint, null);
   assert.equal(point.presetId, "judge");
-  await api.handlers.setDecisionPoint({ point: "triage-intent", mode: "rules" });
-  const flipped = await api.handlers.getDecisionPoint({ point: "triage-intent" });
+  await api.handlers.setDecisionPoint({ point: "artifact-criteria", mode: "rules" });
+  const flipped = await api.handlers.getDecisionPoint({ point: "artifact-criteria" });
   assert.equal(flipped.mode, "rules");
   assert.equal(flipped.route.model, "point-model");
   assert.equal(flipped.presetId, "judge");
@@ -215,20 +215,16 @@ try {
   assert.equal(
     (
       await disabled.api.handlers.setDecisionPoint({
-        point: "triage-intent",
+        point: "artifact-criteria",
         mode: "api",
       })
     ).ok,
     false,
   );
-  assert.equal(
-    await disabled.api.seedBuildIntent("add dark mode", "project"),
-    "unknown",
-  );
   assert.equal(await disabled.api.vetAutoContinue("only tool calls"), true);
   disabled.db.prepare("INSERT INTO decision_api_config VALUES (1, 'https://decision.test/v1', 'key', 'model', 'jev', 1)").run();
   disabled.db.prepare("INSERT INTO decision_points VALUES ('inbox-severity', 'api', '{\"routeAt\":0.6}', NULL, NULL, NULL, NULL, NULL, 1)").run();
-  disabled.db.prepare("INSERT INTO cards VALUES ('card-1', 'Card', 'card-1', 'build', 'build')").run();
+  disabled.db.prepare("INSERT INTO cards VALUES ('card-1', 'Card', 'card-1', 'research', 'research')").run();
   disabled.db.prepare(
     "INSERT INTO inbox_events (id, card_id, summary, severity, occurred_at, archived_at, resolved_at)"
     + " VALUES ('event-1', 'card-1', 'Routine blocker', 1, 0, NULL, NULL)",
@@ -266,7 +262,7 @@ CREATE TABLE decision_points (
   updated_at INTEGER NOT NULL
 );
 INSERT INTO decision_points (point, mode, thresholds, updated_at)
-VALUES ('triage-intent', 'api', '{"routeAt":0.9}', 10),
+VALUES ('artifact-criteria', 'api', '{"routeAt":0.9}', 10),
        ('auto-continue', 'rules', '{}', 20);`);
 runDecisionApiMigrations(legacy);
 assert.deepEqual(
@@ -281,8 +277,8 @@ assert.deepEqual(
     )
     .all(),
   [
+    { point: "artifact-criteria", mode: "api", thresholds: '{"routeAt":0.9}' },
     { point: "auto-continue", mode: "rules", thresholds: "{}" },
-    { point: "triage-intent", mode: "api", thresholds: '{"routeAt":0.9}' },
   ],
 );
 legacy.close();

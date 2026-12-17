@@ -1,6 +1,5 @@
 import { describeCardEnvironment } from "../lib/tracks.mjs";
 import { writePlan } from "../lib/research-plan.mjs";
-import { resolveKnobInput } from "../lib/workflow-config.mjs";
 import { assertCardStatus } from "../lib/card-status.mjs";
 import { environmentFallbackNotice } from "../lib/card-environment.mjs";
 import type { CardCreateInput, CardsCreateDeps, Preset, Prepared, ResolvedTrack, Workspace } from "./cards-create-types.js";
@@ -55,8 +54,8 @@ function cardValues(
   createdAt: string,
   timestamp: number,
 ): Array<string | number | null> {
-  const initialStatus = track.research || track.explore ? "pending" : "draft";
-  const stage = track.research ? "research" : track.explore ? "explore" : "triage";
+  const initialStatus = "pending";
+  const stage = track.research ? "research" : "explore";
   return [
     cardId,
     workspace.projectId,
@@ -74,7 +73,7 @@ function cardValues(
     thread?.id ?? null,
     preset.id, track.seed.dirHash, JSON.stringify(input.attachments), workspace.exploratory ? "exploratory" : "project",
     workspace.exploratory ? workspace.rootPath : null, workspace.exploratory ? workspace.source.hostId : null,
-    track.research ? "research" : track.explore ? "explore" : "build",
+    track.research ? "research" : "explore",
     track.researchStrategy?.id ?? null,
     track.researchStrategy
       ? JSON.stringify([{ id: track.researchStrategy.id, at: createdAt, file: prepared.roundFile }])
@@ -96,7 +95,7 @@ export async function finishCard(
   thread: { id: string } | null,
   presetAssignedAt: number,
 ): Promise<{ cardId: string; threadId: string | null }> {
-  deps.recordStageEvent(cardId, track.research ? "research" : track.explore ? "explore" : "triage");
+  deps.recordStageEvent(cardId, track.research ? "research" : "explore");
   if (pinnedId) {
     deps.db
       .prepare("INSERT OR REPLACE INTO card_presets (card_id, preset_id, assigned_at) VALUES (?, ?, ?)")
@@ -105,22 +104,6 @@ export async function finishCard(
   if (thread) {
     deps.recordThread(cardId, thread.id, preset.id, "initial");
     if (track.seed.dirHash) void deps.lineage(workspace.rootPath, track.seed.dirHash, thread.id, preset.id, "initial");
-  }
-  if (!track.research && !track.explore) {
-    const knobs = resolveKnobInput(input);
-    await deps.bb.storage.kv.set("board-workflow-defaults", {
-      quality: knobs.quality,
-      explorationCount: knobs.explorationCount,
-      // Conditional, not `redFirst: knobs.redFirst`. That value is `undefined` when the
-      // caller did not choose a mode — "derive me downstream" is the contract — and a key
-      // holding undefined is not a JSON value. It survived here only because the storage
-      // layer serialises, and the same pattern on the READ side is what made
-      // `boardWorkflowDefaults` refuse the whole call with
-      // "rpc result at $result.redFirst is not a JSON value (undefined)".
-      ...(typeof knobs.redFirst === "string" ? { redFirst: knobs.redFirst } : {}),
-      reviewMode: track.reviewRung,
-      reviewGates: track.reviewGates,
-    });
   }
   logEnvironmentNotice(deps, input, cardId, workspace, prepared);
   deps.bb.realtime.publish("card-state", { cardId });

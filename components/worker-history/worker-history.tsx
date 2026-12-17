@@ -119,6 +119,14 @@ function TokenFigure({ tokens, source }: { tokens: number | null; source?: "prov
   );
 }
 
+const ENDED_REASON_LABELS: Record<string, string> = {
+  "band-swap": "Track preset",
+  restart: "Manual restart",
+  reseed: "Restarted fresh",
+  "strategy-add": "New strategy round",
+  initial: "First worker",
+};
+
 function WorkerHistoryRow({ entry }: { entry: WorkerHistoryEntry }) {
   const navigate = useBbNavigate();
   return (
@@ -126,7 +134,9 @@ function WorkerHistoryRow({ entry }: { entry: WorkerHistoryEntry }) {
       <div className="flex items-center gap-2 px-2 py-1.5 text-xs">
         <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${entry.endedAt === null ? "bg-emerald-500" : "bg-muted-foreground/40"}`} />
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
-          <span className="font-medium text-foreground">{entry.endedAt === null ? "Current worker" : ({ "band-swap": "Phase preset", restart: "Manual restart", reseed: "Restarted fresh", "strategy-add": "New strategy round", initial: "First worker" } as Record<string, string>)[entry.endedReason ?? ""] ?? "Replaced worker"}</span>
+          <span className="font-medium text-foreground">
+            {entry.endedAt === null ? "Current worker" : ENDED_REASON_LABELS[entry.endedReason ?? ""] ?? "Replaced worker"}
+          </span>
           {entry.presetName ? <span> · {entry.presetName}</span> : null}
           <TokenFigure tokens={entry.tokenUsage} source={entry.tokenUsageSource} />
         {entry.firstTurn?.violated ? (

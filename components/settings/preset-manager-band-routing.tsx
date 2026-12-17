@@ -1,4 +1,3 @@
-import { PRESET_TIERS } from "../../lib/preset-staleness.mjs";
 import { assignmentRefusal } from "../../lib/preset-assignment.mjs";
 import type { ManagerRpc } from "./decision-api-types";
 import type {
@@ -24,21 +23,10 @@ type PresetManagerBandRoutingProps = {
   onReviewerChange: (preset: AssignedPreset) => void;
 };
 
-const PHASE_GROUPS = [
+const TRACK_GROUPS = [
   { track: "Research", bands: ["research"] },
   { track: "Explore", bands: ["explore"] },
-  { track: "Build", bands: ["analysis", "planning", "execution", "review"] },
 ];
-const KNOWN_BANDS = new Set(PHASE_GROUPS.flatMap((group) => group.bands));
-// The model tiers upstream declares per stage (`stages.yaml` `model_hint`).
-// Listed after the phase bands because they are the finer control: a pinned
-// tier wins for the stages that declare it, and an unset tier falls through to
-// the phase — so leaving this group empty is exactly the behaviour installs had
-// before it existed.
-// The tier bands come from the one list the routing reads, not from a
-// second copy of the three strings: a tier added upstream would otherwise
-// route cards to a band the manager cannot show.
-const TIER_GROUP = { track: "Model tiers", bands: [...PRESET_TIERS] };
 const RELIABLE_DELEGATED_GUIDANCE =
   "Demanding delegated work — automation drafts, research fan-out, " +
   "any burst the worker keeps rewriting. Runs with tools: pick a strong preset.";
@@ -100,11 +88,11 @@ function PresetSelect({
 }
 
 /**
- * A phase-band write, including the refusal `setBandPreset` RESOLVES with
+ * A track-band write, including the refusal `setBandPreset` RESOLVES with
  * rather than rejects. Ignoring it snapped the select back with no message —
  * the same defect the singleton assignment had, one function away.
  */
-function setPhaseBand(
+function setTrackBand(
   rpc: ManagerRpc,
   bandName: string,
   presetId: string | null,
@@ -128,7 +116,7 @@ function setPhaseBand(
         .then((next) => actions.onBandsChange(next.bands))
         .catch(() => actions.onBandsChange([]));
     })
-    .catch(() => actions.onMessage("Failed to set phase preset."))
+    .catch(() => actions.onMessage("Failed to set track preset."))
     .finally(() => actions.onBusyChange(false));
 }
 
@@ -145,20 +133,14 @@ function BandRow({
 }) {
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-24 shrink-0 capitalize">{label}</span>
+      <span className="w-24 shrink-0">{label}</span>
       <PresetSelect
-        ariaLabel={`${label} phase preset`}
+        ariaLabel={`${label} preset`}
         value={band.presetId ?? ""}
         presets={presets}
         emptyLabel="Use card default"
         onChange={onChange}
       />
-      <span
-        className="w-28 shrink-0 truncate text-right text-[11px] text-muted-foreground"
-        title={band.stages.join(", ")}
-      >
-        {band.stages.join(", ")}
-      </span>
     </div>
   );
 }
@@ -218,49 +200,30 @@ export function PresetManagerBandRouting(props: PresetManagerBandRoutingProps) {
     onBusyChange,
   } = props;
   const setBand = (bandName: string, presetId: string | null) =>
-    setPhaseBand(rpc, bandName, presetId, { onChanged, onBandsChange, onMessage, onBusyChange });
-  const extra = bands.filter((entry) => !KNOWN_BANDS.has(entry.band));
+    setTrackBand(rpc, bandName, presetId, { onChanged, onBandsChange, onMessage, onBusyChange });
   return (
-    <>
-      <div className="grid gap-3">
-        {[...PHASE_GROUPS, TIER_GROUP].map((group) => (
-          <div key={group.track} className="space-y-2">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {group.track}
-            </h5>
-            {group.bands.map((bandName) => {
-              const band = bands.find((entry) => entry.band === bandName);
-              if (!band) return null;
-              return (
-                <BandRow
-                  key={band.band}
-                  label={group.track === "Build" ? band.band : "preset"}
-                  band={band}
-                  presets={presets}
-                  onChange={(value) => setBand(band.band, value)}
-                />
-              );
-            })}
-          </div>
-        ))}
-        {extra.length > 0 ? (
-          <div className="space-y-2">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Other
-            </h5>
-            {extra.map((band) => (
+    <div className="grid gap-3">
+      {TRACK_GROUPS.map((group) => (
+        <div key={group.track} className="space-y-2">
+          <h5 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {group.track}
+          </h5>
+          {group.bands.map((bandName) => {
+            const band = bands.find((entry) => entry.band === bandName);
+            if (!band) return null;
+            return (
               <BandRow
                 key={band.band}
-                label={band.band}
+                label="preset"
                 band={band}
                 presets={presets}
                 onChange={(value) => setBand(band.band, value)}
               />
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </>
+            );
+          })}
+        </div>
+      ))}
+    </div>
   );
 }
 

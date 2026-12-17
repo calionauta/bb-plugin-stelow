@@ -108,9 +108,9 @@ test("the explore prompt pins one artifact file and forbids the build pipeline",
   const prompt = exploreWorkerPrompt(EXPLORE_BASE);
   assert.match(prompt, /<state-dir>\/<artifact>/);
   assert.match(prompt, /stage: explore/);
-  assert.match(prompt, /no triage, no Shape Up pipeline, no stage machine/);
+  assert.match(prompt, /one technique, one artifact, no pipeline or stage machine/);
   assert.match(prompt, /a would-be gate resolves via ask/, "the no-gates rule survives its trim");
-  assert.match(prompt, /Do NOT run the build workflow skills/);
+  assert.match(prompt, /Do NOT run stelow-workflow-entry/);
   assert.match(prompt, /label: <stage>/);
   assert.match(
     prompt,

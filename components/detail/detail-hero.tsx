@@ -130,7 +130,7 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
     return {
       kind: "calm",
       title: "Done — ready to review",
-      sub: "The workflow passed its final audit verification. The result is below.",
+      sub: "The worker finished. Review the result below.",
     };
   }
   // Prominent paused state only when the idle is known-stuck (past the grace
@@ -181,8 +181,8 @@ function stalledHero(card: HeroCardState, detail: HeroDetailState): { kind: Hero
     sub: stalls >= 3
       ? `Stalled ${stalls} times in ${stageLabel(card.stage)} with no progress — inspect the thread before retrying, or restart fresh.`
       : card.lastError
-        ? "The worker failed with unfinished work. Retry continues in place; restart begins fresh from triage."
-        : "The worker is idle with unfinished work. Resume continues in place; restart begins fresh from triage.",
+        ? "The worker failed with unfinished work. Retry continues in place; restart begins fresh."
+        : "The worker is idle with unfinished work. Resume continues in place; restart begins fresh.",
   };
 }
 

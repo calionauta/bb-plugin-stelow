@@ -1,5 +1,4 @@
-import { STAGE_BANDS } from "../lib/workflow-vocabulary.mjs";
-import { PRESET_TIERS, tierBandForStage } from "../lib/preset-staleness.mjs";
+import { CARD_KINDS } from "../lib/tracks.mjs";
 import { canHostDisposable, undesignatableMessage } from "../lib/preset-provider-modes.mjs";
 import { refreshRestartPending } from "../lib/worker-ledger.mjs";
 import { readProviderRoster } from "./preset-handler-crud.js";
@@ -14,28 +13,9 @@ type BandPresetInput = { band: string; presetId: string | null };
 type CardPresetInput = { cardId: string; presetId: string | null };
 type SingletonInput = { presetId: string | null };
 
-/** The original per-phase bands, with the stages each one divides. */
+/** The assignment keys: one worker preset band per surviving track. */
 function bandCatalog() {
-  return Object.keys(STAGE_BANDS).map((band) => ({ band, stages: STAGE_BANDS[band] }));
-}
-
-/**
- * The model-hint bands, with the stages that declare each hint.
- *
- * Derived from the catalog rather than listed, so adding a stage upstream
- * makes it assignable here without an edit, and a tier nothing declares never
- * appears as a row nobody can act on. Empty tiers are dropped for the same
- * reason: an unassignable band in the manager is noise.
- */
-function tierCatalog() {
-  return PRESET_TIERS
-    .map((band) => ({
-      band,
-      stages: Object.keys(STAGE_BANDS)
-        .flatMap((phase) => STAGE_BANDS[phase])
-        .filter((stage) => tierBandForStage(stage) === band),
-    }))
-    .filter((entry) => entry.stages.length > 0);
+  return CARD_KINDS.map((band) => ({ band, stages: [] as string[] }));
 }
 
 export function createPresetAssignmentHandlers(
@@ -56,12 +36,7 @@ function createStageHandlers(deps: PresetServerDeps, accessors: PresetAccessors)
       .all() as Array<{ band: string; preset_id: string }>;
     const map = new Map(rows.map((row) => [row.band, row.preset_id]));
     return {
-      // Two families, one table. Phase bands are the original routing; tier
-      // bands are the model-hint layer, offered so a stage's declared tier can
-      // be pinned to its own preset. Both are listed here because both are
-      // assignable keys, and a tier the manager cannot see is a tier nobody
-      // can configure.
-      bands: [...bandCatalog(), ...tierCatalog()].map(({ band, stages }) => ({
+      bands: bandCatalog().map(({ band, stages }) => ({
         band,
         presetId: map.get(band) ?? null,
         stages,
@@ -69,7 +44,7 @@ function createStageHandlers(deps: PresetServerDeps, accessors: PresetAccessors)
     };
   }
   async function setBandPreset({ band, presetId }: BandPresetInput) {
-    if (!bandCatalog().some((entry) => entry.band === band) && !tierCatalog().some((entry) => entry.band === band)) {
+    if (!bandCatalog().some((entry) => entry.band === band)) {
       return { ok: false, error: `Unknown band: ${band}` };
     }
     if (presetId) {

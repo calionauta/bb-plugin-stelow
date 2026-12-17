@@ -90,8 +90,8 @@ assert.equal(
 assert.equal(values.length, CARD_COLUMNS.length, "the INSERT carries exactly one value per column");
 assert.equal(
   values[CARD_COLUMNS.indexOf("status")],
-  "draft",
-  "a value is written at the position the column list names, not merely adjacent to it",
+  "pending",
+  "a lightweight card is inserted pending at the position the column list names",
 );
 
 console.log("card insert contract test ok: placeholders derive from 25 unique columns");

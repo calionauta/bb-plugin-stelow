@@ -5,28 +5,29 @@ import { accessoryTone, activeCardCount } from "../lib/app-support-state.mjs";
 // counted on the Bucket's own header button, so counting it here showed the
 // same card twice and made the tab disagree with the columns beside it.
 const cards = [
-  { id: "pending", kind: "build", status: "pending", stage: "triage", workerThreadId: null },
-  { id: "running", kind: "build", status: "in-progress", stage: "execution", workerThreadId: "thr_1" },
-  { id: "done", kind: "build", status: "completed", stage: "done", workerThreadId: "thr_2" },
-  { id: "archived", kind: "build", status: "archived", stage: "done", workerThreadId: "thr_3" },
+  { id: "parked", kind: "research", status: "pending" },
+  { id: "research", kind: "research", status: "in-progress" },
+  { id: "explore", kind: "explore", status: "in-progress" },
+  { id: "done", kind: "research", status: "completed" },
+  { id: "archived", kind: "explore", status: "archived" },
 ];
-assert.equal(activeCardCount(cards), 2, "sidebar counts unresolved cards on the board only");
+assert.equal(activeCardCount(cards), 2, "sidebar counts only cards in each track's Doing column");
 assert.equal(activeCardCount([]), 0, "an empty board has no active cards");
 // Terminality is read off the column, so a terminal status is excluded for a
 // reason that survives a new terminal outcome being added to the catalog: this
 // pair of cards differ from the counted ones ONLY in status.
 assert.equal(
   activeCardCount([
-    { id: "done", kind: "build", status: "completed", stage: "done", workerThreadId: "thr_a" },
-    { id: "archived", kind: "build", status: "archived", stage: "done", workerThreadId: "thr_b" },
+    { id: "done", kind: "research", status: "completed" },
+    { id: "archived", kind: "explore", status: "archived" },
   ]),
   0,
   "a completed or archived card is history, whatever its stage or worker",
 );
 assert.equal(
-  activeCardCount([{ id: "parked", kind: "build", status: "draft", stage: "triage", workerThreadId: null }]),
+  activeCardCount([{ id: "parked", kind: "research", status: "pending" }]),
   0,
-  "a parked Bucket draft is not on a board column, so the tab does not count it",
+  "a parked Bucket card is not on a board column, so the tab does not count it",
 );
 assert.equal(
   activeCardCount([{ id: "parked", kind: "research", status: "pending" }]),
@@ -34,9 +35,9 @@ assert.equal(
   "the lightweight Bucket parks on status, and a research card reads as Bucket the same way",
 );
 assert.equal(
-  activeCardCount([{ id: "blocked", kind: "build", status: "blocked", stage: "execution", workerThreadId: "thr_4" }]),
-  1,
-  "a build card that is not in a terminal state nor parked stays counted, whatever its status",
+  activeCardCount([{ id: "legacy", kind: "explore", status: "paused" }]),
+  0,
+  "an unmapped legacy status parks in the Bucket, not in Doing",
 );
 assert.equal(
   accessoryTone(2, "active-tone"),

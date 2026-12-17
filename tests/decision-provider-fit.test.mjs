@@ -5,11 +5,9 @@ import {
   autoContinueQuestions,
   needsSchemaForPoint,
   pointsServedBySchema,
-  presetTierQuestions,
   questionKindsForPoint,
   retryTransientQuestions,
   severityBumpQuestions,
-  triageIntentQuestions,
 } from "../lib/decision-points.mjs";
 import {
   criteriaEvidenceQuestion,
@@ -31,8 +29,6 @@ function builtKinds(questions) {
   return [...new Set(Object.values(questions).map((question) => question.type))].sort();
 }
 const cases = [
-  ["triage-intent", triageIntentQuestions()],
-  ["preset-tier", presetTierQuestions()],
   ["auto-continue", autoContinueQuestions()],
   ["inbox-severity", severityBumpQuestions()],
   ["retry-transient", retryTransientQuestions()],
@@ -46,9 +42,7 @@ assert.deepEqual(
   "criteria builders match declared kinds",
 );
 
-// needsSchema derives from kinds: Choice-only serves labels.
-assert.equal(needsSchemaForPoint("triage-intent"), "any", "triage serves labels");
-assert.equal(needsSchemaForPoint("preset-tier"), "any", "tier serves labels");
+// needsSchema derives from kinds.
 assert.equal(needsSchemaForPoint("auto-continue"), "jev", "veto needs jev-schema");
 assert.equal(needsSchemaForPoint("retry-transient"), "jev", "retry needs jev-schema");
 assert.equal(needsSchemaForPoint("artifact-criteria"), "jev", "criteria need jev-schema");
@@ -59,11 +53,11 @@ assert.equal(
 );
 assert.equal(needsSchemaForPoint("no-such-point"), "jev", "unknown points fail closed");
 
-// The served list is derived, never pasted: adding a Choice point updates it.
+// The served list is derived, never pasted: no current point is Choice-only.
 assert.deepEqual(
-  pointsServedBySchema("labels").sort(),
-  ["Preset tier", "Triage intent"],
-  "labels serve exactly the Choice points",
+  pointsServedBySchema("labels"),
+  [],
+  "labels serve no current point",
 );
 assert.equal(
   pointsServedBySchema("jev").length,

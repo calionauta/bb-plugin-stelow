@@ -201,7 +201,6 @@ function buildCardMutations(core: RuntimeCore) {
     now: core.now,
     getCard: core.getCard,
     cardWorkspace: core.cardWorkspace,
-    workflowStateDir: core.workflowStateDir,
     logCardComment: core.ledger.logCardComment,
     // Accepting a finished result ANSWERS its review request. The completion
     // row exists to say "audit evidence is ready to review", and a person who
