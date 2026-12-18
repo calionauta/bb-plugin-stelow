@@ -14,6 +14,7 @@ import {
 import { ensureInboxOccurrencesColumn } from "../lib/inbox-error-event.mjs";
 import { parseSeverityReasons } from "../lib/inbox-severity.mjs";
 import { ensureColumns } from "../lib/sqlite-columns.mjs";
+import { exploreCompletionNotice } from "../lib/technique-catalog.mjs";
 import { normalizeKind } from "../lib/tracks.mjs";
 import type { ActionRecorder } from "./runtime/action-log-runtime.js";
 import { createAnswerMarker, createAttentionRecorders, createQuestionSync } from "./inbox-recorders.js";
@@ -107,6 +108,7 @@ export function runInboxMigrations(db: Db): void {
       AND card_id IN (SELECT id FROM cards WHERE kind = 'research')
   `).run();
   removeDuplicateCompletionRows(db);
+  refreshExploreCompletionSummaries(db);
 }
 
 /** Before completeCard suppressed its generic row, each track completion
@@ -320,4 +322,21 @@ export function createInboxServer(deps: InboxServerDeps) {
     syncPendingQuestion: createQuestionSync(ctx),
     markAnswered: createAnswerMarker(ctx),
   };
+}
+
+/** Existing Explore rows predate technique names in the notice; rewrite them
+ * once in place so two same-title cards do not look like identical notices. */
+function refreshExploreCompletionSummaries(db: Db): void {
+  const cardColumns = db.prepare("PRAGMA table_info(cards)").all() as Array<{ name: string }>;
+  if (!cardColumns.some((column) => column.name === "explore_stage")) return;
+  const rows = db.prepare(`
+    SELECT i.id, i.summary, c.explore_stage
+    FROM inbox_events i JOIN cards c ON c.id = i.card_id
+    WHERE i.kind = 'completed' AND i.summary LIKE 'Exploration complete — %'
+  `).all() as Array<{ id: string; summary: string; explore_stage: string | null }>;
+  const update = db.prepare("UPDATE inbox_events SET summary = ? WHERE id = ?");
+  for (const row of rows) {
+    const notice = exploreCompletionNotice(row.explore_stage);
+    if (notice !== row.summary) update.run(notice, row.id);
+  }
 }
