@@ -9,3 +9,4 @@ export interface ExploreTechnique {
 
 export declare const TECHNIQUE_CATALOG: ExploreTechnique[];
 export declare function techniqueById(id: string): ExploreTechnique | null;
+export declare function exploreCompletionNotice(stageId: string | null | undefined): string;
