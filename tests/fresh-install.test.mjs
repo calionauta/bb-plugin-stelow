@@ -27,6 +27,7 @@ for (const file of [
   "data/stelow-package.json",
   "data/product-strategies.json",
   "assets/stelow-logo.png",
+  "references/cli-tools/ask.md",
 ]) {
   assert.equal(exists(file), true, `first-boot read ${file} is tracked`);
 }
@@ -35,7 +36,7 @@ for (const file of [
 // npm installs carry only `files`).
 const packed = new Set(manifest.files);
 const covered = (file) => [...packed].some((entry) => file === entry || file.startsWith(entry + "/"));
-for (const file of ["server.ts", "app.tsx", "skills/", "data/", "assets/", "lib/", "components/", "hooks/", "server/"]) {
+for (const file of ["server.ts", "app.tsx", "skills/", "references/", "data/", "assets/", "lib/", "components/", "hooks/", "server/"]) {
   assert.equal(covered(file), true, `first-boot read ${file} survives packaging`);
 }
 

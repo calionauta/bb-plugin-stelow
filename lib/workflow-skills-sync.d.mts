@@ -99,6 +99,7 @@ export interface WalkedFile {
 
 export const STATE_FILE: string;
 export const SINGLE_FILES: string[];
+export const VENDOR_TREES: readonly { repoPrefix: string; localDir: string }[];
 
 export function assertSingleFilePresent(rootDir: string, relPath: string): void;
 export function walk(rootDir: string, dir?: string): WalkedFile[];

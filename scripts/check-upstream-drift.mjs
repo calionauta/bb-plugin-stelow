@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchTreeBlobs } from "../lib/skills-sync-fetch.mjs";
 import {
-  EXCLUDED_SKILLS, SINGLE_FILES, applyAllowlist, diffFileMaps, isExcludedPath,
+  EXCLUDED_SKILLS, SINGLE_FILES, VENDOR_TREES, applyAllowlist, diffFileMaps, isExcludedPath,
   localGitBlobSha, readPinnedStelowSource, readUpstreamForks, walk,
 } from "../lib/skills-sync-diff.mjs";
 
@@ -30,6 +30,7 @@ function collectRemoteMap(blobs) {
       continue;
     }
     if (SINGLE_FILES.some((spec) => spec.repoPath === path)) remote.set(path, sha);
+    else if (VENDOR_TREES.some((tree) => path.startsWith(tree.repoPrefix) && path.length > tree.repoPrefix.length)) remote.set(path, sha);
   }
   return remote;
 }
@@ -56,6 +57,11 @@ function collectLocalMap(remote) {
       continue;
     }
     local.set(repoPath, localGitBlobSha(abs));
+  }
+  for (const { repoPrefix, localDir } of VENDOR_TREES) {
+    const absDir = join(root, localDir);
+    if (!existsSync(absDir)) continue;
+    for (const { rel, abs } of walk(absDir)) local.set(`${repoPrefix}${rel}`, localGitBlobSha(abs));
   }
   return { local, missing };
 }
