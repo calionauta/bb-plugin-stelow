@@ -27,6 +27,7 @@ export interface StrategyContract {
 export interface ExploreContract {
   id: string;
   ref: string;
+  guide?: string;
   minWords?: number;
   checks?: ArtifactCheck[];
 }

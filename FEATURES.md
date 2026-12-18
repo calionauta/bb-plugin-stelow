@@ -15,6 +15,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 - **Research composer.** A question, up to three ordered strategies (or let Stelow choose), an agent preset and environment, and the option to start immediately or park the card in the Bucket.
 - **Explore composer.** One technique, its focused input, an agent preset and environment, and the option to start immediately or park the card in the Bucket.
+- **Technique method guidance.** Alternatives diverge into archetype-distinct directions with no pick; contrast asks for 2 to 4 genuinely opposing directions (generating them when the input has none), names each one's bet, sacrifice and strongest counterargument, and waits for the human reaction before recommending or recording a pick.
 - **GitHub links and watchers.** Card detail creates or links a GitHub issue, posts approved comments and mirrors discussion; saved label watchers keep running without a dedicated editor — `STELOW_GITHUB_ISSUES=0` turns both RPCs and schedules off.
 - **Linked discussion mirror.** Issue comments render as a separate badged stream that never routes to the worker — external text is context, never instructions — led by `mirrored from owner/repo#N`.
 - **Exploratory cards.** "Don't work in a project" gets an isolated persistent workspace under `~/.bb/stelow/exploratory/<cardId>`, backed by the "Stelow exploratory work" project, on BB's own machine by default.
