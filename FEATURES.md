@@ -100,7 +100,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Thread embeds.** Card drawer inside threads, an "Open Stelow" header action, `stelow-artifact` and `stelow-quality` chips, and the blocking question form.
 - **Detail route resolution.** A card link resolves its track live, and a stale or cross-project id never strands the reader on a blank panel.
 - **Research detail.** The card renders `research-index.md` Summary as prose and its Outputs table with the Artifact column resolved to clickable artifact buttons.
-- **Explore detail.** The chosen technique artifact is the deliverable, with its contract checks.
+- **Explore detail.** The chosen technique artifact is the deliverable, with its contract checks; the hero names it beside **View result** (opens the complete file in the viewer, and is the finished card's one primary action) before **Open result in new thread…**, so the handoff carries something the reader can already read.
 - **Open research opportunity as a new-thread draft.** Choosing an opportunity opens a composer prefilled from the card's evidence; nothing spawns until the person sends it.
 - **Research fan-out.** Confirmed opportunities become new Research cards in one call with structured confirmation and `--opportunity` ids, never prose.
 - **Done acceptance.** A Done card can carry a stamped acceptance receipt and one trail comment, so work a person accepted stops reading like work nobody opened.

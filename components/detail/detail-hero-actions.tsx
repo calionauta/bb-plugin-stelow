@@ -26,7 +26,15 @@ function StartAction({ card, starting, onStart }: { card: HeroActionCard; starti
   return (
     <>
       <span className="w-full text-xs text-muted-foreground">Not started — parked in Bucket. Nothing runs until you start it.</span>
-      <Button size="sm" disabled={starting} onClick={() => void onStart()} title="Start a worker for this card now.">{starting ? "Starting…" : "Start"}</Button>
+      <Button
+        size="sm"
+        className="min-h-11 cursor-pointer"
+        disabled={starting}
+        onClick={() => void onStart()}
+        title="Start a worker for this card now."
+      >
+        {starting ? "Starting…" : "Start"}
+      </Button>
     </>
   );
 }
@@ -38,7 +46,16 @@ function DecisionActions({ card, heroKind, pending, preset, state, onRetry }: { 
       {pending ? <span className="w-full text-xs text-muted-foreground">Answer directly below — the first question is open.</span> : null}
       <HeroErrorNote card={card} />
       {card.activity === "error" && card.lastError && !preset.stale ? (
-        <Button size="sm" variant="outline" disabled={state.retrying} onClick={() => void onRetry()} title="Retry the failed worker in place instead of answering — nothing is reset.">{state.retrying ? "Retrying…" : "Retry worker"}</Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-11 cursor-pointer"
+          disabled={state.retrying}
+          onClick={() => void onRetry()}
+          title="Retry the failed worker in place instead of answering — nothing is reset."
+        >
+          {state.retrying ? "Retrying…" : "Retry worker"}
+        </Button>
       ) : null}
       {card.workerThreadId ? <OpenThreadButton threadId={card.workerThreadId} /> : null}
     </>
@@ -50,9 +67,25 @@ function RecoveryButton({ card, label, retryTitle, state, preset, continuation, 
     <>
       {preset.stale ? <span className="w-full text-xs text-muted-foreground">Preset changed to {preset.providerId}/{preset.modelId} — needs a fresh worker.</span> : null}
       {preset.stale ? (
-        <Button size="sm" disabled={state.restarting} onClick={onRestart} title={`Start a fresh worker on the new preset, ${continuation}.`}>{state.restarting ? "Restarting…" : "Restart worker…"}</Button>
+        <Button
+          size="sm"
+          className="min-h-11 cursor-pointer"
+          disabled={state.restarting}
+          onClick={onRestart}
+          title={`Start a fresh worker on the new preset, ${continuation}.`}
+        >
+          {state.restarting ? "Restarting…" : "Restart worker…"}
+        </Button>
       ) : (
-        <Button size="sm" disabled={state.retrying} onClick={() => void onRetry()} title={retryTitle}>{state.retrying ? "Retrying…" : label}</Button>
+        <Button
+          size="sm"
+          className="min-h-11 cursor-pointer"
+          disabled={state.retrying}
+          onClick={() => void onRetry()}
+          title={retryTitle}
+        >
+          {state.retrying ? "Retrying…" : label}
+        </Button>
       )}
       {card.workerThreadId ? <OpenThreadButton threadId={card.workerThreadId} /> : null}
     </>

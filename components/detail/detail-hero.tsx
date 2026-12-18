@@ -85,7 +85,7 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
     return {
       kind: "calm",
       title: "Done — ready to review",
-      sub: "The worker finished. Review the result below.",
+      sub: "The worker finished. Review the result.",
     };
   }
   // Prominent paused state only when the idle is known-stuck (past the grace
