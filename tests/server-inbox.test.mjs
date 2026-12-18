@@ -304,7 +304,7 @@ db.close();
 
 const legacyDb = new Database(":memory:");
 legacyDb.exec(`
-  CREATE TABLE cards (id TEXT PRIMARY KEY, kind TEXT NOT NULL);
+  CREATE TABLE cards (id TEXT PRIMARY KEY, kind TEXT NOT NULL, explore_stage TEXT);
   CREATE TABLE inbox_events (
     id TEXT PRIMARY KEY,
     card_id TEXT NOT NULL,
@@ -315,9 +315,10 @@ legacyDb.exec(`
     read_at INTEGER,
     archived_at INTEGER
   );
-  INSERT INTO cards VALUES ('legacy-research', 'research');
-  INSERT INTO cards VALUES ('legacy-build', 'build');
-  INSERT INTO cards VALUES ('solo-research', 'research');
+  INSERT INTO cards VALUES ('legacy-research', 'research', NULL);
+  INSERT INTO cards VALUES ('legacy-build', 'build', NULL);
+  INSERT INTO cards VALUES ('solo-research', 'research', NULL);
+  INSERT INTO cards VALUES ('legacy-explore', 'explore', 'interface-contrast');
   INSERT INTO inbox_events VALUES (
     'duplicate', 'legacy-research', 'completed',
     'Completed. Review the final outcome.', 'legacy:duplicate', 1, NULL, NULL
@@ -342,6 +343,10 @@ legacyDb.exec(`
     'generic-solo', 'solo-research', 'completed',
     'Card complete — the result is ready to review in Done.', 'legacy:generic-solo', 6, NULL, NULL
   );
+  INSERT INTO inbox_events VALUES (
+    'explore-old', 'legacy-explore', 'completed',
+    'Exploration complete — result ready to review in Done.', 'explore-old', 7, NULL, NULL
+  );
 `);
 runInboxMigrations(legacyDb);
 const columns = legacyDb.prepare("PRAGMA table_info(inbox_events)").all().map((column) => column.name);
@@ -353,8 +358,13 @@ assert.ok(columns.includes("holder_file"), "legacy rows gain the held file");
 assert.ok(columns.includes("severity_reasons"), "legacy rows gain severity reasons");
 assert.deepEqual(
   legacyDb.prepare("SELECT id FROM inbox_events ORDER BY id").all().map((row) => row.id),
-  ["build-completion", "generic-solo", "question", "research-result"],
+  ["build-completion", "explore-old", "generic-solo", "question", "research-result"],
   "cleanup removes only the historical duplicate research completion",
+);
+assert.equal(
+  legacyDb.prepare("SELECT summary FROM inbox_events WHERE id = 'explore-old'").get().summary,
+  "Exploration complete — Interaction contrast is ready to review in Done.",
+  "existing Explore notices carry their technique name",
 );
 legacyDb.close();
 
