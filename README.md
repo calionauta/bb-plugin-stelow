@@ -40,10 +40,10 @@ Each returns the focused artifact it names.
 | Technique | What it does |
 | --- | --- |
 | **Shape Up proposal** | Turn an idea into a shaped proposal with IN/OUT scope, appetite, and risk — before any planning. |
-| **Interaction alternatives** | Explore 1 to 5 interaction directions with explicit trade-offs — no code, no mockups wasted. |
-| **Interaction contrast** | Compare bounded interaction options against one preserved first reaction, then record a pick. |
-| **Architecture alternatives** | Compare 2 to 5 construction directions with explicit trade-offs — no commitment, no code. |
-| **Architecture contrast** | Compare bounded construction directions against preserved invariants, then record a pick. |
+| **Interaction alternatives** | Diverge: 1 to 5 independent interaction directions from distinct archetypes, each with its own wireframe and trade-offs, plus an optional hybrid — no pick. |
+| **Interaction contrast** | Decide: sketch or challenge 2 to 4 genuinely opposing interaction directions against fixed constraints, preserve the decision-maker reaction, then record the pick. |
+| **Architecture alternatives** | Diverge: 2 to 5 independent construction directions with explicit trade-offs and distinct structural sketches — no commitment, no code. |
+| **Architecture contrast** | Decide: contrast genuinely opposing construction directions against preserved invariants and missing evidence, then record the pick. |
 | **Product plan critique** | Review an existing product plan or proposal: gaps, risks, assumptions, and questions to resolve. |
 | **Tech plan + scopes** | Generate a technical plan with typed, dependency-sequenced scopes from a document you already have. |
 | **Scope Map** | Break a proposal into coherent delivery scopes with explicit boundaries, dependencies, and open decisions. |
