@@ -30,7 +30,6 @@
  */
 
 import { exploreArtifactFile } from "../../lib/research-artifacts.mjs";
-import { contractForExplore } from "../../lib/explore-contracts.mjs";
 import { DIAGRAM_BLOCK_FENCE } from "../../lib/diagram-block.mjs";
 
 export type TrackPromptProtocols = {
@@ -258,8 +257,7 @@ Apply the method inside this one card, write only <artifact> at Step 3, and reco
 that card pick is the one decision record.
 
 Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine. \
-Run only the technique skill above. \
-Method guide: <method-guide>. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely \
+Run only the technique skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely \
 ambiguous. \
 Depth contract: meet the stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \
@@ -304,14 +302,12 @@ Stop early when the user archives the card.`;
 
 function exploreCardValues(input: ExploreWorkerPromptInput): string {
   const artifact = exploreArtifactFile(input.stage.id);
-  const guide = contractForExplore(input.stage.id)?.guide ?? "Apply the stage skill's method directly.";
   return `${CARD_VALUES_HEADING}
 - <state-dir>: ${input.stateDirText} — the state dir your work owns
 - <workspaceRoot>: ${input.workspaceRoot} — the workspace it lives in
 - <card>: ${input.displayName}
 - <stage> / <stage-skill>: ${input.stage.label} / ${input.stage.skill}
 - <artifact>: ${artifact}
-- <method-guide>: ${guide}
 - this run: ${exploreFlavorLine(input.flavor)}${previousWorkerContext(input.previousThreadId, "artifact")}`;
 }
 

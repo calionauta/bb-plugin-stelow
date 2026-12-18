@@ -126,29 +126,6 @@ test("the explore prompt pins one artifact file and forbids the retired stage ma
   assert.ok(!prompt.includes("Run `bb stelow done`"), "the done prose lives in the const only");
 });
 
-test("Explore contrast asks for genuinely different angles and a human reaction", () => {
-  const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
-  const contrast = exploreWorkerPrompt({
-    ...EXPLORE_BASE,
-    stage: { id: "interface-contrast", label: "Interaction contrast", skill: "stelow-workflow-interface-contrast" },
-  });
-  assert.match(contrast, /Method guide: <method-guide>/);
-  assert.match(contrast, /generate 2 to 4 contrasting directions yourself/);
-  assert.match(contrast, /strongest argument against it/);
-  assert.match(contrast, /ask for the decision-maker's reaction before recommending or recording a pick/);
-  assert.match(contrast, /never auto-pick/);
-  const alternatives = exploreWorkerPrompt({
-    ...EXPLORE_BASE,
-    stage: { id: "interface-alternatives", label: "Interaction alternatives", skill: "stelow-workflow-interface-alternatives" },
-  });
-  assert.match(alternatives, /This is divergence, not a decision/);
-  assert.match(alternatives, /no ranking, recommendation between proposals, or pick/);
-  assert.ok(!alternatives.includes("generate 2 to 4 contrasting directions yourself"), "divergence keeps no convergence rule");
-  const shape = exploreWorkerPrompt(EXPLORE_BASE);
-  assert.ok(!shape.includes("generate 2 to 4 contrasting directions yourself"), "guidance stays with the technique it serves");
-  assert.match(shape, /Apply the stage skill's method directly/);
-});
-
 test("the explore prompt asks for a data block, never diagram syntax", () => {
   const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
   const prompt = exploreWorkerPrompt(EXPLORE_BASE);
