@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCardUpdater } from "../server/runtime/card-state.ts";
+import { completeCard } from "../server/runtime/card-completion.ts";
 
 function card(overrides = {}) {
   return {
@@ -234,4 +235,15 @@ test("a stage change still records, with its before and after", () => {
   assert.deepEqual(row.detail.fields, ["stage"]);
   assert.deepEqual(row.detail.stage, { from: "select", to: "setup" });
   assert.equal(row.stage, "setup", "the row names the stage it moved to");
+});
+
+test("completeCard leaves the review request to the track-specific notice", () => {
+  const harness = updaterHarness();
+  completeCard({
+    updateCard: harness.updateCard,
+    recordStageEvent: () => {},
+  }, "card_1", { stage: "research" });
+  const names = harness.calls.map(([name]) => name);
+  assert.equal(names.includes("record"), false, "the generic completion notice is suppressed");
+  assert.ok(names.includes("write"), "the card still completes");
 });

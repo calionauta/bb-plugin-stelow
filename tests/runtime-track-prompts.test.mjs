@@ -106,6 +106,11 @@ test("the explore prompt pins one artifact file and forbids the retired stage ma
   assert.match(prompt, /stage: explore/);
   assert.match(prompt, /one technique, one artifact, no pipeline or stage machine/);
   assert.match(prompt, /a would-be gate resolves via ask/, "the no-gates rule survives its trim");
+  assert.match(
+    prompt,
+    /ignore any Build-era stage names, prior recipe files, receipts, or gate routing/,
+    "upstream workflow wording cannot reintroduce a stage machine in Explore",
+  );
   assert.match(prompt, /no pipeline or stage machine/);
   assert.match(prompt, /label: <stage>/);
   assert.match(

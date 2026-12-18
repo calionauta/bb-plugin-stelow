@@ -1,7 +1,6 @@
 /**
  * Claim-first dedupe for GitHub imports. Takes `db` (better-sqlite3);
  * ownership is decided by conditional UPDATE, never by read-then-write.
- * Db shape mirrors lib/card-claims.d.mts precedent.
  */
 type RunResult = { changes: number };
 interface GithubClaimDb {

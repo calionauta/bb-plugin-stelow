@@ -317,6 +317,7 @@ legacyDb.exec(`
   );
   INSERT INTO cards VALUES ('legacy-research', 'research');
   INSERT INTO cards VALUES ('legacy-build', 'build');
+  INSERT INTO cards VALUES ('solo-research', 'research');
   INSERT INTO inbox_events VALUES (
     'duplicate', 'legacy-research', 'completed',
     'Completed. Review the final outcome.', 'legacy:duplicate', 1, NULL, NULL
@@ -333,6 +334,14 @@ legacyDb.exec(`
     'build-completion', 'legacy-build', 'completed',
     'Completed. Review the final outcome.', 'legacy:build-completion', 4, NULL, NULL
   );
+  INSERT INTO inbox_events VALUES (
+    'generic-duplicate', 'legacy-research', 'completed',
+    'Card complete — the result is ready to review in Done.', 'legacy:generic-duplicate', 5, NULL, NULL
+  );
+  INSERT INTO inbox_events VALUES (
+    'generic-solo', 'solo-research', 'completed',
+    'Card complete — the result is ready to review in Done.', 'legacy:generic-solo', 6, NULL, NULL
+  );
 `);
 runInboxMigrations(legacyDb);
 const columns = legacyDb.prepare("PRAGMA table_info(inbox_events)").all().map((column) => column.name);
@@ -344,7 +353,7 @@ assert.ok(columns.includes("holder_file"), "legacy rows gain the held file");
 assert.ok(columns.includes("severity_reasons"), "legacy rows gain severity reasons");
 assert.deepEqual(
   legacyDb.prepare("SELECT id FROM inbox_events ORDER BY id").all().map((row) => row.id),
-  ["build-completion", "question", "research-result"],
+  ["build-completion", "generic-solo", "question", "research-result"],
   "cleanup removes only the historical duplicate research completion",
 );
 legacyDb.close();

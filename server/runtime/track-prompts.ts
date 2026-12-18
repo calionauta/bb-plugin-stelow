@@ -250,7 +250,11 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 /** The explore steps, shared verbatim. Takes no arguments for the same reason
  * as `researchSteps`: an input read here ends the cacheable prefix. */
 function exploreWorkStep(): string {
-  return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
+  return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path.
+Follow it exactly as a method playbook, not as a workflow graph:
+ignore any Build-era stage names, prior recipe files, receipts, or gate routing the upstream skill text still mentions.
+Apply the method inside this one card, write only <artifact> at Step 3, and record any choice through the structured form below —
+that card pick is the one decision record.
 
 Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine. \
 Run only the technique skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely \

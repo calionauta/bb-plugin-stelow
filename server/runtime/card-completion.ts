@@ -13,7 +13,11 @@ import { resetAutoContinue } from "../../lib/auto-continue.mjs";
  * reach the one writer instead of re-deriving the column set.
  */
 export type CompletionDeps = {
-  updateCard: (cardId: string, fields: Record<string, unknown>) => void;
+  updateCard: (
+    cardId: string,
+    fields: Record<string, unknown>,
+    options?: { suppressCompletionEvent?: boolean },
+  ) => void;
   recordStageEvent: (cardId: string, stage: string) => void;
 };
 
@@ -48,6 +52,6 @@ export function completeCard(
     ...(options.idleAt !== undefined ? { last_idle_at: options.idleAt } : {}),
     auto_continue_count: reset.count,
     auto_continue_stage: reset.stage,
-  });
+  }, { suppressCompletionEvent: true });
   deps.recordStageEvent(cardId, "done");
 }
