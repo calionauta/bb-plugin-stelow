@@ -18,6 +18,4 @@ export type InboxNotification = {
   questionSummary?: string | null;
   /** How many questions the row covers, when the batch had more than one. */
   questionCount?: number | null;
-  /** "split" when the open batch is a split proposal; gates the narrow door. */
-  questionKind?: "split" | "standard" | null;
 };

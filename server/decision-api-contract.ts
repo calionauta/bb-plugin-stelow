@@ -99,14 +99,5 @@ export const decisionApiRpcContract = defineRpcContract({
       .strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
-  getReviewPolicy: {
-    experimental_description: "Independent-review gate policy: off or required",
-    input: NO_INPUT,
-    output: z.object({ mode: z.enum(["off", "required"]) }),
-  },
-  setReviewPolicy: {
-    experimental_description: "Set the independent-review gate policy",
-    input: z.object({ mode: z.enum(["off", "required"]) }).strict(),
-    output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
-  },
+
 });

@@ -59,8 +59,6 @@ type CardUpdaterDeps = {
 type UpdateOptions = {
   suppressCompletionEvent?: boolean;
   restoreFromArchive?: boolean;
-  /** The one caller allowed to write a paused card out of `paused`: resume. */
-  leavePaused?: boolean;
 };
 
 export function createCardUpdater(deps: CardUpdaterDeps) {
@@ -73,16 +71,13 @@ export function createCardUpdater(deps: CardUpdaterDeps) {
     // in flight; writing then crashes the whole server process.
     if (!isDatabaseOpen(deps.db)) return;
     const previous = deps.getCard(cardId);
-    // Both terminal-state rules apply: Archived is terminal to everything, and
-    // `paused` is a decision only Resume leaves (or Archive ends). The two
-    // actions that mean to leave their state say so explicitly, so the net needs
-    // no list of writers to stay correct when the next one is added.
+    // Archived is terminal to everything; restore is the one action that opts
+    // out explicitly.
     const effective = options?.restoreFromArchive
       ? (fields as Record<string, unknown>)
       : (stripResuscitations(
         previous?.status,
         fields as Record<string, unknown>,
-        options,
       ) as Record<string, unknown>);
     const keys = Object.keys(effective);
     if (keys.length === 0) return;
@@ -187,7 +182,6 @@ function finalCardWrite(
   return stripResuscitations(
     deps.getCard(cardId)?.status,
     write,
-    options,
   ) as Record<string, unknown>;
 }
 

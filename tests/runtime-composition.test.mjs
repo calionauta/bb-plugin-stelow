@@ -44,7 +44,7 @@ function lifecycleHost() {
 }
 
 function registerLifecycleFixture(host) {
-  const calls = { execution: 0, failed: [], severity: 0, sync: [], workersDisposed: 0 };
+  const calls = { failed: [], severity: 0, sync: [], workersDisposed: 0 };
   const scheduler = {
     setInterval(run, delay) {
       const timer = { delay, run };
@@ -58,11 +58,6 @@ function registerLifecycleFixture(host) {
     db: host.db,
     syncThreadState: async (cardId) => calls.sync.push(cardId),
     applyFailed: async (...args) => calls.failed.push(args),
-    executionReconcile: {
-      reconcile: async () => {
-        calls.execution += 1;
-      },
-    },
     getCard: () => undefined,
     cardWorkspace: async () => null,
     maybeBumpSeverity: async () => {
@@ -84,7 +79,6 @@ async function assertLifecycleBehavior(host, calls) {
     "thread.failed",
   ]);
   assert.deepEqual(calls.sync, ["card-live"]);
-  assert.equal(calls.execution, 1);
   // One timer, not two. The execution pass and the card tick read the same
   // SQLite handle at the same 45s cadence, so they are one tick: a second timer
   // was a second wake-up for the same work. The assertion is here so that
@@ -106,12 +100,10 @@ async function assertTimerAndDisposalBehavior(host, calls) {
   // The one tick runs the card pass AND the execution pass.
   host.timers[0].run();
   await Promise.resolve();
-  assert.equal(calls.execution, 2);
   assert.equal(calls.severity, 1, "the reconciler tick drives severity");
   host.db.open = false;
   host.timers[0].run();
   await Promise.resolve();
-  assert.equal(calls.execution, 2, "closed databases do not reconcile");
   assert.equal(calls.severity, 1, "a closed database skips the card pass too");
   host.disposals[0]();
   assert.deepEqual(host.cleared, host.timers, "disposal clears the timer");
@@ -161,10 +153,10 @@ function registerCliFixture(state) {
 
 async function assertSurfaceBehavior(state) {
   const { registrations } = state;
-  const worker = registrations.skills({ thread: { title: "Stelow: Build" } });
+  const worker = registrations.skills({ thread: { title: "Stelow: Research" } });
   const ordinary = registrations.skills({ thread: { title: "Ordinary" } });
   assert.ok(worker.skills.length > 0);
-  assert.deepEqual(ordinary.skills, [], "ordinary threads receive no workflow skills");
+  assert.deepEqual(ordinary.skills, [], "ordinary threads receive no Stelow skills");
   assert.deepEqual(state.schedule.args.slice(0, 2), [
     "stelow-automation-rules",
     "*/5 * * * *",

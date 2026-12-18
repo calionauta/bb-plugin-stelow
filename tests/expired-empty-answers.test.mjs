@@ -43,7 +43,6 @@ function harness(expiredRows) {
     syncPendingQuestionInbox: () => undefined,
     syncOpenQuestionInbox: async () => [],
     markInboxQuestionsAnswered: () => undefined,
-    recordSplitAnswer: () => undefined,
     consumeAnsweredContract: () => ({ contract: null, premise: null, verdict: null }),
     logCardComment: (...args) => calls.comments.push(args),
     updateCard: (cardId, fields) => calls.updates.push(fields),
@@ -112,18 +111,6 @@ test("a mixed batch with an empty single still refuses naming it", async () => {
   });
   assert.equal(result.ok, false, "none on multiple cannot cover an unfinished radio");
   assert.match(result.error, /old_2/, "the refusal names the still-open question");
-  assert.equal(calls.sends.length, 0);
-});
-
-test("an empty split multiple still refuses", async () => {
-  const { deps, calls } = harness([
-    { id: "old_1", thread_id: "thr_1", question: "Split?", multiple: 1, kind: "split" },
-  ]);
-  const result = await createQuestionAnswers(deps).answerExpiredQuestions({
-    cardId: "card_1",
-    answers: [{ questionId: "old_1", answers: [] }],
-  });
-  assert.equal(result.ok, false, "a split proposal without its keep choice is unfinished");
   assert.equal(calls.sends.length, 0);
 });
 

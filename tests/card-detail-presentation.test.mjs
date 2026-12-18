@@ -5,9 +5,9 @@ const archived = archivedCardDetailPresentation({ status: "archived", stage: "tr
 assert.deepEqual(archived, {
   hero: { kind: "calm", title: "Archived", sub: "This card is kept for reference. No action is needed." },
   workflow: {
-    title: "Workflow history",
-    hint: "Ended at Triage",
-    emptyScopes: "No scopes were created before this card was archived.",
+    title: "History",
+    hint: "This card was archived.",
+    emptyScopes: "",
   },
 }, "archived cards show one terminal state and retain only historical workflow context");
 assert.equal(archivedCardDetailPresentation({ status: "in-progress", stage: "triage" }, (stage) => stage), null, "live cards keep their normal presentation");

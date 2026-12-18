@@ -169,7 +169,7 @@ test("the card list does not depend on how the host shapes a listing", async () 
   assert.deepEqual(absolute, relative, "a dir-relative and an absolute listing are the same tree");
 });
 
-test("a nested audit trail stays evidence, and nested non-documents stay out", async () => {
+test("a nested unregistered document stays visible, and nested non-documents stay out", async () => {
   const files = { ...FILES, [`${STATE_DIR}/reviews/audit-trail.md`]: DOCUMENT };
   const artifacts = await readArtifacts(hostFiles({ files }));
   const paths = pathsOf(artifacts);
@@ -178,8 +178,8 @@ test("a nested audit trail stays evidence, and nested non-documents stay out", a
   assert.ok(paths.includes(trailPath), "the audit trail is a document wherever it sits");
   assert.equal(
     artifacts.find((artifact) => artifact.path === trailPath).role,
-    "evidence",
-    "the trail is machine evidence, not a deliverable",
+    "deliverable",
+    "an unregistered document is a deliverable",
   );
   assert.equal(
     paths.includes(`.stelow/${CREATED}/${CARD_DIR_HASH}/drafts/scratch.md`),

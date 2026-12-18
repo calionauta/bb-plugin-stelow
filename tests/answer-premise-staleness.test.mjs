@@ -63,7 +63,6 @@ function answerDeps(overrides = {}) {
       syncPendingQuestionInbox: () => undefined,
       syncOpenQuestionInbox: async () => [],
       markInboxQuestionsAnswered: () => undefined,
-      recordSplitAnswer: () => undefined,
       logCardComment: (...args) => calls.comments.push(args),
       updateCard: (cardId, fields) => calls.updates.push(fields),
       hasOpenQuestions: () => false,

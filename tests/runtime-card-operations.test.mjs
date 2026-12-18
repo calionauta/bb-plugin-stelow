@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { WORKFLOW_STAGES } from "../lib/workflow-vocabulary.mjs";
 import { createCardOperationsHandlers } from "../server/runtime/card-operations.ts";
 
 function card(overrides = {}) {
@@ -8,7 +7,7 @@ function card(overrides = {}) {
     id: "card-1",
     kind: "research",
     status: "in-progress",
-    stage: "execution",
+    stage: null,
     worker_thread_id: "thread-1",
     workspace_kind: "project",
     ...overrides,
@@ -46,20 +45,7 @@ function testDeps(calls, cardValue, { live = null, fresh = { ok: true, error: nu
       return "comment-1";
     },
     resetAutoContinue: () => ({ count: 0, stage: null }),
-    buildNudge: () => "continue",
-    buildContinueInput: (text) => [{ type: "text", mentions: [], text }],
-    splitRequestNudge: "propose split",
-    phaseEntryStages: {
-      analysis: "analysis",
-      planning: "planning",
-      execution: "execution",
-      review: "review",
-    },
-    // The real stage-to-phase map, because the same-column guard asks which
-    // phase a card is in. A simplified stand-in would either miss the
-    // intermediate stages (so a card mid-phase looks like it is in no phase) or
-    // invent stages this fake does not model.
-    stagePhases: Object.fromEntries(WORKFLOW_STAGES.map(({ id, phase }) => [id, phase])),
+    recoveryNudge: () => "continue",
     errors: { cardNotFound: "not found", cardArchived: "archived" },
   };
 }
@@ -252,13 +238,3 @@ test("a non-terminal move does not touch activity", async () => {
   );
 });
 
-test("split receipt is written only after the worker accepts the request", async () => {
-  const { handlers, calls, cardValue } = harness();
-  cardValue.kind = "build";
-  cardValue.stage = "triage";
-  assert.equal((await handlers.requestSplitProposal({ cardId: "card-1" })).ok, true);
-  assert.equal(calls[0], "open-proposal");
-  assert.equal(calls[1], "send");
-  assert.equal(calls[2][0], "comment");
-  assert.equal(calls[3][0], "publish");
-});

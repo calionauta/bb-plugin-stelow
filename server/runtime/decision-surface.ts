@@ -21,7 +21,6 @@ export function createDecisionSurface(deps: DecisionSurfaceDeps) {
     /** Which research playbooks fit a request — one call, rules fallback. */
     suggestStrategies: (promptText: string) => api.suggestStrategies(promptText),
     maybeBumpSeverity: () => api.maybeBumpSeverity(),
-    reviewPolicy: () => api.reviewPolicy(),
     routeConfig: (
       point: Parameters<typeof api.routeConfig>[0],
       config: Parameters<typeof api.routeConfig>[1],

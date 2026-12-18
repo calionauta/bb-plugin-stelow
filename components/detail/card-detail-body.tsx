@@ -21,9 +21,7 @@ import type {
  *
  * Research and Explore each own their body; this file owns what they have in
  * common — the data read, the header, and the kind dispatch. It used to carry a
- * second, much heavier body for the Build track (lifecycle dialogs, execution
- * runs, publications, scopes, GitHub completion); that track is gone, and with
- * it the presentation state and interactions this shell used to thread through.
+ * older heavy body for the retired workflow track; Research and Explore now share this shell.
  */
 function useCardDetailData(cardId: string, inboxEventId: string | null) {
   const rpc = useRpc<typeof rpcContract>();
@@ -70,9 +68,7 @@ export function CardDetailBody(props: CardDetailBodyProps) {
     onClose,
   });
   const handlers = {
-    onRestartFresh: () => { void lifecycle.doRetry(); },
     onArchive: () => lifecycle.setArchiveOpen(true),
-    onDiscard: () => { void lifecycle.openDiscard(); },
     onDelete: () => lifecycle.setDeleteOpen(true),
     onRestore: () => lifecycle.setRestoreOpen(true),
   };
@@ -86,7 +82,7 @@ export function CardDetailBody(props: CardDetailBodyProps) {
         {...handlers}
       />
       <CardKindBody cardId={cardId} inboxEventId={inboxEventId} view={view} />
-      <CardLifecycleDialogs state={lifecycle} cardStage={data.card?.stage ?? null} />
+      <CardLifecycleDialogs state={lifecycle} />
     </div>
   );
 }

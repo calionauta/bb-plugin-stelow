@@ -13,9 +13,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isActionCause } from "../lib/action-kinds.mjs";
 import { clientErrorCause, isBenignClientError, normalizeClientError } from "../lib/client-error-cause.mjs";
-import { READ_STREAK_WARN_AT } from "../lib/host-read-streak.mjs";
 import { reportClientError } from "../server/runtime/client-error-report.ts";
-import { createReadStreaks } from "../server/runtime/read-streak-wiring.ts";
 
 function collectingActions() {
   const recorded = [];
@@ -27,11 +25,6 @@ function collectingActions() {
       return { id: `act_${recorded.length}`, occurrences: 1, deduped: false };
     },
   };
-}
-
-function collectingBb() {
-  const warnings = [];
-  return { warnings, bb: { log: { warn: (message) => warnings.push(message) } } };
 }
 
 // ── normalizeClientError: the fingerprint's input ───────────────────────────
@@ -249,92 +242,3 @@ test("reportClientError still answers ok when the recorder is disabled", () => {
   assert.equal(attempts.length, 1, "the reporter hands the entry over once and does not retry");
 });
 
-// ── createReadStreaks: warn plus one host.read-miss row per outage ──────────
-test("the sixth consecutive read miss warns once and records one host.read-miss row", () => {
-  assert.equal(READ_STREAK_WARN_AT, 6);
-  const { warnings, bb } = collectingBb();
-  const actions = collectingActions();
-  const streaks = createReadStreaks(bb, actions);
-
-  for (let miss = 0; miss < READ_STREAK_WARN_AT - 1; miss += 1) {
-    assert.equal(streaks.unreadable("card_1"), miss + 1);
-  }
-  assert.equal(warnings.length, 0, "five misses are not an outage worth reporting");
-  assert.equal(actions.recorded.length, 0);
-
-  assert.equal(streaks.unreadable("card_1"), READ_STREAK_WARN_AT);
-  assert.equal(warnings.length, 1);
-  assert.ok(warnings[0].includes("card_1"), "the operator line names the card");
-  assert.equal(actions.recorded.length, 1);
-
-  const [row] = actions.recorded;
-  assert.equal(row.kind, "host.read-miss");
-  assert.equal(row.outcome, "error");
-  assert.equal(row.cause, "host.read-miss");
-  assert.equal(isActionCause(row.cause), true);
-  assert.equal(row.cardId, "card_1");
-  assert.deepEqual(row.detail, { streak: READ_STREAK_WARN_AT });
-
-  streaks.unreadable("card_1");
-  assert.equal(warnings.length, 1, "the seventh miss belongs to the same outage");
-  assert.equal(actions.recorded.length, 1, "one outage, one row");
-});
-
-test("a readable read clears the streak so the next outage warns and records again", () => {
-  const { warnings, bb } = collectingBb();
-  const actions = collectingActions();
-  const streaks = createReadStreaks(bb, actions);
-
-  for (let miss = 0; miss < READ_STREAK_WARN_AT; miss += 1) streaks.unreadable("card_1");
-  assert.equal(warnings.length, 1);
-  assert.equal(actions.recorded.length, 1);
-
-  streaks.readable("card_1");
-  assert.equal(streaks.streakOf("card_1"), 0);
-
-  for (let miss = 0; miss < READ_STREAK_WARN_AT - 1; miss += 1) streaks.unreadable("card_1");
-  assert.equal(warnings.length, 1, "five misses after recovery are not a second outage");
-  assert.equal(actions.recorded.length, 1);
-
-  streaks.unreadable("card_1");
-  assert.equal(warnings.length, 2, "the second outage must not be silent");
-  assert.equal(actions.recorded.length, 2);
-  assert.deepEqual(actions.recorded[1].detail, { streak: READ_STREAK_WARN_AT });
-  assert.equal(actions.recorded[1].cardId, "card_1");
-});
-
-test("each card keeps its own read streak", () => {
-  const { warnings, bb } = collectingBb();
-  const actions = collectingActions();
-  const streaks = createReadStreaks(bb, actions);
-
-  for (let miss = 0; miss < READ_STREAK_WARN_AT - 1; miss += 1) {
-    streaks.unreadable("card_1");
-    streaks.unreadable("card_2");
-  }
-  assert.equal(warnings.length, 0, "two half-streaks are not one outage");
-  assert.equal(actions.recorded.length, 0);
-
-  streaks.unreadable("card_1");
-  assert.equal(warnings.length, 1);
-  assert.equal(actions.recorded[0].cardId, "card_1");
-
-  streaks.unreadable("card_2");
-  assert.equal(warnings.length, 2);
-  assert.equal(actions.recorded[1].cardId, "card_2");
-  assert.deepEqual(
-    actions.recorded.map((row) => row.detail.streak),
-    [READ_STREAK_WARN_AT, READ_STREAK_WARN_AT],
-  );
-});
-
-test("the streak still warns when no recorder is wired", () => {
-  const { warnings, bb } = collectingBb();
-  const streaks = createReadStreaks(bb);
-
-  assert.doesNotThrow(() => {
-    for (let miss = 0; miss < READ_STREAK_WARN_AT; miss += 1) streaks.unreadable("card_1");
-  });
-  assert.equal(warnings.length, 1);
-  assert.ok(warnings[0].includes("card_1"));
-});

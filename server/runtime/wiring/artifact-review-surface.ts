@@ -7,7 +7,6 @@
  * and a path the card does not carry cannot acquire one.
  */
 import type { RuntimeCore } from "../runtime-core.js";
-import { auditReceiptNote } from "../audit-receipts.js";
 import { workspaceRelative } from "../card-files.js";
 import { readDetailArtifacts } from "../card-detail-artifacts.js";
 import { createArtifactReviewHandlers } from "../artifact-reviews.js";
@@ -31,7 +30,6 @@ export function artifactReadDeps(core: RuntimeCore): ArtifactReadDeps {
         ? core.workflowStateDir(bb, sourcePath, card.id, card.dir_hash)
         : Promise.resolve(null),
     fileTimestamp,
-    auditReceiptNote,
     workspaceRelative,
   };
 }

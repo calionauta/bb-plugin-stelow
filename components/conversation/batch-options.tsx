@@ -5,7 +5,6 @@ import { DisclosureChevron } from "../disclosure";
 import { EmbeddedBrief, embeddedBriefFor } from "./embedded-brief";
 import { artifactViewerModeForOption } from "../../lib/question-presentation.mjs";
 import { previewShape } from "../../lib/question-preview.mjs";
-import { splitOptionDescription } from "../../lib/question-presentation.mjs";
 import type {
   AskArtifact,
   BatchItem,
@@ -218,16 +217,15 @@ function OptionDocument({ artifact, optionLabel, artifactInherited, onOpenArtifa
 // The select control: the mark, the label, and the description. It is the
 // whole decision left of the document button — the document sits beside it, not
 // inside it, so picking never opens anything by accident.
-function OptionPickControl({ label, description, active, multiple, isKeepOption, needsNote, onPick }: {
+function OptionPickControl({ label, description, active, multiple, needsNote, onPick }: {
   label: string;
   description: string;
   active: boolean;
   multiple: boolean;
-  isKeepOption: boolean;
   needsNote: boolean;
   onPick: () => void;
 }) {
-  const pickShape = multiple && !isKeepOption ? "rounded-sm" : "rounded-full";
+  const pickShape = multiple ? "rounded-sm" : "rounded-full";
   const pickFrame = active
     ? "border-primary bg-primary text-primary-foreground"
     : "border-muted-foreground/70 bg-background";
@@ -273,11 +271,10 @@ function OptionPickControl({ label, description, active, multiple, isKeepOption,
 // description with the useful half hidden. Descriptions are bounded at
 // generation time (the ask contract asks for one to three sentences), so the
 // card does not need a second truncation rule.
-function BatchOptionRow({ option, active, multiple, isKeepOption, description, hideDocument, needsNote, onPick, onOpenArtifact }: {
+function BatchOptionRow({ option, active, multiple, description, hideDocument, needsNote, onPick, onOpenArtifact }: {
   option: BatchItem["options"][number];
   active: boolean;
   multiple: boolean;
-  isKeepOption: boolean;
   description: string;
   hideDocument: boolean;
   needsNote: boolean;
@@ -293,14 +290,13 @@ function BatchOptionRow({ option, active, multiple, isKeepOption, description, h
     active ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50"
   }`;
   return (
-    <div className={`${rowFrame} ${isKeepOption ? "mt-2" : ""}`}>
+    <div className={rowFrame}>
       <div className="flex min-h-11 items-stretch">
         <OptionPickControl
           label={option.label}
           description={description}
           active={active}
           multiple={multiple}
-          isKeepOption={isKeepOption}
           needsNote={needsNote}
           onPick={onPick}
         />
@@ -318,15 +314,12 @@ function BatchOptionRow({ option, active, multiple, isKeepOption, description, h
   );
 }
 
-// Option list: one row per option of the current question, with split
-// descriptions resolved per row. When every option carries the same
-// document the rows hide their buttons and one embedded reader above them
-// carries the brief instead (see embedded-brief.tsx).
-export function BatchOptionList({ cardId, current, isSplitProposal, splitKeepLabel, selected, onPick, onOpenArtifact }: {
+// Option list: one row per option of the current question. When every option
+// carries the same document the rows hide their buttons and one embedded
+// reader above them carries the brief instead (see embedded-brief.tsx).
+export function BatchOptionList({ cardId, current, selected, onPick, onOpenArtifact }: {
   cardId?: string;
   current: BatchItem;
-  isSplitProposal: boolean;
-  splitKeepLabel: string;
   selected: Record<string, string[]>;
   onPick: (question: BatchItem, label: string) => void;
   onOpenArtifact?: OpenArtifactHandler;
@@ -345,21 +338,15 @@ export function BatchOptionList({ cardId, current, isSplitProposal, splitKeepLab
       {brief ? <EmbeddedBrief file={brief.file} onExpand={brief.onExpand} /> : null}
       {current.options.map((option) => {
         const active = (selected[current.id] ?? []).includes(option.label);
-        const isKeepOption = isSplitProposal && option.label === splitKeepLabel;
-        // Split proposals render no note box, so a conditional marker there
-        // would advertise a requirement with nowhere to satisfy it — the
-        // gate refuses --needs-note on split asks, and the row stays quiet.
-        const showNeedsNote = !isSplitProposal && option.needsNote === true;
         return (
           <BatchOptionRow
             key={option.label}
             option={option}
             active={active}
             multiple={current.multiple}
-            isKeepOption={isKeepOption}
-            description={isSplitProposal ? splitOptionDescription(option.description) : option.description}
+            description={option.description}
             hideDocument={brief !== null}
-            needsNote={showNeedsNote}
+            needsNote={option.needsNote === true}
             onPick={() => onPick(current, option.label)}
             onOpenArtifact={onOpenArtifact}
           />

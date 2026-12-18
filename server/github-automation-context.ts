@@ -52,9 +52,7 @@ export interface GithubAutomationDeps {
     }) => Promise<{ cardId: string; threadId: string | null }>;
     comment: (cardId: string, target: string, targetId: string, author: "user" | "agent", body: string) => string;
     workspace: (card: GithubCard) => Promise<{ path: string; hostId: string | null } | null>;
-    scopes: (card: GithubCard, rootPath: string | null) => Array<{ name: string; status: string; tasks: Array<{ status: string }> }>;
     cardStatusOf: (value: unknown) => string;
-    statusLabel: (status: string) => string;
   };
 }
 

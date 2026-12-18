@@ -1,28 +1,10 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 import { cardStatusLabel } from "../../lib/card-status.mjs";
-import { trackableStatusLabel } from "../../lib/trackables.mjs";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 
-type BoardWorkflow = {
-  id: string;
-  name: string;
-  stage: string;
-  status: string;
-  quality: string;
-  explorationCount: number;
-  reviewMode: string;
-  scopes: Array<{ id: string; status: string }>;
-};
-
-type Board = {
-  workflows: BoardWorkflow[];
-};
-
 type MentionDeps = {
   db: Db;
-  loadBoard: (projectId: string | null) => Promise<Board>;
 };
 
 type MentionItem = {
@@ -48,19 +30,11 @@ function cardRows(deps: MentionDeps, projectId: string | null): CardRow[] {
   return (projectId ? deps.db.prepare(sql).all(projectId) : deps.db.prepare(sql).all()) as CardRow[];
 }
 
-function matchingWorkflows(workflows: BoardWorkflow[], query: string): MentionItem[] {
-  const needle = query.toLowerCase();
-  return workflows
-    .filter((workflow) => workflow.name.toLowerCase().includes(needle))
-    .slice(0, 20)
-    .map((workflow) => ({
-      id: workflow.id,
-      title: workflow.name,
-      subtitle: `${stageLabel(workflow.stage)} · ${trackableStatusLabel(workflow.status)}`,
-    }));
-}
-
-function matchingCards(deps: MentionDeps, projectId: string | null, query: string): MentionItem[] {
+async function searchWorkflowMentions(
+  deps: MentionDeps,
+  query: string,
+  projectId: string | null,
+): Promise<MentionItem[]> {
   const needle = query.toLowerCase();
   return cardRows(deps, projectId)
     .filter((card) => (card.display_name ?? card.name).toLowerCase().includes(needle))
@@ -68,53 +42,16 @@ function matchingCards(deps: MentionDeps, projectId: string | null, query: strin
     .map((card) => ({
       id: card.dir_hash ?? card.id,
       title: card.display_name ?? card.name,
-      subtitle: `${stageLabel(card.stage)} · ${cardStatusLabel(card.status)} · ${card.intent}`,
+      subtitle: `${cardStatusLabel(card.status)} · ${card.intent}`,
     }));
 }
 
-async function searchWorkflowMentions(
-  deps: MentionDeps,
-  query: string,
-  projectId: string | null,
-): Promise<MentionItem[]> {
-  const board = await deps.loadBoard(projectId);
-  const fromBoard = matchingWorkflows(board.workflows, query);
-  const fromCards = matchingCards(deps, projectId, query);
-  const seen = new Set(fromBoard.map((item) => item.id));
-  return [...fromBoard, ...fromCards.filter((item) => !seen.has(item.id))].slice(0, 20);
-}
-
-async function resolveWorkflowMention(bb: BbPluginApi, deps: MentionDeps, itemId: string) {
-  const projects = await bb.sdk.projects.list({ includePersonal: true });
-  for (const project of projects) {
-    const board = await deps.loadBoard(project.id);
-    const workflow = board.workflows.find((item) => item.id === itemId);
-    if (workflow) {
-      const scopes = workflow.scopes.map((scope) => `${scope.id}:${scope.status}`).join(", ") || "none";
-      const context = `Stelow workflow ${workflow.name}: stage=${workflow.stage}, status=${workflow.status}, `
-        + `quality=${workflow.quality} explore=${workflow.explorationCount} `
-        + `review_mode=${workflow.reviewMode}. Scopes: ${scopes}.`;
-      return { context };
-    }
-  }
+async function resolveWorkflowMention(_bb: BbPluginApi, deps: MentionDeps, itemId: string) {
   const card = deps.db.prepare(
-    "SELECT display_name, name, stage, status, intent FROM cards WHERE dir_hash = ? OR id = ?",
-  ).get(itemId, itemId) as Pick<CardRow, "display_name" | "name" | "stage" | "status" | "intent"> | undefined;
-  if (card) {
-    return { context: `Stelow card ${card.display_name ?? card.name}: stage=${card.stage}, status=${card.status}, intent=${card.intent}.` };
-  }
-  throw new Error("Stelow workflow no longer exists.");
-}
-
-function workflowMentionProvider(bb: BbPluginApi, deps: MentionDeps) {
-  return {
-    id: "workflow",
-    label: "Stelow workflows",
-    triggers: ["@"] as const,
-    search: ({ query, projectId }: { query: string; projectId?: string | null }) =>
-      searchWorkflowMentions(deps, query, projectId ?? null),
-    resolve: (itemId: string) => resolveWorkflowMention(bb, deps, itemId),
-  };
+    "SELECT display_name, name, status, intent FROM cards WHERE dir_hash = ? OR id = ?",
+  ).get(itemId, itemId) as Pick<CardRow, "display_name" | "name" | "status" | "intent"> | undefined;
+  if (card) return { context: `Stelow card ${card.display_name ?? card.name}: status=${card.status}, intent=${card.intent}.` };
+  throw new Error("Stelow card no longer exists.");
 }
 
 async function searchFileMentions(
@@ -145,7 +82,18 @@ function fileMentionProvider(bb: BbPluginApi) {
   };
 }
 
+function cardMentionProvider(bb: BbPluginApi, deps: MentionDeps) {
+  return {
+    id: "card",
+    label: "Stelow cards",
+    triggers: ["@"] as const,
+    search: ({ query, projectId }: { query: string; projectId?: string | null }) =>
+      searchWorkflowMentions(deps, query, projectId ?? null),
+    resolve: (itemId: string) => resolveWorkflowMention(bb, deps, itemId),
+  };
+}
+
 export function registerMentionProviders(bb: BbPluginApi, deps: MentionDeps): void {
-  bb.ui.registerMentionProvider(workflowMentionProvider(bb, deps));
+  bb.ui.registerMentionProvider(cardMentionProvider(bb, deps));
   bb.ui.registerMentionProvider(fileMentionProvider(bb));
 }

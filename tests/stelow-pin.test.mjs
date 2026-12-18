@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,32 +98,6 @@ function read(root, name) {
       /cannot update data\/upstream-forks\.json/,
     );
     assert.equal(readFileSync(join(root, "data", "upstream-forks.json"), "utf8"), "{ not json", "the unreadable ledger is left as found");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
-{
-  // The vendored state machine has no upstream to compare against: upstream
-  // deleted `scripts/stelow` (stelow#142), so `data/stelow` is the last copy and
-  // the hash in the pin is the only witness that it is still that copy. Without
-  // it a hand edit reads as a normal commit.
-  const pin = JSON.parse(readFileSync("data/stelow-source.json", "utf8"));
-  assert.equal(typeof pin.sha256, "string", "the pin records the vendored hash");
-  const actual = createHash("sha256").update(readFileSync("data/stelow")).digest("hex");
-  assert.equal(actual, pin.sha256, "data/stelow is byte-identical to the pin");
-}
-
-{
-  // The writer keeps the hash true on the next sync, or the field rots into a
-  // claim nobody renews.
-  const root = fixture();
-  try {
-    writeFileSync(join(root, "data", "stelow"), "#!/bin/sh\nexit 0\n");
-    const written = writePinnedRevision(root, { version: "0.80.0-alpha", commit: COMMIT });
-    const expected = createHash("sha256").update("#!/bin/sh\nexit 0\n").digest("hex");
-    assert.equal(written.sha256, expected, "the writer returns the hash it recorded");
-    assert.equal(JSON.parse(readFileSync(join(root, "data", "stelow-source.json"), "utf8")).sha256, expected);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

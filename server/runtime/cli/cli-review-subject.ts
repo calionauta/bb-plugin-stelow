@@ -1,10 +1,6 @@
 import { join } from "node:path";
-import { contractForBuildArtifact, contractForExplore } from "../../../lib/artifact-contracts.mjs";
-import {
-  parseArtifactManifest,
-  resolveArtifactPath,
-} from "../../../lib/artifact-manifest.mjs";
-import { validateArtifact } from "../../../lib/artifact-validation.mjs";
+import { resolveArtifactPath } from "../../../lib/artifact-manifest.mjs";
+import { contractForExplore } from "../../../lib/artifact-contracts.mjs";
 import { exploreArtifactFile } from "../../../lib/research-artifacts.mjs";
 import {
   exploreVerifyReport,
@@ -31,90 +27,6 @@ export type ReviewSubject = {
   contract: unknown;
 };
 
-
-/** Deterministic precondition: review only sees verify-PASS artifacts. The
- * document must be registered, readable, and pass its stage contract — thin
- * files never reach the reviewer. */
-/** A refusal names the exit: without a workflow state there is nothing to
- * review, and the action that creates one is seeding the card. */
-const NO_WORKFLOW_STATE =
-  "No workflow state for this card yet — seed the card's workflow (`bb stelow seed`), then retry.";
-
-export async function buildDocumentSubject(
-  deps: CliDeps,
-  card: WorkerCard,
-  artifactArg: string,
-): Promise<ReviewSubject | Refusal> {
-  const workspace = await deps.cardWorkspace(card);
-  if (!workspace?.path || !card.dir_hash)
-    return refuse({ exitCode: 1, stderr: NO_WORKFLOW_STATE });
-  const stateDir = await deps
-    .workflowStateDir(workspace.path, card.id, card.dir_hash)
-    .catch(() => null);
-  if (!stateDir)
-    return refuse({ exitCode: 1, stderr: NO_WORKFLOW_STATE });
-  const stateBlob = await deps.bb.sdk.files
-    .read({ path: join(stateDir, "state.md") })
-    .then((file) => file.content)
-    .catch(() => null);
-  const registered = stateBlob
-    ? parseArtifactManifest(stateBlob).some((fields) => fields.path === artifactArg)
-    : false;
-  if (!registered)
-    return refuse({
-      exitCode: 2,
-      stderr: `Unknown artifact "${artifactArg}" — review only registered manifest documents (see the card Artifacts).`,
-    });
-  const content = await readArtifact(deps, workspace.path, artifactArg);
-  if (typeof content !== "string")
-    return refuse({
-      exitCode: 1,
-      stderr: `Artifact "${artifactArg}" is missing or empty — write it first, then review.`,
-    });
-  const contract = contractForBuildArtifact(artifactArg, content);
-  if (!contract)
-    return refuse({
-      exitCode: 2,
-      stderr: `Artifact "${artifactArg}" matches no known stage contract — review covers spec-product, spec-tech, interfaces, testing-strategy, \
-and critique reports.`,
-    });
-  const depth = validateArtifact(content, contract);
-  if (!depth.pass)
-    return refuse(depthRefusal(artifactArg, depth.failures as DepthFailure[]));
-  return {
-    artifactText: content,
-    contractLabel: `build document (${contract.id})`,
-    evidence: "verified",
-    fingerprint: null,
-    contract,
-  };
-}
-
-function readArtifact(
-  deps: CliDeps,
-  workspacePath: string,
-  artifactArg: string,
-): Promise<string | null> {
-  const full = resolveArtifactPath(workspacePath, artifactArg);
-  if (!full) return Promise.resolve(null);
-  return deps.bb.sdk.files
-    .read({ path: full })
-    .then((file) => file.content)
-    .catch(() => null);
-}
-
-type DepthFailure = { detail: string };
-
-function depthRefusal(artifactArg: string, failures: DepthFailure[]): CliResult {
-  return {
-    exitCode: 1,
-    stderr: `Review refused: deterministic depth fails — fix first, then review (review budget is never spent on thin files).\nFAIL ${artifactArg}: \
-${failures
-      .map((failure) => failure.detail)
-      .slice(0, 3)
-      .join("; ")}`,
-  };
-}
 
 /** The card deliverable for research and explore: the primary round plus the
  * index, or the stage artifact. Both read through the same deterministic

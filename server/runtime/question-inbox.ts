@@ -99,7 +99,7 @@ function questionLine(
   card: WorkerCard,
   active: PendingAsk[],
   expired: string[],
-): { summary: string | null; count: number; kind: string | null } {
+): { summary: string | null; count: number } {
   const expanded = active.flatMap((entry) => expandInteractionQuestions(entry));
   const first = expanded.find((question) => question.question.trim().length > 0)?.question ?? null;
   let expiredLine: string | null = null;
@@ -114,11 +114,8 @@ function questionLine(
       expiredLine = null;
     }
   }
-  // `kind` gates the narrow door: a split answer creates child cards, which is
-  // a card-scoped consequence, so the row must not offer the shortcut for it.
-  const split = expanded.some((question) => question.kind === "split");
   const count = expanded.length > 0 ? expanded.length : expired.length;
-  return { summary: first ?? expiredLine, count: count > 0 ? count : 0, kind: split ? "split" : null };
+  return { summary: first ?? expiredLine, count: count > 0 ? count : 0 };
 }
 
 async function syncOpenQuestionInbox(
@@ -160,13 +157,6 @@ function hasOpenQuestions(
  * `bb stelow status` printed `open-questions=N` on a Done card from the same
  * leftover rows `openQuestionCount` had already stopped counting on the board.
  *
- * A PAUSED card reads the same way, and for the same reason: its questions went
- * quiet with the worker, the card renders no answer form, and both answer doors
- * refuse with `PAUSED_ANSWER_REFUSAL` — so a count here told a worker about a
- * wait nothing could end. This is the third reader of one rule, which is why it
- * asks `servesNoQuestions` rather than re-deriving terminality: `paused` is
- * deliberately NOT terminal (Resume must stay reachable), so a status check
- * written from scratch here answers the wrong question.
  */
 async function countOpenQuestions(
   deps: QuestionInboxDeps,

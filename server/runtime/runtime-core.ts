@@ -26,16 +26,13 @@ import {
   createWorkerRuntime,
   type WorkerRuntimeDeps,
 } from "./runtime-workers.js";
-import { loadBoard, boardFromRoot } from "./board-read.js";
 import { roundRelPath } from "./card-seams.js";
 import { strategyList, strategyRounds } from "./track-projection.js";
 import { stripMessageDirectives } from "./message-text.js";
 import {
   resolveWorkflowStateDir,
   workflowStateDir,
-  ensureProjectArtifacts,
 } from "./workflow-state.js";
-import { runHelper } from "./helper-script.js";
 import { projectRoot } from "./root-paths.js";
 import { BUILD_INFO } from "../plugin-paths.js";
 import { TRACK_PROTOCOL_CLAUSES } from "./track-protocol-clauses.js";
@@ -73,10 +70,9 @@ export function createRuntimeCore(bb: BbPluginApi) {
   });
   const ledger = createCardLedger({ db, now, actions });
   const services = createRuntimeServices({ bb, db, now, randomId, actions });
-  // The tracks carry the NARROWER bag: no stages and no gates means no stage,
-  // advance, split, recon or seed clause, and the track half of the completion
-  // rule instead of the build-only payload. Named as a bag so the set is
-  // declared in one place rather than assembled at this call site.
+  // Track prompts carry the narrower protocol bag: ownership, completion,
+  // review, draft and user-input rules only. Named once here so callers cannot
+  // assemble a second, drifting copy.
   const prompts = createTrackPrompts(TRACK_PROTOCOL_CLAUSES);
   const workers = createWorkerRuntime({ bb, db, now, services, ledger, prompts, actions });
   const deps = { bb, db, now, services, ledger, prompts, actions };
@@ -98,26 +94,36 @@ export function createRuntimeCore(bb: BbPluginApi) {
       workerEnvironmentOf: workers.workers.workerEnvironmentOf,
     }),
     ...createDecisionAndTrackCore(bb, db, now, services),
-    ...staticSeams(),
+    ...staticSeams(db),
+
   };
 }
 
 /** The seams with no state of their own: pure reads and paths a surface needs
  * without a factory. Collected here so the core's construction stays a list of
  * *things that are built*, in the order they must be built. */
-function staticSeams() {
+function staticSeams(db: ReturnType<BbPluginApi["storage"]["database"]>) {
   return {
+    listCards: async (input: { projectId?: string | null } = {}) => {
+      const sql = "SELECT id, name, display_name, status, kind, project_id FROM cards"
+        + (input.projectId ? " WHERE project_id = ? ORDER BY updated_at DESC" : " ORDER BY updated_at DESC");
+      const rows = (input.projectId ? db.prepare(sql).all(input.projectId) : db.prepare(sql).all()) as Array<{
+        id: string; name: string; display_name: string | null; status: string; kind: string; project_id: string;
+      }>;
+      return {
+        cards: rows.map((row) => ({
+          id: row.id, name: row.name, displayName: row.display_name ?? row.name,
+          status: row.status, kind: row.kind, projectId: row.project_id,
+        })),
+      };
+    },
     roundRelPath,
     strategyList,
     strategyRounds,
     stripMessageDirectives,
     // Unbound, so a call site that already holds the host keeps passing it.
-    loadBoard,
-    boardFromRoot,
     workflowStateDir,
     resolveWorkflowStateDir,
-    ensureProjectArtifacts,
-    runHelper,
     projectRoot,
   };
 }

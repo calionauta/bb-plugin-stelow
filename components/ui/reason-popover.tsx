@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ErrorChip } from "../dashboard/build-status-pills";
+import { ErrorChip } from "../dashboard/card-status-pills";
 import { COARSE_POINTER_TEXT_SM_CLASS } from "./coarse-pointer-sizing";
 import { useDismissMenu } from "./use-dismiss-menu";
 import { usePortalScopeProps } from "../../lib/portal-scope";

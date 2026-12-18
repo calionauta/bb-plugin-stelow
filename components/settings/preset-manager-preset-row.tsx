@@ -1,4 +1,4 @@
-import { Pill } from "../dashboard/build-status-pills";
+import { Pill } from "../dashboard/card-status-pills";
 import { Button } from "@/components/ui/button";
 import type { PresetManagerPreset } from "./preset-manager-types";
 

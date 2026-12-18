@@ -27,7 +27,6 @@ export type KindCard = { kind: "research" | "explore" };
 export type CardDetailBodyProps = {
   cardId: string;
   inboxEventId: string | null;
-  executionRunId: string | null;
   onClose: () => void;
   onBack?: () => void;
   intentLabels: Record<string, string>;

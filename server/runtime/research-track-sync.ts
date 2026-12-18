@@ -135,8 +135,7 @@ async function sweepTrack(
         deps.updateCard(card.id, questionWaitUpdates(lastOutput));
       } else if (await deps.readHold(card)) {
         // The host owns the next dispatch, so this is not a settled track and
-        // not a park. The same rule the build sync applies, for the same
-        // reason: these tracks do not auto-continue, so they never grew the
+        // not a park. These tracks do not auto-continue, so they never grew the
         // duplicate-nudge pile, but a held card still must not be reported as
         // an idle one asking for a retry it does not need.
         deps.updateCard(card.id, holdUpdates(lastOutput));

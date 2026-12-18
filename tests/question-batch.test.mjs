@@ -75,7 +75,7 @@ assert.equal(isBatchPayload({ question: "x", options: [] }), false);
 }
 {
   const typed = expandInteractionQuestions({ id: "i10", payload: { question: "Split?", multiple: true, kind: "split", options: [{ label: "A", description: "" }] } });
-  assert.equal(typed[0].kind, "split", "semantic question kind survives host interaction expansion");
+  assert.equal(typed[0].kind, "standard", "legacy split metadata normalizes to a standard question");
 }
 {
   // Malformed sub-questions drop out; one bad apple never kills the batch.

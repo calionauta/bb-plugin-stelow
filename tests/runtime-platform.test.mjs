@@ -343,9 +343,7 @@ test("platform exposes the complete public RPC handler set", () => {
     "buildInfo",
     "checkPluginUpdate",
     "diagramRendererStatus",
-    "enableWorkflowDependency",
     "installTool",
-    "installWorkflowDependency",
     "listProviderModels",
     "previewShare",
     "previewStart",
@@ -354,7 +352,6 @@ test("platform exposes the complete public RPC handler set", () => {
     "registerUiDesignMcp",
     "toolStatus",
     "uiDesignMcpStatus",
-    "workflowDependencyStatus",
   ]);
 });
 

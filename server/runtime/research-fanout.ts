@@ -141,8 +141,6 @@ ${indexPath} — read its ## Summary first. Treat the opportunity above as the r
 the normal research workflow.`,
     attachments: [],
     intent: "unknown",
-    appetite: "Lean",
-    reviewMode: "Auto",
     kind: "research",
   };
 }

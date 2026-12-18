@@ -30,11 +30,10 @@ export type RestoreCardDeps = {
   ) => void;
 };
 
-// No previous-status column exists, so the target is derived the same way
-// movePhase derives it: draft at triage, in-progress everywhere else. The
+// Restore starts a fresh worker, so the card returns to active work. The
 // stage itself is untouched — restore never re-enters the phase.
-export function restoreTargetStatus(stage: string): string {
-  return stage === "triage" ? "draft" : "in-progress";
+export function restoreTargetStatus(): string {
+  return "in-progress";
 }
 
 // Restore is NOT a moveCard target. It is a separate, named, confirmed
@@ -55,7 +54,7 @@ export async function restoreCard(
   const previous = { stage: card.stage, status: card.status };
   deps.updateCard(
     cardId,
-    { status: restoreTargetStatus(card.stage) },
+    { status: restoreTargetStatus() },
     { restoreFromArchive: true },
   );
   // The status must flip before the spawn: workers.fresh refuses archived

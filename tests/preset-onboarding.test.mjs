@@ -158,7 +158,7 @@ assert.equal(managerOpened, true, "opening preset manager still runs when shared
 
 const resetStorage = storage();
 for (const storageKey of [
-  STORAGE_KEYS.onboardBuild,
+  STORAGE_KEYS.onboardPrimary,
   STORAGE_KEYS.onboardResearch,
   STORAGE_KEYS.onboardExplore,
   STORAGE_KEYS.onboardPresets,
@@ -167,7 +167,7 @@ for (const storageKey of [
 }
 resetOnboarding(resetStorage);
 for (const storageKey of [
-  STORAGE_KEYS.onboardBuild,
+  STORAGE_KEYS.onboardPrimary,
   STORAGE_KEYS.onboardResearch,
   STORAGE_KEYS.onboardExplore,
   STORAGE_KEYS.onboardPresets,
@@ -175,9 +175,9 @@ for (const storageKey of [
   assert.equal(resetStorage.getItem(storageKey), null, `reset clears ${storageKey}`);
 }
 
-const blockedResetStorage = storage(STORAGE_KEYS.onboardBuild);
+const blockedResetStorage = storage(STORAGE_KEYS.onboardPrimary);
 for (const storageKey of [
-  STORAGE_KEYS.onboardBuild,
+  STORAGE_KEYS.onboardPrimary,
   STORAGE_KEYS.onboardResearch,
   STORAGE_KEYS.onboardExplore,
   STORAGE_KEYS.onboardPresets,
@@ -213,7 +213,7 @@ const { PresetOnboardingDialog } = await import("../components/settings/preset-o
 function mountDialog({ opened = [], active = true } = {}) {
   window.localStorage.clear();
   render(h(PresetOnboardingDialog, {
-    storageKey: STORAGE_KEYS.onboardBuild,
+    storageKey: STORAGE_KEYS.onboardPrimary,
     title: "Choose an agent preset",
     intro: "Presets decide the model each worker runs with.",
     active,
@@ -278,7 +278,7 @@ cleanup();
 // reader presses it rather than by matching the call inside it.
 const { AboutPanel } = await import("../components/settings/about-panel.tsx");
 for (const storageKey of [
-  STORAGE_KEYS.onboardBuild,
+  STORAGE_KEYS.onboardPrimary,
   STORAGE_KEYS.onboardResearch,
   STORAGE_KEYS.onboardExplore,
   STORAGE_KEYS.onboardPresets,
@@ -288,13 +288,13 @@ for (const storageKey of [
 render(h(AboutPanel));
 fireEvent.click(screen.getByRole("button", { name: /Reset onboarding/ }));
 assert.equal(
-  window.localStorage.getItem(STORAGE_KEYS.onboardBuild),
+  window.localStorage.getItem(STORAGE_KEYS.onboardPrimary),
   "onboarded",
   "the first press only asks for confirmation",
 );
 fireEvent.click(screen.getByRole("button", { name: "Confirm reset" }));
 for (const storageKey of [
-  STORAGE_KEYS.onboardBuild,
+  STORAGE_KEYS.onboardPrimary,
   STORAGE_KEYS.onboardResearch,
   STORAGE_KEYS.onboardExplore,
   STORAGE_KEYS.onboardPresets,

@@ -30,7 +30,7 @@ const React = {
 /** The host-free deps both the list and its row import. */
 function hostStubs() {
   return {
-    "../dashboard/build-status-pills": {
+    "../dashboard/card-status-pills": {
       Pill: (props, ...children) => ({ type: "Pill", props, children }),
     },
     "@/components/ui/button": {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRpc, type PluginMessageDirectiveProps } from "@get-bb/plugin-sdk/app";
-import { qualitySealPresentation } from "../../lib/build-progress-presentation.mjs";
+import { qualitySealPresentation } from "../../lib/quality-seal-presentation.mjs";
 import { workspaceDirectivePath } from "../../lib/message-directives.mjs";
 import type { rpcContract } from "../../server";
 import { DirectiveLinkButton, InvalidDirective } from "./directive-link-button";

@@ -5,8 +5,6 @@ import { resolveExploratoryHost, requestedEnvironmentHostId } from "../lib/explo
 import { selectCardEnvironment } from "../lib/card-environment.mjs";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
 import { bandForKind, isValidKind } from "../lib/tracks.mjs";
-import { formatReviewGates, legacyLabelForGates, normalizeReviewGates } from "../lib/review-gates.mjs";
-import { resolveKnobInput } from "../lib/workflow-config.mjs";
 import { RESEARCH_PLAN_CAP, strategySeed } from "../lib/research-plan.mjs";
 import { workerEnvironment } from "./workers.js";
 import { finishCard, insertCard } from "./cards-create-persist.js";
@@ -160,21 +158,9 @@ async function resolveTrack(
     throw new Error(`Unknown explore technique "${input.stageId ?? ""}". Pick one of: ${deps.exploreIds().join(", ")}.`);
   }
   const intent = research ? "investigate" : "explore";
-  const reviewGates = normalizeReviewGates(input.reviewMode);
-  const reviewRung = legacyLabelForGates(reviewGates)
-    ?? (reviewGates.length === 0 ? "Auto" : `Custom ${formatReviewGates(reviewGates)}`);
-  const knobs = resolveKnobInput(input);
-  const seed = await deps.seedWorkflow(
-    deps.bb,
-    workspace.rootPath,
-    cardId,
-    slug,
-    intent,
-    knobs,
-    reviewGates,
-  );
+  const seed = await deps.seedWorkflow(deps.bb, workspace.rootPath, cardId, slug, intent);
   if (seed.error) throw new Error(seed.error);
-  return { research, explore, researchStrategy, researchPlan, exploreStage, intent, reviewGates, reviewRung, seed };
+  return { research, explore, researchStrategy, researchPlan, exploreStage, intent, seed };
 }
 
 function resolvePreset(

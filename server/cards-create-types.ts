@@ -1,5 +1,4 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import type { CardPromptRules } from "./cards-create-prompt.js";
 import type { CardPresetOverride } from "./preset-contracts.js";
 
 export type CardCreateInput = {
@@ -8,12 +7,6 @@ export type CardCreateInput = {
   prompt: string;
   attachments: Array<{ path: string; type: "localFile" | "localImage" }>;
   intent: string;
-  quality?: string;
-  explorationCount?: number;
-  explorationHybrid?: boolean;
-  redFirst?: string;
-  appetite?: string;
-  reviewMode: string | string[];
   presetId?: string | null;
   kind: "research" | "explore";
   strategy?: string | null;
@@ -73,8 +66,6 @@ export type ResolvedTrack = {
   researchPlan: string[];
   exploreStage: ReturnType<typeof import("../lib/technique-catalog.mjs").techniqueById>;
   intent: string;
-  reviewGates: string[];
-  reviewRung: string;
   seed: Seed;
 };
 export type ExploreStage = ReturnType<typeof import("../lib/technique-catalog.mjs").techniqueById>;
@@ -98,8 +89,7 @@ export type CardsCreateDeps = {
     cardId: string,
     slug: string,
     intent: string,
-    knobs: { quality: string; explorationCount: number; explorationHybrid: boolean },
-    reviewGates: string[],
+    fresh?: boolean,
   ) => Promise<Seed>;
   researchStrategy: (id: string) => ReturnType<typeof import("../lib/research-strategies.mjs").researchStrategyById>;
   exploreStage: (id: string) => ExploreStage;
@@ -121,7 +111,6 @@ export type CardsCreateDeps = {
   ensureParent: (rootPath: string, relativePath: string) => Promise<void>;
   researchPrompt: (input: Record<string, unknown>) => string;
   explorePrompt: (input: Record<string, unknown>) => string;
-  rules: CardPromptRules;
   describeManagedWorktree: (environment: unknown) => boolean;
   recordStageEvent: (cardId: string, stage: string) => void;
   comment: (cardId: string, body: string) => void;

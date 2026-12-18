@@ -87,8 +87,6 @@ test("fanOutResearch spawns one research card per unchecked selection and flips 
   const spawned = firstCall(calls, "createCard")[1];
   assert.equal(spawned.kind, "research");
   assert.equal(spawned.intent, "unknown");
-  assert.equal(spawned.appetite, "Lean");
-  assert.equal(spawned.reviewMode, "Auto");
   assert.equal(spawned.projectId, "proj_1", "project research fans out in its project");
   assert.match(
     spawned.prompt,

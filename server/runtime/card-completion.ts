@@ -18,7 +18,7 @@ export type CompletionDeps = {
 };
 
 export type CompletionOptions = {
-  /** The stage the card finished at, when the caller knows it (build). */
+  /** The stage the card finished at, when the caller knows it. */
   stage?: string;
   /** The turn's text, when completion came from a poll rather than a worker's
    * explicit `done`. Omitted means "leave the column alone". */
@@ -30,7 +30,7 @@ export type CompletionOptions = {
 
 /** Completes the card: auto-continue counter reset, board columns, and the
  * stage ledger row. Every track writes through this one writer, so the
- * completion columns cannot drift between build, research, and explore. */
+ * completion columns cannot drift between Research and Explore. */
 export function completeCard(
   deps: CompletionDeps,
   cardId: string,

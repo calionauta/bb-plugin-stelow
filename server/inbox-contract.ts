@@ -4,7 +4,7 @@
  * Data only — no database, no clock, no publisher. `server/inbox.ts` owns the
  * behaviour and imports this, so the contract can be read, reviewed and
  * changed without reading 300 lines of SQLite to find out what a client is
- * promised. Same split the card, lifecycle and scope-map contracts already use.
+ * promised. Same split the card and lifecycle contracts already use.
  */
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
@@ -52,7 +52,6 @@ export const inboxRpcContract = defineRpcContract({
         // them validates too — the client falls back to the generic summary.
         questionSummary: z.string().nullable().optional(),
         questionCount: z.number().nullable().optional(),
-        questionKind: z.enum(["split", "standard"]).nullable().optional(),
       })),
     }),
   },

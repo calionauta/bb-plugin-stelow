@@ -3,8 +3,8 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncWorkflowSkills, WORKFLOW_SKILLS } from "../lib/workflow-skills-sync.mjs";
-import { HOST_OWNED_SKILLS } from "../lib/skills-sync-diff.mjs";
+import { syncWorkflowSkills } from "../lib/workflow-skills-sync.mjs";
+import { EXCLUDED_SKILLS } from "../lib/skills-sync-diff.mjs";
 
 // Guard: if GitHub is unreachable (offline/CI), skip rather than fail — the
 // offline invariants (idempotence, no-op on second run) still run when online.
@@ -25,13 +25,10 @@ function assertCleanSync(result, label) {
 /** Offline still proves every vendored skill shipped. */
 function assertVendoredSkills() {
   const skillsDir = join(pluginRoot, "skills");
-  for (const skill of WORKFLOW_SKILLS) {
-    assert.ok(existsSync(join(skillsDir, skill, "SKILL.md")), `${skill} ships a SKILL.md`);
+  assert.ok(existsSync(join(skillsDir, "stelow-workflow-shape-up", "SKILL.md")), "a catalog technique ships");
+  for (const skill of EXCLUDED_SKILLS) {
+    assert.ok(!existsSync(join(skillsDir, skill)), `${skill} does not ship`);
   }
-  assert.ok(
-    existsSync(join(skillsDir, "stelow-workflow-orchestrator", "references", "transitions.md")),
-    "orchestrator references/transitions.md present (correct nesting)",
-  );
 }
 
 try {
@@ -39,11 +36,9 @@ try {
 
   assertCleanSync(first, "first sync");
   assert.ok(first.created.length > 0, "first sync created files");
-  // Host-owned skills are never staged: upstream deleted them in stelow#142 and
-  // this host keeps them, so a sync must leave the target without them and
-  // still ship a mirrored skill with the right nesting.
-  for (const skill of HOST_OWNED_SKILLS) {
-    assert.ok(!existsSync(join(target, skill)), `${skill} is host-owned, never staged`);
+  // Retired Build lifecycle skills are never staged.
+  for (const skill of EXCLUDED_SKILLS) {
+    assert.ok(!existsSync(join(target, skill)), `${skill} is excluded, never staged`);
   }
   assert.ok(
     existsSync(join(target, "stelow-workflow-shape-up", "SKILL.md")),
@@ -76,10 +71,10 @@ try {
   assert.ok(!existsSync(retired), "retired stelow-* dir pruned");
   assert.ok(existsSync(join(foreign, "x.md")), "non-stelow dirs untouched");
 
-  assert.equal(WORKFLOW_SKILLS.length, 15, "exactly 15 core skills are vendored");
-  assert.ok(WORKFLOW_SKILLS.includes("stelow-workflow-entry"), "workflow entry is vendored");
-  assert.ok(WORKFLOW_SKILLS.includes("stelow-workflow-router"), "workflow router is vendored");
-
+  assert.ok(
+    existsSync(join(pluginRoot, "skills", "stelow-product-pricing", "SKILL.md")),
+    "product playbooks ship vendored",
+  );
   // An explicit statePath keeps the target dir free of dotfiles (bb scans
   // skills/ for candidates and warns on strays) without leaking state into
   // a shared parent: each target still owns its own state.

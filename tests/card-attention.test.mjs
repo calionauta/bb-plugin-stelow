@@ -53,9 +53,9 @@ assert.equal(
   "and attention stays the card's own: the warning neither invents an action item nor suppresses one",
 );
 assert.equal(
-  workerActionPolicy({ ...active, readMissSince: 1_000 }, true).showRestartFresh,
-  workerActionPolicy(active, true).showRestartFresh,
-  "Manage's restart-fresh follows the card's verified activity, not the read fault",
+  workerActionPolicy({ ...active, readMissSince: 1_000 }, true).showDiscard,
+  workerActionPolicy(active, true).showDiscard,
+  "Manage's lifecycle controls follow the card's verified activity, not the read fault",
 );
 assert.equal(cardShowsAttention(active), true, "idle attention has no duplicate activity chip");
 assert.equal(cardShowsAttention({ ...active, activity: "awaiting-answer" }), false, "the waiting pill replaces the attention chip");
@@ -90,10 +90,5 @@ assert.equal(cardNeedsReview({ status: "in-progress", hasPendingReview: true }),
 // something a person recovers.
 assert.equal(cardCanResume(held), false, "a held card offers no resume: nothing is waiting on a person");
 assert.equal(cardShowsAttention(held), false, "a held card raises no attention chip — nothing to act on");
-assert.equal(
-  workerActionPolicy(held, true).showRestartFresh,
-  false,
-  "a held card is not a recovery target in Manage either",
-);
 
 console.log("card attention test ok: terminal retry, held cards offer no recovery, attention parity, and review eligibility");

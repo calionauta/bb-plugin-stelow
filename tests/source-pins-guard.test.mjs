@@ -48,7 +48,7 @@ const SOURCE_PIN_CEILING = 28;
 const files = readdirSync(join(root, "tests"))
   .filter((file) => file.endsWith(".test.mjs") && file !== SELF)
   .sort();
-assert.ok(files.length > 400, `the suite is intact (saw ${files.length} test files)`);
+assert.ok(files.length > 300, `the suite is intact (saw ${files.length} test files)`);
 
 const entrypointPins = [];
 const sourcePinFiles = [];

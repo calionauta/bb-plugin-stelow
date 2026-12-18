@@ -10,12 +10,9 @@
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
 import { parseStrategyList } from "../../lib/research-strategies.mjs";
 import { normalizeHistory } from "../../lib/research-rounds.mjs";
-import { parseWorkflowConfig } from "../../lib/workflow-config.mjs";
 import { questionWaitUpdates } from "../../lib/question-store.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { stripMessageDirectives } from "./message-text.js";
-import { join } from "./root-paths.js";
-import { workflowStateDir } from "./workflow-state.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 
@@ -53,29 +50,6 @@ export function strategyRounds(
   return normalizeHistory(row.research_strategies);
 }
 
-async function readReseedConfig(
-  deps: TrackProjectionDeps,
-  card: WorkerCard,
-  rootPath: string,
-): Promise<ReturnType<typeof parseWorkflowConfig> | null> {
-  if (!card.dir_hash) return null;
-  try {
-    const stateDir = await workflowStateDir(
-      deps.bb,
-      rootPath,
-      card.id,
-      card.dir_hash,
-    );
-    if (!stateDir) return null;
-    const content = await deps.bb.sdk.files
-      .read({ path: join(stateDir, "state.md") })
-      .then((file) => file.content)
-      .catch(() => null);
-    return typeof content === "string" ? parseWorkflowConfig(content) : null;
-  } catch {
-    return null;
-  }
-}
 async function markThreadRunning(
   deps: TrackProjectionDeps,
   card: WorkerCard,
@@ -91,8 +65,7 @@ async function markThreadRunning(
     const updates: Record<string, unknown> = {
       activity: "running" as const,
       last_assistant_text: lastOutput,
-      // Parity with the build projection (`projectRunningState` in
-      // thread-state-projection.ts), which clears this: a track that is
+      // The running projection clears the last failure: a card that is
       // verifiably running supersedes whatever the last failure said. Without
       // it the text is permanent on research/explore — only the resume paths
       // cleared it, so a card that failed once kept telling the reader to
@@ -123,7 +96,6 @@ function noteAgentOutput(
 
 export function createTrackProjection(deps: TrackProjectionDeps) {
   return {
-    readReseedConfig: readReseedConfig.bind(null, deps),
     markThreadRunning: markThreadRunning.bind(null, deps),
     noteAgentOutput: noteAgentOutput.bind(null, deps),
   };

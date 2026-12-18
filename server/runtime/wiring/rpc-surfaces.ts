@@ -4,8 +4,8 @@
  * This is where a surface stops being a module and becomes a capability. Each
  * key here is a name a client calls; the value is the handler its owning
  * module built. The registry adds nothing of its own except the handful of
- * handlers whose body is genuinely one decision — the projects list, the
- * workflow spawn and seed, the stage advance — and those live in their own
+ * handlers whose body is genuinely one decision — the projects list and the
+ * flow metrics readout — and those live in their own
  * functions below rather than inline, so this file reads as a table of names.
  */
 import { rpcContract } from "../../rpc-contract.js";
@@ -66,7 +66,6 @@ async function buildFlowMetrics(
     {
       bb: deps.bb,
       getCard: deps.core.getCard,
-      critiqueGapState: deps.gates.critiqueGapState,
       cardWorkspace: deps.core.cardWorkspace,
     },
     result.items.map((item) => item.cardId),
@@ -129,15 +128,11 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
     ...passThroughHandlers(deps),
     cardActivity: (input: { cardId: string; limit?: number }) => cardActivity(core, input),
     reportClientError: (input: ClientErrorReport) => reportClientError(core.actions, input),
-    draftDoneComment: ({ cardId }: { cardId: string }) => core.drafting.draftDoneComment(cardId),
     catchUp: (input: { cardId: string }) => core.briefings.catchUp(input.cardId),
-    board: cards.cards.handlers.board as never,
     bucketTriage: bucketTriageFor({ core, bb, cards, execFile }),
     projects: listProjects(bb), projectReleases: (input: { projectId?: string | null }) => buildProjectReleases(bb, input),
     flowMetrics: (input: FlowMetricsInput) =>
       buildFlowMetrics({ bb, core, gates }, input),
-    cardDiff: gates.cardDiff,
-    reseedCard: gates.reseedCard,
     promoteCard: cards.promoteCard,
     answerQuestions: gates.answerQuestions,
     listCards: cards.cards.handlers.listCards,
@@ -145,7 +140,6 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
       core.ledger.getCardByWorkerThread,
     ),
     readCardFile: cards.cards.handlers.readCardFile, listCardFiles: cards.cards.handlers.listCardFiles,
-    gapSummary: gates.gapSummary,
     qualitySeal: gates.qualitySeal,
     ...cards.researchTrack,
     answerExpiredQuestions: gates.answerExpiredQuestions,
@@ -163,17 +157,12 @@ export function createRpcHandlers(deps: RpcSurfacesDeps) {
  * opening of a table a reader has to scan past to reach the handlers that do
  * decide something.
  */
-function passThroughHandlers({ core, host, cards, execution }: RpcSurfacesDeps) {
+function passThroughHandlers({ core, host, cards }: RpcSurfacesDeps) {
   return {
     ...core.decision.handlers,
     ...host.github.handlers,
     ...core.inbox.handlers,
     ...cards.workspacesRecovery.handlers,
-    ...host.artifactsPublication.handlers,
-    ...execution.executionLifecycle.handlers,
-    ...execution.executionReconcile.handlers,
-    ...execution.worktreeCleanup.handlers,
-    approveScopeMap: execution.approval.approveScopeMap as never,
     ...cards.cardMutations,
     ...cards.cardLifecycle,
     ...cards.cardOperations,

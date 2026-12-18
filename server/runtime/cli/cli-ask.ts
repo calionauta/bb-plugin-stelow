@@ -3,15 +3,10 @@ import { kickQuestionSync } from "../../../lib/question-store.mjs";
 import { askTimelineLabels, describeAskSubmission } from "../../../lib/question-presentation.mjs";
 import { QUESTION_RENDERER_ID } from "../../../lib/question-batch.mjs";
 import { askFinishedUpdates } from "../../../lib/question-store.mjs";
-import { answerMentionsSplit, splitEligibility } from "../../../lib/split-proposal.mjs";
-import { array, record } from "../values.js";
 import {
   askOwningCard,
-  declareAskContracts,
-  discloseStandardSplit,
   gateAsk,
   parseAskIntent,
-  recordSplitProposal,
   verifyAskSurface,
   type AskGroup,
   type AskTag,
@@ -42,7 +37,7 @@ export function createAskCommand(deps: CliDeps): CliCommandFn {
 }
 
 /** The pre-call refusal chain, in the order the host decides them: gate
- * precedence, then contract declaration, then the split proposal shape. */
+ * precedence, then contract declaration. */
 async function askRefusals(
   deps: CliDeps,
   cardId: string,
@@ -52,16 +47,6 @@ async function askRefusals(
 ): Promise<Refusal | null> {
   const gated = await gateAsk(deps, cardId, liveAsks, intent.tag, intent.groups, argv);
   if (gated) return gated;
-  const contracts = await declareAskContracts(
-    deps,
-    cardId,
-    intent.groups,
-    intent.tag,
-  );
-  if (contracts) return contracts;
-  if (intent.tag === "split")
-    return recordSplitProposal(deps, cardId, intent.groups);
-  await discloseStandardSplit(deps, cardId, intent.groups);
   return null;
 }
 
@@ -268,68 +253,16 @@ async function requestAnswer(
   }
 }
 
-/** The host records what the human approved on a split proposal — right here
- * for the blocking call, and in the answer RPC for card-side answers. `bb
- * stelow split` trusts this row, never a worker claim. */
+
 async function answerOutcome(
-  deps: CliDeps,
-  cardId: string,
-  intent: { tag: AskTag; groups: AskGroup[] },
+  _deps: CliDeps,
+  _cardId: string,
+  _intent: { tag: AskTag; groups: AskGroup[] },
   requested: Requested,
 ): Promise<CliResult> {
   const result = requested.result;
-  if (intent.tag === "split" && result.outcome === "submitted") {
-    const value = record(result.value);
-    const picked = array(value.answers).filter(
-      (answer): answer is string => typeof answer === "string",
-    );
-    deps.db
-      .prepare(
-        "UPDATE split_proposals SET selected = ?, answered_at = ? WHERE card_id = ? AND selected IS NULL",
-      )
-      .run(JSON.stringify(picked), deps.now(), cardId);
-  }
-  // Point-of-use split guard: a STANDARD ask at triage/select records an
-  // answer that executes nothing. If the worker meant to propose a split, the
-  // tag must be on the ask — remind once, while re-asking is still legal (the
-  // card hasn't advanced; the call just unblocked).
-  if (intent.tag !== "split" && result.outcome === "submitted") {
-    const reminder = await standardSplitReminder(deps, cardId, result);
-    if (reminder) return reminder;
-  }
   return {
     exitCode: result.outcome === "submitted" ? 0 : 1,
     stdout: JSON.stringify(result),
-  };
-}
-
-async function standardSplitReminder(
-  deps: CliDeps,
-  cardId: string,
-  result: AskOutcome,
-): Promise<CliResult | null> {
-  const card = deps.getCard(cardId);
-  // Same single-source gate, same slug truth: the reminder fires exactly where
-  // a re-ask is still legal.
-  const stage = card ? await deps.cardStageSlug(card) : null;
-  if (!card) return null;
-  const gate = splitEligibility({ kind: card.kind, stage });
-  if (!gate.ok) return null;
-  // The user picked a split direction in freeform words: point the worker
-  // at the formal question now instead of letting it ask a second
-  // freeform question about the same split. A bare reminder already covers
-  // the general case below; this sentence fires only on the decision.
-  const direct = answerMentionsSplit(result.value)
-    ? " The user chose a split direction above — ask it formally NOW with"
-      + " --tag split --multiple (slices plus exactly one \"Keep as one card\"),"
-      + " then run bb stelow split after the answer. Open with Following your call"
-      + " to split and preselect the named slices with --selected (Keep stays"
-      + " unchecked). Do not ask another freeform question about this split first."
-    : "";
-  return {
-    exitCode: 0,
-    stdout: `${JSON.stringify(result)}\nSplit check: recorded as STANDARD — its answer is text only and executes nothing. If this question \
-proposes splitting the card, re-ask it now with --tag split --multiple plus exactly one --option "Keep as one card", then run \
-bb stelow split after the answer (still at ${stage}, still in time).${direct}`,
   };
 }

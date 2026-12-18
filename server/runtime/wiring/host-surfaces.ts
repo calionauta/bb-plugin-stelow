@@ -12,16 +12,13 @@
  * Nothing else depends on a card existing.
  */
 import { createGithubAutomation } from "../../github-issues.js";
-import { createArtifactsPublication } from "../../artifacts-publication.js";
 import { createPlatformHandlers } from "../platform.js";
 import {
   registerAutomationSchedule,
   registerWorkerSkills,
 } from "../composition.js";
 import { registerMentionProviders } from "../mentions.js";
-import { loadCardScopes } from "../../scopes.js";
 import { readCardStatus } from "../../../lib/card-status.mjs";
-import { trackableStatusLabel } from "../../../lib/trackables.mjs";
 import {
   BUILD_INFO,
   PLUGIN_SKILLS_DIR,
@@ -45,18 +42,14 @@ export type HostSurfaceDeps = {
 export function createHostSurfaces(deps: HostSurfaceDeps) {
   const github = buildGithubAutomation(deps);
   registerAutomationSchedule(deps.core.bb, () => github.runAutomationRules());
-  registerMentionProviders(deps.core.bb, {
-    db: deps.core.db,
-    loadBoard: (projectId) => deps.core.loadBoard(deps.core.bb, projectId),
-  });
-  // Workflow mechanics are private to workers created by the Build panel.
+  registerMentionProviders(deps.core.bb, { db: deps.core.db });
+  // Stelow worker skills are private to workers created by its card panels.
   // Manifest skills are static registrations in BB, so configure() is the
   // boundary that keeps them out of every other thread/session.
   registerWorkerSkills(deps.core.bb);
   return {
     platform: buildPlatform(deps.core),
     github,
-    artifactsPublication: buildPublication(deps.core),
   };
 }
 
@@ -104,40 +97,11 @@ function buildGithubAutomation(deps: HostSurfaceDeps) {
       create: (args) => cards.cards.createInternal(args),
       comment: core.ledger.logCardComment,
       workspace: (card) => cardWorkspace(card as WorkerCard),
-      scopes: (card, rootPath) =>
-        rootPath ? loadCardScopes(rootPath, card.id) : [],
-      // Named for what it reads. Every consumer of this dep is a CARD status —
-      // the GitHub issue flow, issue comments and artifact publication all ask
-      // "is this card archived?", and none of them asks about a scope. It was
-      // wired to the scope normalizer, which only worked because the scope
-      // vocabulary was an inaccurate superset containing every card status.
+      // Every GitHub consumer reads the card status vocabulary.
       cardStatusOf: (value) => readCardStatus(value),
-      // The TRACKABLE label, and it was a third restatement before: this dep is
-      // called with SCOPE statuses (github-completion renders one line per scope),
-      // and the hand-written function it wrapped passed `blocked`, `failed`,
-      // `skipped` and `escalated` straight through, so a reader on GitHub saw
-      // "env-seed-mapper (blocked)". It also lowercased "Done" and "In progress"
-      // into a spelling no card used.
-      statusLabel: (status) => trackableStatusLabel(status),
     },
   });
   deps.github(github);
   return github;
 }
 
-/** Publication: turn a merged card into the branch and PR it asked for. */
-function buildPublication(core: RuntimeCore) {
-  const { bb, db, now, randomId, getCard, seams } = core;
-  return createArtifactsPublication({
-    db,
-    bb,
-    now,
-    randomId,
-    cardNotFound: core.ERRORS.cardNotFound,
-    cards: {
-      get: getCard,
-      checkout: (card) => seams.cardCheckout(card as WorkerCard),
-    },
-    cardStatusOf: readCardStatus,
-  });
-}

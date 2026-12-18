@@ -48,10 +48,8 @@ function harness({ cardValue, fresh = { ok: true, error: null } } = {}) {
   return { deps, calls, db };
 }
 
-test("restore target derives draft at triage and in-progress elsewhere", () => {
-  assert.equal(restoreTargetStatus("triage"), "draft");
-  assert.equal(restoreTargetStatus("execution"), "in-progress");
-  assert.equal(restoreTargetStatus("verification"), "in-progress");
+test("restore target returns an archived card to active work", () => {
+  assert.equal(restoreTargetStatus(), "in-progress");
 });
 
 test("non-archived cards are refused with the named exit and nothing moves", async () => {
@@ -145,16 +143,10 @@ function moveHarness(cardValue) {
     updateCard: (...args) => calls.push(["update", ...args]),
     releaseClaims: async () => {},
     recordStageEvent: () => {},
-    cardStageSlug: async () => cardValue.stage,
-    fetchPendingAsks: async () => [],
-    openExpiredQuestionIds: () => [],
     logCardComment: () => "comment-1",
     resetAutoContinue: () => ({ count: 0, stage: null }),
     buildNudge: () => "continue",
     buildContinueInput: (text) => [{ type: "text", mentions: [], text }],
-    splitRequestNudge: "propose split",
-    phaseEntryStages: { analysis: "shape", planning: "shape", execution: "execution" },
-    stagePhases: { shape: "analysis", critique: "planning", execution: "execution" },
     errors: { cardNotFound: "not found", cardArchived: "archived" },
   });
   return { handlers, calls };

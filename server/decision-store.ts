@@ -84,9 +84,6 @@ export function runDecisionApiMigrations(db: Db): void {
     .all() as Array<{ name: string }>;
   if (!pointColumns.some((column) => column.name === "preset_id"))
     rebuildDecisionPoints(db);
-  db.exec(`CREATE TABLE IF NOT EXISTS review_policy (
-    id INTEGER PRIMARY KEY CHECK (id = 1), mode TEXT NOT NULL CHECK (mode IN ('off', 'required')), assigned_at INTEGER NOT NULL
-  )`);
 }
 
 function rebuildDecisionPoints(db: Db): void {
@@ -166,12 +163,6 @@ function pointView(def: DecisionPointDef, row?: PointRow) {
   };
 }
 
-function readReviewPolicy(db: Db): { mode: Mode } {
-  const row = db
-    .prepare("SELECT mode FROM review_policy WHERE id = 1")
-    .get() as { mode: Mode } | undefined;
-  return { mode: row?.mode === "required" ? "required" : "off" };
-}
 
 function saveConfig(db: Db, next: ConfigSave, now: () => number): void {
   db.prepare(
@@ -202,11 +193,6 @@ function savePoint(
   );
 }
 
-function saveReviewPolicy(db: Db, mode: Mode, now: () => number): void {
-  db.prepare(
-    "INSERT OR REPLACE INTO review_policy (id, mode, assigned_at) VALUES (1, ?, ?)",
-  ).run(mode, now());
-}
 
 export function createDecisionStore(db: Db) {
   return {
@@ -215,12 +201,9 @@ export function createDecisionStore(db: Db) {
     pointRows: () => pointRows(db),
     parsedThresholds,
     pointView,
-    readReviewPolicy: () => readReviewPolicy(db),
     saveConfig: (next: ConfigSave, now: () => number) => saveConfig(db, next, now),
     savePoint: (point: string, write: PointWrite, now: () => number) =>
       savePoint(db, point, write, now),
-    saveReviewPolicy: (mode: Mode, now: () => number) =>
-      saveReviewPolicy(db, mode, now),
   };
 }
 

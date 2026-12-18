@@ -1,12 +1,11 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { isClaimTerminal } from "../../lib/card-terminal.mjs";
-import { PAUSED_STATUS } from "../../lib/card-status.mjs";
 import { resolveCardMove } from "../../lib/card-move.mjs";
-import { splitActionState } from "../../lib/split-proposal.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import { holdSentence, holdUpdates } from "../../lib/host-hold.mjs";
 import { restoreCard } from "./card-restore.js";
-import { sendAgentInput, sendError } from "./thread-send.js";
+import { sendAgentInput } from "./thread-send.js";
+import { buildContinueInput } from "../../lib/worker-continuation.mjs";
 import { readHostHold } from "./worker-hold.js";
 import type { WorkerCard } from "../workers-types.js";
 
@@ -31,32 +30,15 @@ type CardOperationsDeps = {
   ) => void;
   releaseClaims: (cardId: string) => Promise<void>;
   recordStageEvent: (cardId: string, stage: string) => void;
-  cardStageSlug: (card: WorkerCard) => Promise<string | null>;
-  fetchPendingAsks: (threadId: string) => Promise<unknown[] | null>;
-  openExpiredQuestionIds: (cardId: string) => string[];
   logCardComment: (
     cardId: string,
-    target: string,
+    target: "card" | "scope" | "task",
     targetId: string,
     author: "user" | "agent",
     body: string,
-  ) => string;
+  ) => void;
   resetAutoContinue: () => { count: number; stage: string | null };
-  buildNudge: (card: WorkerCard) => string;
-  buildContinueInput: (
-    nudge: string,
-    visibility: "public",
-  ) => Parameters<BbPluginApi["sdk"]["threads"]["send"]>[0]["input"];
-  splitRequestNudge: string;
-  phaseEntryStages: Record<string, string>;
-  /**
-   * Every stage to the phase that owns it, from the workflow catalog — NOT
-   * derivable from `phaseEntryStages`, which only knows each phase's FIRST
-   * stage. Reverse-engineering it from those would classify `critique` and miss
-   * `plan-gate`, `shape`, `verification` and `audit`, which are exactly the
-   * stages a card is actually sitting in when this matters.
-   */
-  stagePhases: Record<string, string>;
+  recoveryNudge: (card: WorkerCard) => string;
   errors: { cardNotFound: string; cardArchived: string };
 };
 
@@ -65,8 +47,6 @@ export function createCardOperationsHandlers(deps: CardOperationsDeps) {
     retryWorker: (input: { cardId: string }) => retryWorker(deps, input),
     startWorker: (input: { cardId: string }) => startWorker(deps, input),
     restartWorker: (input: { cardId: string }) => restartWorker(deps, input),
-    requestSplitProposal: (input: { cardId: string }) =>
-      requestSplitProposal(deps, input),
     moveCard: (input: { cardId: string; status: string }) =>
       moveCard(deps, input),
     restoreCard: (input: { cardId: string }) => restoreCard(deps, input),
@@ -94,7 +74,7 @@ async function retryWorker(
   const dispatch = await sendAgentInput(
     deps.bb,
     card,
-    deps.buildContinueInput(deps.buildNudge(card), "public"),
+    buildContinueInput(deps.recoveryNudge(card), "public"),
   );
   if (dispatch.delivery === "refused") {
     // The host's 409 "Thread is archived" is accurate and useless: the reader
@@ -120,40 +100,17 @@ async function retryWorker(
   return { ok: true, error: null };
 }
 
-/**
- * Why Retry must refuse this card, or null when the thread can be nudged.
- *
- * A paused card is not a stalled one: its worker is gone on purpose, so there is
- * no thread to nudge and Resume is the only door — Retry would report a missing
- * thread for a state the reader themselves created, which is why pause is
- * checked before the thread is.
- */
+/** Why Retry must refuse this card, or null when the thread can be nudged. */
 function retryRefusalFor(deps: CardOperationsDeps, card: WorkerCard): string | null {
-  if (card.status === PAUSED_STATUS) {
-    return "This card is paused — Resume it in the card actions menu to continue from its stage.";
-  }
   if (card.status === "archived") return deps.errors.cardArchived;
   if (card.status === "completed" || card.status === "blocked") {
-    return "This card is completed — comment on it to reopen, or restart fresh.";
+    return "This card is completed. To continue it, start a new card or comment on it to reopen.";
   }
   return null;
 }
 
-/**
- * Why a start or restart must refuse this card, or null.
- *
- * A paused card is stopped on purpose, so both spawn doors refuse it and name
- * Resume. This lives at the handler rather than in the UI because the RPC, the
- * CLI and the bulk bar all reach `startWorker` — a guard one of them can
- * bypass is a promise the others break. `workers.fresh` cannot carry it: it
- * refuses only archived cards, and a pause is reversible.
- */
 function spawnRefusalFor(deps: CardOperationsDeps, card: WorkerCard | undefined): string | null {
-  if (!card) return deps.errors.cardNotFound;
-  if (card.status === PAUSED_STATUS) {
-    return "This card is paused — Resume it in the card actions menu to continue from its stage.";
-  }
-  return null;
+  return card ? null : deps.errors.cardNotFound;
 }
 
 function startWorker(
@@ -174,74 +131,12 @@ function restartWorker(
   return deps.workers.fresh(cardId, "restart");
 }
 
-async function requestSplitProposal(
-  deps: CardOperationsDeps,
-  { cardId }: { cardId: string },
-) {
-  const card = deps.getCard(cardId);
-  if (!card) return { ok: false, error: deps.errors.cardNotFound };
-  if (isArchivedCard(card))
-    return { ok: false, error: deps.errors.cardArchived };
-  if (!card.worker_thread_id)
-    return { ok: false, error: "This card has no worker thread." };
-  const open = deps.db
-    .prepare("SELECT 1 FROM split_proposals WHERE card_id = ? AND selected IS NULL")
-    .get(cardId);
-  const live = (await deps.fetchPendingAsks(card.worker_thread_id)) ?? [];
-  const refusal = await splitRefusal(deps, card, open, live);
-  if (refusal) return { ok: false, error: refusal };
-  try {
-    await deps.bb.sdk.threads.send({
-      threadId: card.worker_thread_id,
-      mode: "auto",
-      input: [{ type: "text", text: deps.splitRequestNudge, mentions: [] }],
-    });
-  } catch (error) {
-    return { ok: false, error: sendError(error) };
-  }
-  deps.logCardComment(
-    cardId,
-    "card",
-    cardId,
-    "agent",
-    "Split proposal requested — the worker will ask with --tag split.",
-  );
-  deps.bb.realtime.publish("card-state", { cardId });
-  return { ok: true, error: null };
-}
-
-async function splitRefusal(
-  deps: CardOperationsDeps,
-  card: WorkerCard,
-  open: unknown,
-  live: unknown[],
-): Promise<string | null> {
-  const action = splitActionState({
-    kind: card.kind,
-    stage: await deps.cardStageSlug(card),
-    status: card.status,
-    archived: false,
-    openProposal: Boolean(open),
-    openQuestions: live.length + deps.openExpiredQuestionIds(card.id).length,
-    hasWorker: true,
-  });
-  return action.ok ? null : action.reason ?? "A split cannot be proposed on this card right now.";
-}
-
 async function moveCard(
   deps: CardOperationsDeps,
   { cardId, status }: { cardId: string; status: string },
 ) {
   const card = deps.getCard(cardId);
   if (!card) return { ok: false, error: deps.errors.cardNotFound };
-  // A paused card moves only by Resume: a drag to a phase column would write a
-  // live status and spawn a worker, which is exactly the resurrection a gesture
-  // must never perform. Archive is the one exception — putting a stopped card
-  // away is the same act it is on any other started card, and refusing it here
-  // would leave Delete as the only way to clear a paused card.
-  if (card.status === PAUSED_STATUS && status !== "archived") {
-    return { ok: false, error: "This card is paused. Resume it to continue from its stage, or archive it to end it." };
-  }
   // Archived is terminal, and the guard is on the DESTINATION rather than the
   // card: nothing may move a card OUT of archived, but a card already there
   // being dropped back onto the archived column is a no-op, not a violation.
@@ -254,9 +149,6 @@ async function moveCard(
   }
   const decision = resolveCardMove(card.kind, status, {
     hasWorker: Boolean(card.worker_thread_id),
-    // The card's real position. Without it the resolver cannot tell a one-phase
-    // advance from a jump over the phases that produce the artifacts the target
-    // is meant to review, and it used to permit the jump.
   });
   if (!decision.ok) return { ok: false, error: decision.error };
   if (card.status === decision.move.status) return { ok: true, error: null };
@@ -290,7 +182,7 @@ async function moveStatus(
 /** A refusal that names the exit when the worker thread itself is gone. */
 function retryRefusal(error: string): string {
   if (/thread is archived|archived thread/i.test(error)) {
-    return "This card's worker thread is archived. Restart the card to open a fresh worker.";
+    return "This card's worker thread is archived. Restart worker opens a fresh thread on the current preset.";
   }
   return error;
 }

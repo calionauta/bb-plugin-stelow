@@ -1,7 +1,7 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { contractForBuildArtifact, contractForStrategy } from "../../lib/artifact-contracts.mjs";
+import { contractForStrategy } from "../../lib/artifact-contracts.mjs";
 import { resolveArtifactPath } from "../../lib/artifact-manifest.mjs";
-import { sealStatus, validateArtifact, validateExplore, validateSubstep, validateVariant } from "../../lib/artifact-validation.mjs";
+import { sealStatus, validateExplore, validateSubstep, validateVariant } from "../../lib/artifact-validation.mjs";
 import { parseRoundPath } from "../../lib/research-rounds.mjs";
 import {
   exploreArtifactFile,
@@ -116,12 +116,6 @@ function buildSeal(result: SealResult): SealResult {
   };
 }
 
-function buildBuildSeal(path: string, content: string): SealMatch {
-  const contract = contractForBuildArtifact(path, content);
-  if (!contract) return {};
-  return { matched: true, label: contract.id, failures: failuresFrom(validateArtifact(content, contract)) };
-}
-
 export function createQualitySeal(deps: QualitySealDeps) {
   return async function qualitySeal(input: SealInput): Promise<SealResult> {
     const card = (input.cardId ? deps.getCard(input.cardId) : null)
@@ -133,9 +127,7 @@ export function createQualitySeal(deps: QualitySealDeps) {
     if (!content) return UNVERIFIED;
     const partial = card.kind === "research"
       ? await researchSeal(deps, card, input.path, content)
-      : card.kind === "explore"
-        ? await exploreSeal(card, input.path, content)
-        : buildBuildSeal(input.path, content);
+      : await exploreSeal(card, input.path, content);
     const result = { ...UNVERIFIED, ...partial } as SealResult;
     if (partial.matched && result.evidence === null) result.evidence = "verified";
     const index = card.kind === "research" ? await deps.readResearchIndex(card).catch(() => null) : null;

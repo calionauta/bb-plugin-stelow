@@ -97,7 +97,6 @@ export function answerDeps(overrides = {}) {
       syncPendingQuestionInbox: () => undefined,
       syncOpenQuestionInbox: async () => [],
       markInboxQuestionsAnswered: (cardId, ids) => calls.answered.push(...ids),
-      recordSplitAnswer: () => undefined,
       consumeAnsweredContract: () => ({ contract: "direction-contract", premise: null, verdict: null }),
       logCardComment: (...args) => calls.comments.push(args),
       updateCard: (cardId, fields) => calls.updates.push(fields),

@@ -13,9 +13,6 @@ type ActionState = {
   starting: boolean;
   retrying: boolean;
   restarting: boolean;
-  /** Absent on the lightweight tracks, which do not pause (see PauseActions). */
-  pausing?: boolean;
-  resuming?: boolean;
 };
 
 type Preset = {
@@ -25,10 +22,6 @@ type Preset = {
 };
 
 function StartAction({ card, starting, onStart }: { card: HeroActionCard; starting: boolean; onStart: () => Promise<void> }) {
-  // A pause CLEARS the worker thread, so a paused card matches the never-started
-  // branch — and would be told it is "parked in Bucket" while carrying a Start
-  // button that spawns a worker the person stopped. Resume owns this state.
-  if (card.status === "paused") return null;
   if (card.workerThreadId || card.status === "completed" || card.status === "archived") return null;
   return (
     <>
@@ -66,60 +59,7 @@ function RecoveryButton({ card, label, retryTitle, state, preset, continuation, 
   );
 }
 
-/**
- * The pause pair on the hero rail.
- *
- * Resume is the paused card's ONE primary action, and it is not Recovery: a
- * stall nudges a live worker in place, a pause starts a worker that a person
- * stopped. Pause is the quiet counterpart, offered beside the worker it would
- * stop rather than only in Manage — the card that needs it is the one visibly
- * running.
- */
-type PauseActionsProps = {
-  card: HeroActionCard;
-  state: ActionState;
-  onPause?: () => void;
-  onResume?: () => void;
-};
-
-function PauseActions({ card, state, onPause, onResume }: PauseActionsProps) {
-  // No handler means this track does not pause (Research and Explore have no
-  // stage to return to, and archive + restore is already their stop/resume).
-  // The absence is passed in rather than decided here, so the rule stays in
-  // `pauseRefusal` with the server that enforces it.
-  if (card.status === "paused") {
-    if (!onResume) return null;
-    return (
-      <Button
-        size="sm"
-        disabled={state.resuming}
-        onClick={onResume}
-        title="Start a worker at the stage this card paused in; its stage and checkout are kept, and the new worker re-asks what it needs."
-      >
-        {state.resuming ? "Resuming…" : "Resume"}
-      </Button>
-    );
-  }
-  if (!onPause) return null;
-  if (!card.workerThreadId || card.status === "completed" || card.status === "archived") return null;
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      disabled={state.pausing}
-      onClick={onPause}
-      title="Stop the worker and keep the card where it is; Resume continues from the same stage."
-    >
-      {state.pausing ? "Pausing…" : "Pause"}
-    </Button>
-  );
-}
-
 function RecoveryActions({ card, heroKind, preset, state, continuation, retryTail, onRetry, onRestart }: { card: HeroActionCard; heroKind: HeroKind; preset: Preset; state: ActionState; continuation: string; retryTail: string; onRetry: () => Promise<void>; onRestart: () => void }) {
-  // A person's pause wears the same hero kind ("paused" is the word a reader
-  // sees) but is NOT a stall: the worker is gone on purpose, so nudging it is
-  // refused by `retryWorker` and Resume is the only door. Recovery stands down.
-  if (card.status === "paused") return null;
   const calmIdle = heroKind === "calm" && card.activity === "idle" && card.workerThreadId != null && card.status !== "completed" && card.status !== "archived";
   if ((heroKind !== "error" && heroKind !== "paused" && !calmIdle) || !card.workerThreadId) return null;
   const label = heroKind === "error" ? "Retry" : heroKind === "paused" && card.lastError ? "Retry" : "Resume";
@@ -142,9 +82,6 @@ type DetailHeroActionsProps = {
   retryTail?: string;
   extra?: React.ReactNode;
   onStart: () => Promise<void>;
-  /** Absent on the lightweight tracks, which have no stage to return to. */
-  onPause?: () => void;
-  onResume?: () => void;
   onRetry: () => Promise<void>;
   onRestart: () => void;
 };
@@ -159,8 +96,6 @@ export function DetailHeroActions({
   retryTail = "",
   extra,
   onStart,
-  onPause,
-  onResume,
   onRetry,
   onRestart,
 }: DetailHeroActionsProps) {
@@ -168,7 +103,6 @@ export function DetailHeroActions({
   return (
     <div className="flex flex-wrap items-center gap-2 pt-3">
       <StartAction card={card} starting={state.starting} onStart={onStart} />
-      <PauseActions card={card} state={state} onPause={onPause} onResume={onResume} />
       <DecisionActions card={card} heroKind={heroKind} pending={pending} preset={preset} state={state} onRetry={onRetry} />
       <RecoveryActions card={card} heroKind={heroKind} preset={preset} state={state} continuation={continuation} retryTail={retryTail} onRetry={onRetry} onRestart={onRestart} />
       {extra}

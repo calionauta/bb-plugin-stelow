@@ -1,6 +1,5 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { runPluginMigrations } from "../core-migrations.js";
-import { runExecutionMigrations } from "../execution-contract.js";
 import { createPluginUpdateChecker } from "./plugin-update.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
@@ -25,6 +24,5 @@ export function startRuntimeServices(deps: StartupDeps) {
   deps.bb.onDispose(() => updates.dispose());
   void updates.refresh();
   runPluginMigrations(deps.bb, deps.db, deps.now);
-  runExecutionMigrations(deps.db);
   return { updates };
 }

@@ -7,10 +7,6 @@ import { installTool, toolStatus } from "./tool-installers.js";
 import { createDiagramRendererHandlers } from "./diagram-renderer.js";
 import type { ToolProbeResult, ToolRunResult } from "./tool-installers.js";
 import { createUiDesignMcpHandlers } from "./ui-design-mcp.js";
-import {
-  createWorkflowDependencyHandlers,
-  runHostBbCli,
-} from "./workflow-dependency.js";
 import type { rpcContract } from "../rpc-contract.js";
 
 export type PluginUpdateState = {
@@ -137,7 +133,6 @@ async function listProviderModels(deps: PlatformDeps) {
 }
 
 export function createPlatformHandlers(deps: PlatformDeps) {
-  const workflowDependency = createWorkflowDependencyHandlers({ runBbCli: runHostBbCli });
   const uiDesignMcp = createUiDesignMcpHandlers({ homeDir: deps.homeDir, bb: deps.bb });
   const diagramRenderer = createDiagramRendererHandlers({
     loadPele: () => import("pele"),
@@ -159,9 +154,6 @@ export function createPlatformHandlers(deps: PlatformDeps) {
     uiDesignMcpStatus: () => uiDesignMcp.uiDesignMcpStatus(),
     registerUiDesignMcp: ({ serverId }: { serverId: string }) =>
       uiDesignMcp.registerUiDesignMcp({ serverId }),
-    workflowDependencyStatus: () => workflowDependency.workflowDependencyStatus(),
-    installWorkflowDependency: () => workflowDependency.installWorkflowDependency(),
-    enableWorkflowDependency: () => workflowDependency.enableWorkflowDependency(),
     previewState: ({ cardId, appOrigin }: { cardId: string; appOrigin?: string | null }) =>
       deps.preview.view(cardId, appOrigin ?? null),
     previewStart: ({ cardId }: { cardId: string }) => deps.preview.start(cardId),

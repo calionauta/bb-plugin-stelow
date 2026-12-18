@@ -6,7 +6,7 @@ import type { rpcContract } from "../../server";
 /**
  * Recording a human acceptance on a finished card.
  *
- * Shared by all three card kinds' heroes rather than owned by the Build one:
+ * Shared by the card kind heroes:
  * acceptance is a fact about a finished result, and Research and Explore cards
  * finish too. The host owns the refusal (lib/card-acceptance.mjs), so this
  * reports whatever it says instead of re-deciding which card may be accepted —

@@ -98,12 +98,10 @@ console.log("question-needs-note-ui: ok");
 // copy that already failed to say it on card_t804npi7.
 const { BatchOptionList } = await import("../components/conversation/batch-options.tsx");
 
-function showRows({ options, isSplitProposal = false }) {
+function showRows({ options }) {
   const current = { id: "q1", title: "Approve the plan?", prompt: "Pick one.", multiple: false, options };
   return render(h(BatchOptionList, {
     current,
-    isSplitProposal,
-    splitKeepLabel: "Keep as one card",
     selected: {},
     onPick: () => {},
   }));
@@ -117,12 +115,6 @@ cleanup();
 // (f) No conditional options: no chip anywhere.
 showRows({ options: allPlain });
 assert.equal(screen.queryByText("Needs a note"), null, "plain rows carry no marker");
-cleanup();
-
-// (g) Split proposals render no note box, so the row stays quiet even if a
-// stale proposal carries the flag — the gate refuses new ones.
-showRows({ options: mixed, isSplitProposal: true });
-assert.equal(screen.queryByText("Needs a note"), null, "no unsatisfiable requirement is advertised on split rows");
 cleanup();
 
 console.log("question-needs-note-row-chip: ok");

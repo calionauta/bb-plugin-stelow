@@ -285,7 +285,7 @@ assert.equal(
       "@/components/ui/button": { Button: ({ children }) => ({ type: "button", props: {}, children }) },
       "../../lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
       "../disclosure": { DisclosureChevron: () => null, SECTION_SURFACE: "section", SUMMARY_ROW: "summary" },
-      "../dashboard/build-status-pills": { Pill: ({ children }) => ({ type: "span", props: {}, children }) },
+      "../dashboard/card-status-pills": { Pill: ({ children }) => ({ type: "span", props: {}, children }) },
       "../../lib/worker-action-policy.mjs": { workerSectionPolicy: () => ({}) },
       "../../lib/relative-time.mjs": { relativeTime: () => "just now" },
       "../../lib/token-usage.mjs": tokenUsage,

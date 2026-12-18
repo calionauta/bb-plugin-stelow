@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import {
+  githubRpcContract,
+} from "../server/github-rpc-contract.ts";
 import { buildCreateIssueArgs, buildDoneCommentBrief, CREATE_OUTCOME_UNCERTAIN_MARKER, issueBodyForCard, issueKey, issueMarker, parseCreateIssueResponse, resolveGhPath, resolveTargetRepo, validatePostBody } from "../lib/github-issue-create.mjs";
-import { githubRpcContract } from "../server/github-rpc-contract.ts";
-import { cardRpcContract } from "../server/card-rpc-contract.ts";
 
 
 
@@ -75,6 +76,5 @@ await assert.rejects(resolveGhPath(async () => false), /not available/, "no work
 // rendered — both prove the wiring by what it exposes, not by what the file says.
 assert.ok(githubRpcContract.createLinkedGithubIssue, "the RPC is contracted");
 assert.equal(typeof githubRpcContract.createLinkedGithubIssue.experimental_description, "string", "and discoverable");
-assert.ok(cardRpcContract.draftDoneComment, "the draft RPC is contracted");
 
 console.log("github issue create test ok: marker, args, strict parse, gh resolution and the wired flow slice");

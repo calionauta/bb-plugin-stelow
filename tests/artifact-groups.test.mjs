@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { STAGE_SEQUENCE, groupArtifactsByStage, groupResearchArtifacts } from "../lib/artifact-groups.mjs";
+import { groupArtifactsByStage, groupResearchArtifacts } from "../lib/artifact-groups.mjs";
 
 const item = (stage, path) => ({ stage, path, display: path.split("/").pop() });
 
-// Known stages follow the canonical sequence even when input is scrambled;
-// unknown stages (and stageless items as "other") trail alphabetically.
+// Groups are alphabetical; stageless items land in "other".
 const grouped = groupArtifactsByStage([
   item("planning", "spec-tech.md"),
   item("mystery", "x.md"),
@@ -15,7 +14,7 @@ const grouped = groupArtifactsByStage([
 ]);
 assert.deepEqual(
   grouped.map((group) => group.stage),
-  ["shape", "planning", "mystery", "other", "research"],
+  ["mystery", "other", "planning", "research", "shape"],
   "sequence order first, then alphabetical including other",
 );
 assert.deepEqual(
@@ -25,7 +24,6 @@ assert.deepEqual(
 );
 assert.deepEqual(groupArtifactsByStage([]), [], "no artifacts, no groups");
 assert.deepEqual(groupArtifactsByStage(null), [], "null input is safe");
-assert.ok(STAGE_SEQUENCE.indexOf("audit") > STAGE_SEQUENCE.indexOf("triage"), "canonical order covers triage to audit");
 
 // Research keeps the recorded round files as the source of truth. Index rows
 // enrich only exact paths, so a stale index row cannot create a fake artifact.

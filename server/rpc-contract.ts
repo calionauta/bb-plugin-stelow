@@ -2,17 +2,14 @@ import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { decisionApiRpcContract } from "./decision-api.js";
 import { githubRpcContract } from "./github-rpc-contract.js";
 import { inboxRpcContract } from "./inbox-contract.js";
-import { publicationRpcContract } from "./artifacts-publication.js";
 import { workspaceRecoveryRpcContract } from "./workspaces-recovery.js";
 import { cardRpcContract } from "./card-rpc-contract.js";
 import { bucketTriageRpcContract } from "./bucket-triage-contract.js";
 import { cardDetailRpcContract } from "./card-detail-rpc-contract.js";
 import { artifactReviewRpcContract } from "./artifact-review-rpc-contract.js";
-import { scopeMapApprovalContract } from "./scope-map-rpc-contract.js";
 import { lifecycleRpcContract } from "./lifecycle-rpc-contract.js";
 import { platformRpcContract } from "./platform-rpc-contract.js";
 import { projectReleasesContract } from "./project-releases-contract.js";
-import { executionRpcContract } from "./execution-contract.js";
 import { activityRpcContract } from "./activity-rpc-contract.js";
 
 export const RPC_FRAGMENTS = [
@@ -20,16 +17,13 @@ export const RPC_FRAGMENTS = [
   bucketTriageRpcContract,
   cardDetailRpcContract,
   artifactReviewRpcContract,
-  scopeMapApprovalContract,
   githubRpcContract,
   decisionApiRpcContract,
   inboxRpcContract,
   lifecycleRpcContract,
-  publicationRpcContract,
   workspaceRecoveryRpcContract,
   platformRpcContract,
   projectReleasesContract,
-  executionRpcContract,
   activityRpcContract,
 ];
 

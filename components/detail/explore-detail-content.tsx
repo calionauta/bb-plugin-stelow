@@ -1,4 +1,6 @@
+import { Button } from "@/components/ui/button";
 import { statusTone } from "../../lib/detail-presentation.mjs";
+import { exploreResultArtifact } from "../../lib/explore-handoff.mjs";
 import { researchColumnForStatus } from "../../lib/question-store.mjs";
 import { isWorkerPresetStale } from "../../lib/preset-staleness.mjs";
 import { LIGHTWEIGHT_COLUMN_LABELS } from "../../lib/tracks.mjs";
@@ -6,7 +8,7 @@ import { artifactRoleCounts } from "../../lib/artifact-roles.mjs";
 import { ArtifactGroups } from "../artifacts/artifact-inventory";
 import { AcceptanceRow } from "./acceptance-row";
 import { CardConversation } from "../conversation/card-conversation";
-import { LightweightStatusPills } from "../dashboard/build-status-pills";
+import { LightweightStatusPills } from "../dashboard/card-status-pills";
 import { DisclosureSection, SECTION_SURFACE } from "../disclosure";
 import { checkoutNoteFor, WorkerSection } from "../worker-history/worker-history";
 import { DetailQuestionSections } from "./detail-question-sections";
@@ -29,10 +31,13 @@ type ExploreContentProps = {
   stageLabel: string | null;
   state: ExploreDetailState;
   onChanged: () => void;
+  onOpenResult: (() => void) | null;
 };
 type InboxDetailEvent = Parameters<typeof InboxEventBanner>[0]["event"];
 
-function ExploreStatus({ card, detail, stageLabel, state, onChanged }: Pick<ExploreContentProps, "card" | "detail" | "stageLabel" | "state" | "onChanged">) {
+type ExploreStatusProps = Pick<ExploreContentProps, "card" | "detail" | "stageLabel" | "state" | "onChanged" | "onOpenResult">;
+
+function ExploreStatus({ card, detail, stageLabel, state, onChanged, onOpenResult }: ExploreStatusProps) {
   const hero = heroFor(card, detail);
   const heroStyle = HERO_STYLE[hero.kind];
   const presetStale = isWorkerPresetStale(card, detail);
@@ -48,7 +53,28 @@ function ExploreStatus({ card, detail, stageLabel, state, onChanged }: Pick<Expl
             <LightweightStatusPills card={card} statusTone={statusTone} columnLabel={LIGHTWEIGHT_COLUMN_LABELS[researchColumnForStatus(card.status)] ?? null} tagLabel={stageLabel} tagTitle="Technique — the focused approach this exploration runs." kind="explore" />
             {card.workspaceKind === "exploratory" ? <p className="text-xs text-muted-foreground" title={card.workspacePath ?? undefined}>Exploratory work · stored locally</p> : null}
           </div>
-          <DetailHeroActions card={card} heroKind={hero.kind} pending={Boolean(detail?.pendingQuestions?.[0])} preset={{ stale: presetStale, providerId: detail?.card.presetProviderId ?? null, modelId: detail?.card.presetModelId ?? null }} state={{ starting: state.actions.starting, retrying: state.actions.retrying, restarting: state.actions.restarting }} continuation="continuing the exploration" onStart={state.actions.start} onRetry={state.actions.doRetry} onRestart={() => state.setRestartWorkerOpen(true)} />
+          <DetailHeroActions
+            card={card}
+            heroKind={hero.kind}
+            pending={Boolean(detail?.pendingQuestions?.[0])}
+            preset={{ stale: presetStale, providerId: detail?.card.presetProviderId ?? null, modelId: detail?.card.presetModelId ?? null }}
+            state={{ starting: state.actions.starting, retrying: state.actions.retrying, restarting: state.actions.restarting }}
+            continuation="continuing the exploration"
+            onStart={state.actions.start}
+            onRetry={state.actions.doRetry}
+            onRestart={() => state.setRestartWorkerOpen(true)}
+            extra={onOpenResult ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onOpenResult}
+                className="cursor-pointer"
+                title="Open this result in a new thread — nothing is sent until you do."
+              >
+                Open result in new thread…
+              </Button>
+            ) : null}
+          />
         </div>
       </div>
       <AcceptanceRow
@@ -63,7 +89,7 @@ function ExploreStatus({ card, detail, stageLabel, state, onChanged }: Pick<Expl
 
 /**
  * The answerable question, as a SIBLING of the status hero rather than a child.
- * The same placement the Build card uses: a box inside the hero's own box never
+ * The shared card detail placement: a box inside the hero's own box never
  * read as a boundary, so the question gets its own amber decision section below
  * it and the gap between them separates two things instead of decorating one.
  */
@@ -115,13 +141,13 @@ function ExploreArtifacts({ card, detail, stageLabel, setViewerFile, onChanged }
   );
 }
 
-export function ExploreDetailContent({ inboxEventId, inboxEvent, card, detail, stageLabel, state, onChanged }: ExploreContentProps) {
+export function ExploreDetailContent({ inboxEventId, inboxEvent, card, detail, stageLabel, state, onChanged, onOpenResult }: ExploreContentProps) {
   const hero = heroFor(card, detail);
-  const qualityPath = detail?.artifacts.map((item) => item.path).find((path) => card.exploreStage != null && path.endsWith(`explore-${card.exploreStage}.md`)) ?? null;
+  const qualityPath = exploreResultArtifact(detail?.artifacts, card.exploreStage)?.path ?? null;
   return (
     <>
       <InboxEventBanner visible={Boolean(inboxEventId) && shouldShowInboxEventBanner(inboxEvent, hero)} event={inboxEvent} sectionRef={state.inboxEventRef} />
-      <ExploreStatus card={card} detail={detail} stageLabel={stageLabel} state={state} onChanged={onChanged} />
+      <ExploreStatus card={card} detail={detail} stageLabel={stageLabel} state={state} onChanged={onChanged} onOpenResult={onOpenResult} />
       <ExploreQuestions card={card} detail={detail} state={state} onChanged={onChanged} />
       <WorkerSection
         card={card}

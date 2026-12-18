@@ -110,8 +110,8 @@ test("syncOpenQuestionInbox syncs our interaction id only", async () => {
   assert.ok(!synced[0].ids.includes("pint_native"), "the built-in plugin's id cannot leak into the card's inbox");
   assert.deepEqual(
     synced[0].question,
-    { summary: "Pick one", count: 1, kind: null },
-    "the row line describes our question, one item, no split",
+    { summary: "Pick one", count: 1 },
+    "the row line describes our question, one item",
   );
   db.close();
 });

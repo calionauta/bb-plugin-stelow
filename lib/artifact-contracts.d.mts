@@ -39,4 +39,4 @@ export declare function contractForStrategy(id: unknown): StrategyContract | nul
 
 export declare const EXPLORE_CONTRACTS: ExploreContract[];
 export declare function contractForExplore(stageId: unknown): ExploreContract | null;
-export declare function contractForBuildArtifact(filePath: unknown, content: unknown): ExploreContract | null;
+

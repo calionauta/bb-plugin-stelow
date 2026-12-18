@@ -11,7 +11,6 @@ import {
 } from "../../lib/preset-onboarding-state.mjs";
 import { StayInTouchStep } from "../dashboard/stay-in-touch-step";
 import { UiDesignMcpCard } from "./ui-design-mcp-card";
-import { WorkflowDependencyCard } from "./workflow-dependency-card";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -51,7 +50,6 @@ type OnboardingBodyProps = {
 function OptionalOffers({ showDesignReference }: { showDesignReference?: boolean }) {
   return (
     <>
-      <WorkflowDependencyCard compact />
       {showDesignReference ? <UiDesignMcpCard /> : null}
     </>
   );

@@ -154,7 +154,7 @@ function PromptEditor({ draft, saving, error, onDraft, onSave, onCancel }: {
   );
 }
 
-// One shared prompt editor for the build, research, and explore detail
+// One shared prompt editor for the research and explore detail
 // heroes. Rendered in place of the static prompt paragraph: pencil affordance
 // when parked, textarea with Save/Cancel while editing, static text otherwise.
 // Editability mirrors the server gate (worker-less pre-start statuses); the

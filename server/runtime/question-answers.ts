@@ -18,14 +18,11 @@ import {
   liveQuestionShapes,
   slotsOf,
 } from "../../lib/question-exclusivity.mjs";
-import { recordSplitAnswer } from "../../lib/split-proposal.mjs";
 import { answerDeliveryCardPatch, answerDeliveryLine } from "../../lib/answer-delivery.mjs";
 import type { AnswerDeliveryVerdict } from "../../lib/answer-delivery.d.mts";
 import type { WorkerCard } from "../workers-types.js";
-import { PAUSED_STATUS, isTerminalCardStatus } from "../../lib/card-status.mjs";
-import { PAUSED_ANSWER_REFUSAL } from "../../lib/card-pause.mjs";
+import { isTerminalCardStatus } from "../../lib/card-status.mjs";
 import { resumeExpiredAnswer, resumeFromDecisions } from "./answer-resume.js";
-import type { BoundaryPortReader } from "./answer-resume.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 type Answer = { questionId: string; answers: string[] };
@@ -60,11 +57,10 @@ export type QuestionAnswersDeps = {
   syncPendingQuestionInbox: (
     card: WorkerCard,
     ids: string[],
-    question?: { summary?: string | null; count?: number | null; kind?: string | null },
+    question?: { summary?: string | null; count?: number | null },
   ) => void;
   syncOpenQuestionInbox: (card: WorkerCard) => Promise<string[] | null>;
   markInboxQuestionsAnswered: (cardId: string, ids: string[]) => void;
-  recordSplitAnswer: typeof recordSplitAnswer;
   consumeAnsweredContract: typeof consumeAnsweredContract;
   /**
    * The card's premise observation (lib/premise-staleness), built from its state
@@ -93,12 +89,6 @@ export type QuestionAnswersDeps = {
   /** The flight recorder; optional in narrow tests. */
   actions?: ActionRecorder;
   hasOpenQuestions: (cardId: string, ids: string[] | null) => boolean;
-  /**
-   * Read at call time, never captured: the execution layer binds it after this
-   * one is built. Absent (or unbound) means "no boundary here", and the answer
-   * resumes the worker thread exactly as it did before native runs existed.
-   */
-  boundary?: BoundaryPortReader;
 };
 
 function refusal(error: string, answered = 0): Result {
@@ -219,10 +209,6 @@ async function answerQuestions(
   input: { cardId: string; answers: Answer[] },
 ): Promise<Result> {
   const card = deps.getCard(input.cardId);
-  // Paused first, and before the thread check: a pause CLEARS the thread id, so
-  // "no worker thread" would be the honest-sounding wrong door for a card whose
-  // real exit is Resume.
-  if (card?.status === PAUSED_STATUS) return refusal(PAUSED_ANSWER_REFUSAL);
   if (!card?.worker_thread_id) return refusal("This card has no worker thread.");
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
   if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
@@ -230,7 +216,6 @@ async function answerQuestions(
   try {
     const live = await respondToLiveAsks(deps, card, input.answers);
     if (live.decisions.length === 0) return noQuestionAnswered(deps, input.cardId);
-    deps.recordSplitAnswer(deps.db, input.cardId, live.decisions);
     const resume = await resumeFromDecisions(
       deps,
       input.cardId,
@@ -287,15 +272,10 @@ function answerRows(openRows: OpenRow[], answers: Answer[]): AnswerRow[] {
   for (const item of answers) {
     const row = openRows.find((entry) => entry.id === item.questionId);
     const clean = cleanAnswerList(item.answers);
-    // Empty means none — but only where none is expressible. A multiple
-    // question with nothing checked is a decision (keep nothing / add
-    // nothing), except split proposals, whose explicit none is the keep
-    // choice. A single-select radio with nothing picked is an unfinished
-    // form, so it stays unanswered and the batch refusal names it. The flag
-    // is read as stored (0/1 integers) rather than coerced upstream, so the
-    // row keeps the database representation end to end.
-    const none = clean.length === 0 && Boolean(row?.multiple) && row?.kind !== "split";
-    if (row && !selected.has(item.questionId) && (clean.length > 0 || none)) {
+    // Empty means none on multiple-choice: an unchecked checkbox list is an
+    // explicit decision. A single-select radio with nothing picked is an
+    // unfinished form, so it stays unanswered and the batch refusal names it.
+    if (row && !selected.has(item.questionId) && (clean.length > 0 || row.multiple)) {
       selected.set(item.questionId, { ...row, answers: clean });
     }
   }
@@ -352,7 +332,6 @@ async function answerExpiredQuestions(
 ): Promise<Result> {
   const card = deps.getCard(input.cardId);
   if (!card) return refusal(deps.errors.cardNotFound);
-  if (card.status === PAUSED_STATUS) return refusal(PAUSED_ANSWER_REFUSAL);
   if (deps.isArchivedCard(card)) return refusal(deps.errors.cardArchived);
   if (isTerminalCardStatus(card.status)) return refusal(deps.errors.cardFinished);
   const askedAt = questionWaitStart(deps, input.cardId);
@@ -369,7 +348,6 @@ async function answerExpiredQuestions(
   const overPicked = expiredAnswerRefusal(openRows, input.answers);
   if (overPicked) return refusal(overPicked);
   const decisions = commitExpiredAnswers(deps, input.cardId, rows, await premiseObservation(deps, input.cardId));
-  deps.recordSplitAnswer(deps.db, input.cardId, decisions.decisions);
   deps.markInboxQuestionsAnswered(
     input.cardId,
     rows.map((row) => expiredQuestionId(row.id)),

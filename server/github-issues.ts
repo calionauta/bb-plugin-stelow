@@ -2,7 +2,7 @@
  * GitHub issues, decoupled from the main plugin server.
  *
  * Everything about bringing GitHub issues into Stelow — manual import,
- * automation rules, dry-run preview, run history, completion write-back —
+ * automation rules, dry-run preview and run history —
  * lives behind one seam: createGithubAutomation(ctx). Core migrations call
  * runGithubMigrations; the runtime registers handlers and schedules work.
  *
@@ -13,7 +13,6 @@
  *   github-automation-rules   the rule row shape, priming, the scheduler tick
  *   github-rule-rpcs          the five watcher-rule RPCs
  *   github-comments           the read-only issue-comment mirror and posting
- *   github-completion         the completion write-back
  *   github-rpc-contract       the wire shapes
  *
  * Kill switch: STELOW_GITHUB_ISSUES=0 disables the scheduler and every
@@ -24,7 +23,6 @@ import { runAutomationRules } from "./github-automation-rules.js";
 import { createWarnOnce, type GithubAutomationDeps } from "./github-automation-context.js";
 import { createGithubClient } from "./github-client.js";
 import { githubCommentHandlers, refreshLinkedDiscussions } from "./github-comments.js";
-import { githubCompletionHandlers } from "./github-completion.js";
 import { createCardFromGithub, githubIssueFlowHandlers, type CreateCardArgs } from "./github-issue-flow.js";
 import { githubRuleHandlers } from "./github-rule-rpcs.js";
 
@@ -45,7 +43,6 @@ export function createGithubAutomation(ctx: GithubAutomationDeps) {
   const handlers = {
     ...githubRuleHandlers(ctx, client),
     ...githubIssueFlowHandlers(ctx, client),
-    ...githubCompletionHandlers(ctx, client),
     ...githubCommentHandlers(ctx, client),
   };
 

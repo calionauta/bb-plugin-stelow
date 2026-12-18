@@ -1,8 +1,8 @@
 /**
  * Where the installed plugin keeps its files.
  *
- * Every vendored read (the helper script, the transitions contract, the
- * skills tree, the freshness stamp) hangs off one root, and resolving it is
+ * Every vendored read (the skills tree, the strategy registry, the freshness
+ * stamp) hangs off one root, and resolving it is
  * layout-dependent: the source tree keeps skills/ beside server/, the bundled
  * tree keeps them one level above dist/. `resolvePluginRoot` owns that walk;
  * this module owns every path derived from it, so a layout change is one
@@ -23,39 +23,7 @@ export const pluginDir = resolvePluginRoot(
   existsSync,
 );
 
-/**
- * The vendored orchestrator helper, mirrored from upstream at release time.
- * Candidates are tried in order; an unreadable or empty one falls through so
- * a partial install still resolves a real path (and fails loudly at spawn,
- * naming the file) instead of silently resolving to nothing.
- */
-export const HELPER_SCRIPT = (() => {
-  const candidates = [
-    nodeJoin(pluginDir, "data", "stelow"),
-    nodeJoin(pluginDir, "..", "data", "stelow"),
-  ];
-  for (const candidate of candidates) {
-    try {
-      if (readFileSync(candidate, "utf8").length > 0) return candidate;
-    } catch {
-      /* try next */
-    }
-  }
-  return candidates[0]!;
-})();
-
 export const PLUGIN_SKILLS_DIR = nodeJoin(pluginDir, "skills");
-
-const PLUGIN_ORCHESTRATOR_REF = nodeJoin(
-  PLUGIN_SKILLS_DIR,
-  "stelow-workflow-orchestrator",
-  "references",
-);
-
-// Transitions contract: always the vendored upstream copy (kept fresh by
-// the skills sync). No root-mirror fallbacks — a missing vendored copy is
-// a broken install and must fail closed, not silently use a stale mirror.
-export const TRANSITIONS_REF = nodeJoin(PLUGIN_ORCHESTRATOR_REF, "transitions.md");
 
 /**
  * Ground-truth freshness signal, written by scripts/postbuild.mjs. The panel

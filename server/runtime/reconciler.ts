@@ -21,10 +21,6 @@ type ReconcilerDeps = {
   db: Db;
   bb: BbPluginApi;
   syncThreadState: (cardId: string) => Promise<void>;
-  scopeProgress: {
-    sync: (cardId: string) => Promise<unknown>;
-    prune: (liveIds: ReadonlySet<string>) => void;
-  };
   maybeBumpSeverity: () => Promise<void>;
   notifyClaimWaiters: (workspacePath: string, files: string[]) => Promise<void>;
   now: () => number;
@@ -53,12 +49,6 @@ function notifyReleased(deps: ReconcilerDeps, released: ReleasedFile[]): void {
  * archived, completed and blocked cards — the same three that
  * `CLAIM_TERMINAL_STATUSES` names. The query used to stop at
  * `status != 'archived'`, which selected every completed card too.
- * `syncThreadState` then filtered them out on its first line, but
- * `scopeProgress.sync` ran BEFORE that filter and pays a `projects.get` round
- * trip plus a read of `stelow.json` per card. On this fleet that was 10
- * finished cards re-read every 45 seconds to discover each time that they were
- * finished.
- *
  * The status list is derived from `CLAIM_TERMINAL_STATUSES` rather than
  * re-spelled, so the two rules cannot drift apart into two authors.
  */
@@ -68,15 +58,9 @@ function reconcileLiveCards(deps: ReconcilerDeps): void {
   const rows = deps.db.prepare(
     `SELECT id FROM cards WHERE ${LIVE_CARD_WHERE}`,
   ).all(...CLAIM_TERMINAL_STATUSES) as Array<{ id: string }>;
-  const liveIds = new Set(rows.map((row) => row.id));
   for (const row of rows) {
     void deps.syncThreadState(row.id);
-    void deps.scopeProgress.sync(row.id);
   }
-  // Pruning against the live ids is what bounds the map: a card that reaches a
-  // terminal status will never be synced again, so its fingerprint has no
-  // reader left. If one ever came back the next sync would just re-seed it.
-  deps.scopeProgress.prune(liveIds);
 }
 
 function releaseExpiredClaims(deps: ReconcilerDeps): void {

@@ -1,10 +1,8 @@
 // Type declarations for lib/skills-sync-diff.mjs
 
 export const STATE_FILE: string;
-export const CORE_SKILLS: string[];
-export const HOST_OWNED_SKILLS: readonly string[];
-export function isHostOwnedPath(repoPath: string): boolean;
-export const WORKFLOW_SKILLS: string[];
+export const EXCLUDED_SKILLS: readonly string[];
+export function isExcludedPath(repoPath: string): boolean;
 export interface SingleFileSpec {
   repoPath: string;
   stateKey: string;
@@ -12,10 +10,9 @@ export interface SingleFileSpec {
   optional?: boolean;
 }
 export const SINGLE_FILES: SingleFileSpec[];
-export const EXECUTION_ASSET_PREFIXES: string[];
 export function assertSingleFilePresent(
   entry: { sha: string } | undefined,
-  opts: { repoPath: string; optional?: boolean; log: (msg: string) => void },
+  opts: { repoPath: string; optional?: boolean; absentReason?: string; log: (msg: string) => void },
 ): void;
 export function walk(rootDir: string, dir?: string): Array<{ rel: string; abs: string }>;
 export function loadState(stateFile: string): Record<string, unknown>;

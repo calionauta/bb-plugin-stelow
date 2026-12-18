@@ -53,7 +53,6 @@ function assertMigratedSchema(db) {
     "research_strategy",
     "research_strategies",
     "explore_stage",
-    "split_from",
   ]) {
     const columns = new Set(db.prepare("PRAGMA table_info(cards)").all().map((row) => row.name));
     assert.equal(columns.has(name), true, `cards.${name} exists`);
@@ -65,8 +64,6 @@ function assertMigratedSchema(db) {
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
   for (const name of [
     "ask_contracts",
-    "split_proposals",
-    "verification_runs",
     "card_stage_events",
     "question_evidence",
     "card_claims",

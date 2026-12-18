@@ -6,7 +6,6 @@ import {
   ensureCardClaimsTables,
   liveClaimsForWorkspace,
 } from "../lib/card-claims.mjs";
-import { acquireScopeClaims } from "../lib/scope-claims.mjs";
 import { startReconciler } from "../server/runtime/reconciler.ts";
 
 const CARD_ROWS = [
@@ -55,16 +54,12 @@ function fixtureDb(rows = CARD_ROWS) {
 
 test("reconciler refreshes live cards, releases dead claims, and disposes its timer", () => {
   const db = fixtureDb();
-  const calls = { synced: [], scopes: [], pruned: [], notified: [], severity: 0, cleared: false };
+  const calls = { synced: [], notified: [], severity: 0, cleared: false };
   let scheduledTick;
   const reconciler = startReconciler({
     db,
     now: () => 10_000,
     syncThreadState: async (id) => { calls.synced.push(id); },
-    scopeProgress: {
-      sync: async (id) => { calls.scopes.push(id); },
-      prune: (ids) => { calls.pruned.push([...ids]); },
-    },
     maybeBumpSeverity: async () => { calls.severity += 1; },
     notifyClaimWaiters: async (workspace, files) => { calls.notified.push([workspace, files]); },
     onError: (phase, error) => { throw new Error(`${phase}: ${error}`); },
@@ -105,8 +100,6 @@ function assertLiveCardOnly(calls) {
     ["live"],
     "only the live card is synced; completed and blocked cards carry a thread but no work",
   );
-  assert.deepEqual(calls.scopes, ["live"], "the scope fingerprint is read for the live card alone");
-  assert.deepEqual(calls.pruned, [["live"]]);
   assert.deepEqual(calls.notified, [
     ["/repo", ["old.ts"]],
     ["/repo", ["done.ts"]],
@@ -126,7 +119,6 @@ function tickAt(db, nowMs) {
     db,
     now: () => nowMs,
     syncThreadState: async () => {},
-    scopeProgress: { sync: async () => {}, prune: () => {} },
     maybeBumpSeverity: async () => {},
     notifyClaimWaiters: async () => {},
     onError: (phase, error) => { throw new Error(`${phase}: ${error}`); },
@@ -144,16 +136,20 @@ function tickAt(db, nowMs) {
 
 const LEASE_TTL_MS = 60_000;
 
-function scopedClaim(db, nowMs, cardId = "holder", scopeId = "scope-a") {
-  return acquireScopeClaims(db, {
+function claim(db, nowMs, cardId, tag) {
+  const result = acquireWorkspaceClaims(db, {
     cardId,
-    batchId: "batch-1",
-    scopeId,
+    workspacePath: "/repo",
     files: ["src/a.ts"],
-    effectiveCheckout: "/repo",
+    scope: tag,
     ttlMs: LEASE_TTL_MS,
     nowMs,
   });
+  return { ...result, ok: result.conflicts.length === 0 };
+}
+
+function scopedClaim(db, nowMs, cardId = "holder", scopeId = "scope-a") {
+  return claim(db, nowMs, cardId, `batch-1::${scopeId}`);
 }
 
 test("a supervised holder's lease slides, so a scope outliving the TTL keeps its files", () => {
@@ -170,14 +166,7 @@ test("a supervised holder's lease slides, so a scope outliving the TTL keeps its
     assert.equal(row.expires_at, T0 + 40_000 + LEASE_TTL_MS, "the lease slid by its own length");
     assert.equal(row.acquired_at, T0, "renewal is not an acquisition");
     assert.equal(row.fencing, 1, "a renewal never moves the fencing epoch");
-    const foreign = acquireScopeClaims(db, {
-      cardId: "other",
-      batchId: "batch-2",
-      scopeId: "scope-b",
-      files: ["src/a.ts"],
-      effectiveCheckout: "/repo",
-      nowMs: T0 + LEASE_TTL_MS + 1,
-    });
+    const foreign = claim(db, T0 + LEASE_TTL_MS + 1, "other", "batch-2::scope-b");
     assert.equal(foreign.ok, false, "past the original TTL the file is still the holder's");
     assert.equal(foreign.conflicts.length, 1, "and the refusal names the contested file");
   } finally {
@@ -196,14 +185,7 @@ test("a holder the host stopped supervising is not renewed, and the takeover is 
     tickAt(db, T0 + 40_000);
     const row = db.prepare("SELECT expires_at FROM card_claims WHERE card_id = 'holder'").get();
     assert.equal(row.expires_at, T0 + LEASE_TTL_MS, "no renewal: the lease is left to run out");
-    const foreign = acquireScopeClaims(db, {
-      cardId: "other",
-      batchId: "batch-2",
-      scopeId: "scope-b",
-      files: ["src/a.ts"],
-      effectiveCheckout: "/repo",
-      nowMs: T0 + LEASE_TTL_MS + 1,
-    });
+    const foreign = claim(db, T0 + LEASE_TTL_MS + 1, "other", "batch-2::scope-b");
     assert.equal(foreign.ok, true, "the lapsed lease is takeable, which is what the TTL is for");
     assert.equal(foreign.stolen.length, 1, "the takeover is reported, never applied silently");
     assert.equal(foreign.stolen[0].previousHolder, "holder", "the report names the holder that lapsed");

@@ -1,13 +1,11 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { reviewExcerptRecords } from "../../lib/review-verdict.mjs";
 import { excerptMetricLine, summarizeExcerpts } from "../../lib/review-truncation.mjs";
-import { reworkMetricLine, summarizeRework } from "../../lib/rework-metrics.mjs";
-import type { CritiqueGapState } from "./critique-gap-state.js";
 import { readReviewFiles } from "./review-records.js";
 import type { WorkerCard } from "../workers-types.js";
 
 /**
- * The flow strip's reviewer and rework readings, over the finished cards.
+ * Reviewer and rework readings over the finished cards.
  *
  * The strip already shows where time went (`flow-metrics.ts`, pure over the
  * ledger). This adds the two readings that need the *files* a card left behind —
@@ -29,7 +27,6 @@ import type { WorkerCard } from "../workers-types.js";
 type Deps = {
   bb: BbPluginApi;
   getCard: (cardId: string) => WorkerCard | undefined;
-  critiqueGapState: (card: WorkerCard) => Promise<CritiqueGapState>;
   cardWorkspace: (card: WorkerCard) => Promise<{ path: string } | null>;
 };
 
@@ -55,8 +52,6 @@ export type FlowCoverage = {
 };
 
 async function coverageFor(deps: Deps, card: WorkerCard) {
-  const state = await deps.critiqueGapState(card).catch(() => null);
-  const rework = summarizeRework(state?.matched ? state.critiqueRounds : []);
   // The review records are kept, not reduced to counts: the coverage owner
   // decides the mode breakdown and the line, and handing it a count instead
   // would make the fleet line say something the records do not support.
@@ -67,15 +62,15 @@ async function coverageFor(deps: Deps, card: WorkerCard) {
     ),
   );
   return {
-    rounds: rework.rounds,
-    reworked: rework.reworked,
-    reworkedDescriptions: rework.reworkedDescriptions,
+    rounds: 0,
+    reworked: 0,
+    reworkedDescriptions: [] as string[],
     records,
   };
 }
 
 /**
- * Build the flow strip's coverage readings for a set of finished card ids.
+ * Build the coverage readings for a set of finished card ids.
  *
  * Fail-soft on every card: a card whose workspace is gone, or whose reviews
  * directory cannot be listed, contributes nothing and is not an error. The
@@ -101,19 +96,12 @@ export async function buildFlowCoverage(
     .sort();
   const coverage = summarizeExcerpts(perCard.flatMap((card) => card.records));
 
-  const reworkSummary = {
-    rounds: perCard.reduce((sum, card) => sum + card.rounds, 0),
-    comparable,
-    reworked,
-    rate: comparable > 0 ? reworked / comparable : null,
-    reworkedDescriptions: descriptions,
-  };
   return {
     rework: {
       cardsWithRounds: perCard.filter((card) => card.rounds > 0).length,
       comparable,
       reworked,
-      rate: reworkSummary.rate,
+      rate: null,
       descriptions,
     },
     reviews: {
@@ -123,7 +111,7 @@ export async function buildFlowCoverage(
     },
     // Rendered by the owners the CLI and the card call, so a fleet, a card and
     // a terminal print the same sentence for the same number.
-    reworkLine: reworkMetricLine(reworkSummary),
+    reworkLine: "",
     coverageLine: excerptMetricLine(coverage),
   };
 }

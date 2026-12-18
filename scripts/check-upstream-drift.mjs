@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchTreeBlobs } from "../lib/skills-sync-fetch.mjs";
 import {
-  EXECUTION_ASSET_PREFIXES, SINGLE_FILES, applyAllowlist, diffFileMaps, isHostOwnedPath,
+  EXCLUDED_SKILLS, SINGLE_FILES, applyAllowlist, diffFileMaps, isExcludedPath,
   localGitBlobSha, readPinnedStelowSource, readUpstreamForks, walk,
 } from "../lib/skills-sync-diff.mjs";
 
@@ -30,7 +30,6 @@ function collectRemoteMap(blobs) {
       continue;
     }
     if (SINGLE_FILES.some((spec) => spec.repoPath === path)) remote.set(path, sha);
-    if (EXECUTION_ASSET_PREFIXES.some((prefix) => path.startsWith(prefix))) remote.set(path, sha);
   }
   return remote;
 }
@@ -46,7 +45,7 @@ function collectLocalMap(remote) {
   for (const { rel, abs } of walk(skillsDir)) {
     const [skill] = rel.split("/");
     if (!skill.startsWith("stelow-")) continue;
-    if (isHostOwnedPath(`skills/${rel}`)) continue;
+    if (isExcludedPath(`skills/${rel}`)) continue;
     local.set(`skills/${rel}`, localGitBlobSha(abs));
   }
   for (const { repoPath, localRel, optional = false } of SINGLE_FILES) {
@@ -57,13 +56,6 @@ function collectLocalMap(remote) {
       continue;
     }
     local.set(repoPath, localGitBlobSha(abs));
-  }
-  const assetsDir = join(root, "data", "stelow-assets");
-  if (existsSync(assetsDir)) {
-    for (const { rel, abs } of walk(assetsDir)) {
-      const owned = EXECUTION_ASSET_PREFIXES.some((prefix) => rel.startsWith(prefix));
-      if (owned) local.set(rel, localGitBlobSha(abs));
-    }
   }
   return { local, missing };
 }
@@ -85,12 +77,7 @@ try {
   }
   const remote = collectRemoteMap(blobs);
   const { local, missing } = collectLocalMap(remote);
-  // An asset upstream deleted stays as a frozen local copy: the catalogs this
-  // host ships still name some of them. Extra-local assets are therefore not
-  // drift; a modified or missing one still is.
-  const diffs = [...missing, ...diffFileMaps(local, remote)].filter(
-    ({ path, kind }) => kind !== "extra-local" || !EXECUTION_ASSET_PREFIXES.some((prefix) => path.startsWith(prefix))
-  );
+  const diffs = [...missing, ...diffFileMaps(local, remote)].filter(({ path }) => !isExcludedPath(path));
   const { listed, unlisted, stale } = applyAllowlist(diffs, allowlist);
   for (const entry of listed) console.log(`  allowlisted ${entry.kind} ${entry.path} — ${entry.reason.slice(0, 80)}`);
   for (const path of stale) console.log(`  stale allowlist entry (drift healed upstream, drop it): ${path}`);

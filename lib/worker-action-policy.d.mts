@@ -12,7 +12,7 @@ export declare type WorkerActionCard = {
 export declare function isArchivedCard(card: WorkerActionCard): boolean;
 
 /** Whether a person has stopped this card on purpose. */
-export declare function isPausedCard(card: WorkerActionCard): boolean;
+
 
 export declare function stripArchivedResuscitation(
   previousStatus: string | null | undefined,
@@ -20,17 +20,12 @@ export declare function stripArchivedResuscitation(
 ): Record<string, unknown> | null | undefined;
 
 /** The same rule for `paused`, which a person owns and Resume leaves. */
-export declare function stripPausedResuscitation(
-  previousStatus: string | null | undefined,
-  fields: Record<string, unknown> | null | undefined,
-  leavePaused?: boolean,
-): Record<string, unknown> | null | undefined;
+
 
 /** Both rules together: what every card write choke point should call. */
 export declare function stripResuscitations(
   previousStatus: string | null | undefined,
-  fields: Record<string, unknown> | null | undefined,
-  options?: { leavePaused?: boolean },
+  fields: Record<string, unknown> | null | undefined
 ): Record<string, unknown> | null | undefined;
 
 export declare function workerActionPolicy(card: WorkerActionCard, needsAttention?: boolean): {

@@ -7,8 +7,7 @@ import { describeBulkDelete } from "../lib/bulk-delete-outcome.mjs";
 /**
  * Bulk delete of archived cards.
  *
- * The single-card delete already refuses anything not archived and already
- * refuses when a native run will not stop. The bulk version's own risk is
+ * The single-card delete already refuses anything not archived. The bulk version's own risk is
  * different: a loop that stops at the first refusal, or that reports a single
  * "done", would leave the reader believing a column is empty when it is not —
  * and there is no undo. So what is pinned here is the REPORTING: every id comes
@@ -39,7 +38,7 @@ function card(id, overrides = {}) {
     workspace_kind: "project",
     workspace_path: null,
     workspace_host_id: null,
-    kind: "build",
+    kind: "research",
     research_strategy: null,
     research_strategies: null,
     explore_stage: null,
@@ -113,21 +112,6 @@ test("one refused card does not cancel the rest, and is named with its reason", 
     false,
     "the refused card was never touched — no rows, no run files, no preset",
   );
-});
-
-test("a card whose native run will not stop is reported, not counted as deleted", async () => {
-  const { handlers } = deps(
-    { card_a: card("card_a"), card_b: card("card_b") },
-    { runWillNotStop: ["card_b"] },
-  );
-  const result = await handlers.deleteArchivedCards({ cardIds: ["card_a", "card_b"] });
-  assert.deepEqual(result.deleted, ["card_a"]);
-  assert.deepEqual(result.failed, [
-    {
-      cardId: "card_b",
-      error: "The native workflow could not be stopped; the card was not deleted.",
-    },
-  ]);
 });
 
 test("an unknown id is reported rather than thrown, so one bad id cannot abort the batch", async () => {

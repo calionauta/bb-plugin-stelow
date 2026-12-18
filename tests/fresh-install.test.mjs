@@ -22,12 +22,8 @@ for (const dir of manifest.bb.skills) {
   assert.equal(exists(dir), true, `manifest skills dir ${dir} is tracked`);
 }
 
-// Runtime reads from the unified plugin root (lib/plugin-paths.mjs):
-// the transitions marker, the helper script, the upstream version, the
-// strategy registry, and the About logo.
+// Runtime reads from the unified plugin root (lib/plugin-paths.mjs).
 for (const file of [
-  "skills/stelow-workflow-orchestrator/references/transitions.md",
-  "data/stelow",
   "data/stelow-package.json",
   "data/product-strategies.json",
   "assets/stelow-logo.png",

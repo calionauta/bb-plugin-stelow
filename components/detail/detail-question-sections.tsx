@@ -129,7 +129,7 @@ function LiveQuestionSection({
 }) {
   if (!questions[0]) return null;
   return (
-    <div id="execution-needs-input-questions" tabIndex={-1} className="space-y-2">
+    <div id="card-needs-input-questions" tabIndex={-1} className="space-y-2">
       <QuestionBatch
         cardId={cardId}
         mode="live"

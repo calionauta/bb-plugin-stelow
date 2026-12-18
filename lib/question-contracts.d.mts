@@ -14,7 +14,6 @@ export type QuestionContract = {
   receipt: string;
 };
 
-export function requiredForStage(input?: { stage?: string; reviewMode?: string | string[]; mode?: string; appetite?: string; explorationCount?: number; config?: Record<string, unknown>; kind?: QuestionContract["kind"] }): Array<Pick<QuestionContract, "id" | "kind" | "receipt"> & { reason?: string }>;
 
 /* merged from lib/ask-contracts.d.mts */
 type RunResult = { changes: number };
@@ -26,10 +25,7 @@ type Db = {
   transaction(fn: (...args: unknown[]) => unknown): (...args: unknown[]) => unknown;
 };
 export declare function normalizeQuestionText(text: unknown): string;
-export declare function validateAskContracts(
-  declarations: Array<{ contractId?: unknown } | null> | null | undefined,
-  checklist: Array<{ id?: unknown; kind?: unknown } | null> | null | undefined,
-): { ok: boolean; error: string | null };
+
 export declare function recordAskContracts(
   db: Db,
   rows: Array<{ id?: unknown; cardId?: unknown; question?: unknown; contractId?: unknown; askedAt?: unknown } | null> | null | undefined,
@@ -72,4 +68,3 @@ export declare function recordContrastAsks(
 ): { declarations: number; recorded: number };
 
 export const QUESTION_KINDS: readonly string[];
-export function loadQuestionContracts(): Array<Record<string, unknown> & { stage: string }>;

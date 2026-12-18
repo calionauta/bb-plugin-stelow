@@ -1,14 +1,11 @@
 import { cliUnknownResult } from "../cli-registry.js";
 import { createAnswerCommand, type AnswerDoors } from "./cli-answer.js";
 import { createAskCommand } from "./cli-ask.js";
-import { createDecideCommand } from "./cli-decide.js";
 import { createDelegatedCommands } from "./cli-draft.js";
 import { createDoneCommand } from "./cli-done.js";
 import { createFanOutCommand } from "./cli-fan-out.js";
-import { createHelperPassthroughCommands } from "./cli-helper-passthrough.js";
 import { createLogCommand } from "./cli-log.js";
 import { createReviewCommand } from "./cli-review.js";
-import { createSeedCommand } from "./cli-seed.js";
 import { createVerifyCommand } from "./cli-verify.js";
 import type { CliCommandFn, CliResult, CliRunContext } from "./cli-contract.js";
 import type { CliDeps } from "./cli-deps.js";
@@ -20,14 +17,11 @@ function commandTable(deps: CliDeps, doors: AnswerDoors): CliCommandFn[] {
   return [
     createAskCommand(deps),
     createAnswerCommand(deps, doors),
-    createSeedCommand(deps),
     createLogCommand(deps),
     createDoneCommand(deps),
-    ...createHelperPassthroughCommands(deps),
     createFanOutCommand(deps),
     createVerifyCommand(deps),
     createReviewCommand(deps),
-    createDecideCommand(deps),
     ...createDelegatedCommands(deps),
   ];
 }

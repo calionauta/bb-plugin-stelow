@@ -119,7 +119,6 @@ export const protocols = {
   commitStyle: "commit",
   interfacePick: "interface",
   doneProtocol: "done",
-  splitProtocol: "split",
 
   workflowIntro: "WORKFLOW_INTRO_SENTINEL",
 
