@@ -301,12 +301,7 @@ test("a respawn that loses the worker slot stops its orphan and keeps the winner
 // becomes a receipt comment naming the miss. Catches a reintroduced silent
 // catch on a worker send (other silent catches — best-effort stops, advisory
 // naming, the optional publication hook — are not worker sends).
-for (const file of [
-  "execution-reconcile.ts",
-  "execution-native-launch.ts",
-  "execution-lifecycle-resume.ts",
-  "workers-respawn.ts",
-]) {
+for (const file of ["workers-respawn.ts"]) {
   const source = serverFile(file);
   assert.doesNotMatch(
     source,

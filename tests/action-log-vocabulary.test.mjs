@@ -24,10 +24,7 @@ import {
   unclassifiedCardFields,
 } from "../lib/card-log-fields.mjs";
 import { rpcRefusalCause } from "../lib/rpc-refusal-cause.mjs";
-import { stageEntryCause } from "../lib/stage-entry-cause.mjs";
-import { STAGE_SEQUENCE } from "../lib/workflow-catalog.mjs";
 import { runPluginMigrations } from "../server/core-migrations.ts";
-import { CLI_EQUIVALENTS } from "../server/runtime/plugin-protocols.ts";
 
 // ── 1. a refusal is named, and every name is a legal cause ──────────────────
 //
@@ -59,33 +56,6 @@ test("an unrecognised refusal keeps the plain code", () => {
     assert.equal(cause, "rpc.refused", `${JSON.stringify(message)} does not invent a reason`);
     assert.equal(isActionCause(cause), true, "the fallback is still a legal cause");
   }
-});
-
-// ── 2. a stage row names its direction, from the catalog ────────────────────
-test("stage entry cause is derived from the catalog, never guessed", () => {
-  // Creation: there was no previous stage.
-  for (const from of [null, undefined, ""]) {
-    assert.equal(stageEntryCause(from, STAGE_SEQUENCE[0]), "stage.created");
-  }
-
-  // Completion wins over direction: "done" is outside the sequence, so a rule
-  // that consulted the index first would call this an advance or a back.
-  assert.equal(stageEntryCause(STAGE_SEQUENCE[0], "done"), "stage.completed");
-  assert.equal(stageEntryCause(STAGE_SEQUENCE.at(-1), "done"), "stage.completed");
-
-  // Two real catalog ids, so a reordered catalog cannot make this vacuous.
-  const early = STAGE_SEQUENCE[2];
-  const later = STAGE_SEQUENCE[10];
-  assert.notEqual(early, later);
-  assert.equal(stageEntryCause(early, later), "stage.advance", `${early} -> ${later} moves forward`);
-  assert.equal(stageEntryCause(later, early), "stage.back", `${later} -> ${early} is a regression`);
-
-  // An unknown id has no direction; guessing one would be a confident lie.
-  assert.equal(stageEntryCause(STAGE_SEQUENCE[0], "not-a-real-stage"), "stage.advance");
-  assert.equal(stageEntryCause("not-a-real-stage", STAGE_SEQUENCE[0]), "stage.advance");
-
-  // Staying put is not a regression.
-  assert.equal(stageEntryCause(later, later), "stage.advance");
 });
 
 // ── 3. every cards column is classified, against the migrated schema ────────
@@ -207,23 +177,4 @@ test("formatted duration shows the max, and the last only when they differ", () 
   assert.equal(formatActionDuration({ lastDurationMs: 12 }), " 12ms");
   assert.equal(formatActionDuration({}), "");
   assert.equal(formatActionDuration({ durationMs: null, lastDurationMs: null }), "");
-});
-
-// ── 5. the prompt names the one verb with no host equivalent ────────────────
-//
-// `scripts/stelow next` is the verb a worker reaches for first, and there is no
-// `bb stelow next`. The clause is the only thing stopping a model from
-// inventing it, so it is pinned by its stable phrases rather than its wording.
-test("the CLI clause maps scripts/stelow to help and forbids inventing a verb", () => {
-  assert.equal(typeof CLI_EQUIVALENTS, "string");
-  assert.match(
-    CLI_EQUIVALENTS,
-    /`scripts\/stelow <verb>` → `bb stelow <verb>` when `bb stelow help` lists it/,
-    "the mapping is defined by the help surface, not a second list",
-  );
-  assert.match(
-    CLI_EQUIVALENTS,
-    /Never invent (a )?`bb stelow <verb>`/,
-    "and it forbids inventing a verb that is not in bb stelow help",
-  );
 });

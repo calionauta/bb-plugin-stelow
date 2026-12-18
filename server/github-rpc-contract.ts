@@ -134,11 +134,6 @@ export const githubRpcContract = defineRpcContract({
     input: z.object({ id: z.string() }).strict(),
     output: z.object({ ok: z.boolean() }),
   },
-  postGithubCompletion: {
-    experimental_description: "Post a card completion summary back to its GitHub issue",
-    input: z.object({ cardId: z.string(), closeIssue: z.boolean().default(false) }).strict(),
-    output: z.object({ ok: z.boolean(), issueUrl: z.string().nullable(), error: z.string().nullable() }),
-  },
   createLinkedGithubIssue: {
     experimental_description: "Create a GitHub issue for a card and link it",
     input: z.object({ cardId: z.string(), repo: z.string().nullable().optional() }).strict(),

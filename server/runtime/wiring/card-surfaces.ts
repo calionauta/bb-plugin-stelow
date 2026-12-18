@@ -10,37 +10,22 @@
  * exists before the recovery that imports into it, and the execution layer
  * exists before the detail view that reports what it did.
  */
-import { PHASE_ENTRY_STAGES, WORKFLOW_STAGES } from "../../../lib/workflow-vocabulary.mjs";
-import {
-  discardConfirm,
-  discardEligibility,
-  discardTrail,
-} from "../../../lib/discard-policy.mjs";
 import { resetAutoContinue } from "../../../lib/auto-continue.mjs";
-import { buildContinueInput } from "../../../lib/worker-continuation.mjs";
 import { createCardsServer } from "../../cards.js";
-import { githubIssuesEnabled, type GithubAutomation } from "../../github-issues.js";
-import { githubUnavailableStatus } from "../../github-status.js";
 import { createWorkspacesRecovery } from "../../workspaces-recovery.js";
-import { cancelScopeBatchRun } from "../../scope-batch.js";
+import { createCardLifecycleHandlers } from "../card-lifecycle.js";
 import { createSharedCheckoutReader, listBbThreads } from "../shared-checkout.js";
 import { createCardDetailHandler } from "../card-detail.js";
 import { buildArtifactReviews, artifactReadDeps } from "./artifact-review-surface.js";
 import { createCardMutationHandlers } from "../card-mutations.js";
-import { cancelCardScopeBatches, createCardLifecycleHandlers } from "../card-lifecycle.js";
 import { createCardOperationsHandlers } from "../card-operations.js";
-import { createCardPauseHandlers } from "../card-pause.js";
-import { livePushShell } from "../../artifacts-publication-terminals.js";
 import { createCardPromotion } from "../card-promotion.js";
 import { createResearchTrackHandlers } from "../research-track-handlers.js";
 import { createCardCreator } from "./card-creator.js";
 import { detectMentionedFiles } from "../mentioned-files.js";
 import { recoveryNudge } from "../card-copy.js";
 import { cardAttachments } from "../card-files.js";
-import { EXPLORATORY_SCOPE } from "../exploratory-scope.js";
 import { IDLE_ATTENTION_MS } from "../attention-window.js";
-import { parseNextStages } from "../workflow-state.js";
-import { INTERFACE_PICK, SPLIT_REQUEST_NUDGE } from "../plugin-protocols.js";
 import type { RuntimeCore } from "../runtime-core.js";
 import type { ExecutionSurfaces } from "./execution-surfaces.js";
 
@@ -54,12 +39,11 @@ export type CardSurfaceDeps = {
    * layer is built after this one, so this is a call rather than a value: the
    * board's status column is asked per request, long after both are wired.
    */
-  githubAutomation: () => GithubAutomation | undefined;
 };
 
 export function createCardSurfaces(deps: CardSurfaceDeps) {
   const { core, execution } = deps;
-  const cards = buildCardsServer(core, deps.githubAutomation);
+  const cards = buildCardsServer(core);
   const workspacesRecovery = buildWorkspacesRecovery(core, cards);
   return {
     cards,
@@ -68,10 +52,7 @@ export function createCardSurfaces(deps: CardSurfaceDeps) {
     artifactReviews: buildArtifactReviews(core),
     sharedCheckoutExposure: buildSharedCheckoutExposure(core),
     cardMutations: buildCardMutations(core),
-    cardLifecycle: {
-      ...buildCardLifecycle(core, execution),
-      ...buildCardPause(core, execution),
-    },
+    cardLifecycle: buildCardLifecycle(core, execution),
     cardOperations: buildCardOperations(core),
     promoteCard: buildPromotion(core, workspacesRecovery),
     researchTrack: buildResearchTrack(core, cards),
@@ -86,7 +67,6 @@ export function createCardSurfaces(deps: CardSurfaceDeps) {
  */
 function buildCardsServer(
   core: RuntimeCore,
-  githubAutomation: () => GithubAutomation | undefined,
 ) {
   const { bb, db, now, presetServer } = core;
   const ERRORS = core.ERRORS;
@@ -100,12 +80,9 @@ function buildCardsServer(
       workspaceUnavailable: ERRORS.workspaceUnavailable,
     },
     idleAttentionMs: 90_000,
-    loadBoard: (projectId) => core.loadBoard(bb, projectId),
     // A board read must answer even when the automation is not there yet, so
     // the unavailable status is this feature's own, not a literal repeated
     // per caller. It never throws: the column is a column, not a gate.
-    githubStatus: async () => (await githubAutomation()?.githubStatus()) ?? githubUnavailableStatus(),
-    githubAutomationEnabled: githubIssuesEnabled,
     strategyList: core.strategyList,
     getReliablePreset: presetServer.getReliablePresetForBand,
     fetchPendingQuestions: core.fetchPendingQuestions,
@@ -179,13 +156,10 @@ function buildCardDetail(core: RuntimeCore, execution: ExecutionSurfaces) {
     resolveAskOptions: core.asks.resolveAskOptions,
     cardAttachments,
     detectMentionedFiles,
-    parseNextStages,
     getReliablePreset: presetServer.getReliablePresetForBand,
     strategyList: core.strategyList,
     flowTimes: core.ledger.flowTimesForCard,
-    verifiedHeadSha: core.ledger.verifiedHeadShaForCard,
     workers,
-    executionLifecycle: execution.executionLifecycle,
     stalenessForQuestions: core.stalenessForQuestions,
     ...artifactReadDeps(core),
     cardNotFound: core.ERRORS.cardNotFound,
@@ -217,34 +191,8 @@ function buildCardMutations(core: RuntimeCore) {
   });
 }
 
-/** The pause pair: the only two writers of the `paused` status. */
-function buildCardPause(core: RuntimeCore, execution: ExecutionSurfaces) {
-  const { bb, db, now, getCard } = core;
-  return createCardPauseHandlers({
-    db,
-    bb,
-    now,
-    getCard,
-    workers: core.workers,
-    stopOwnedRuns: execution.executionLifecycle.stopOwned,
-    cancelScopeBatches: cancelCardScopeBatches(db, (batchId, cardId, reason) => {
-      cancelScopeBatchRun(db, { batchId, cardId, reason });
-    }),
-    updateCard: core.updateCard,
-    releaseClaims: core.claims.releaseCardClaimsAndNotify,
-    logCardComment: core.ledger.logCardComment,
-    // The push read, so a pause during a `git push` refuses instead of stopping
-    // the worker over a live checkout write. `cardCheckout` is the same seam the
-    // publication panel uses to find the environment, so the two cannot disagree
-    // about which directory a push belongs to.
-    cardEnvironmentId: async (card) => (await core.seams.cardCheckout(card))?.environmentId ?? null,
-    livePushShell: (environmentId) => livePushShell(bb, environmentId),
-    errors: { cardNotFound: core.ERRORS.cardNotFound },
-  });
-}
-
 /** The lifecycle: archive, unarchive, and the discard confirmation behind them. */
-function buildCardLifecycle(core: RuntimeCore, execution: ExecutionSurfaces) {
+function buildCardLifecycle(core: RuntimeCore, _execution: ExecutionSurfaces) {
   const { bb, db, getCard, cardWorkspace, presetServer } = core;
   return createCardLifecycleHandlers({
     db,
@@ -253,25 +201,15 @@ function buildCardLifecycle(core: RuntimeCore, execution: ExecutionSurfaces) {
     cardWorkspace,
     workflowStateDir: core.workflowStateDir,
     workers: core.workers,
-    stopOwnedRuns: execution.executionLifecycle.stopOwned,
-    cancelScopeBatches: cancelCardScopeBatches(db, (batchId, cardId, reason) => {
-      cancelScopeBatchRun(db, { batchId, cardId, reason });
-    }),
     updateCard: core.updateCard,
     releaseClaims: core.claims.releaseCardClaimsAndNotify,
     removeCardPreset: presetServer.removeCardPreset,
     logCardComment: core.ledger.logCardComment,
-    runGitIn: core.git.runGitIn,
-    exploratoryScope: EXPLORATORY_SCOPE,
-    discardEvidence: core.git.discardEvidence,
-    discardEligibility,
-    discardConfirm,
-    discardTrail,
     errors: { cardNotFound: core.ERRORS.cardNotFound },
   });
 }
 
-/** The operations: nudge, continue, split, and the question the card asks. */
+/** The operations: nudge, restart, move, and restore. */
 function buildCardOperations(core: RuntimeCore) {
   const ERRORS = core.ERRORS;
   return createCardOperationsHandlers({
@@ -283,16 +221,9 @@ function buildCardOperations(core: RuntimeCore) {
     updateCard: core.updateCard,
     releaseClaims: core.claims.releaseCardClaimsAndNotify,
     recordStageEvent: core.ledger.recordStageEvent,
-    cardStageSlug: core.seams.cardStageSlug,
-    fetchPendingAsks: core.questions.fetchPendingAsks,
-    openExpiredQuestionIds: core.questions.openExpiredQuestionIds,
     logCardComment: core.ledger.logCardComment,
     resetAutoContinue,
-    buildNudge: (card) => recoveryNudge(card, INTERFACE_PICK),
-    buildContinueInput,
-    splitRequestNudge: SPLIT_REQUEST_NUDGE,
-    phaseEntryStages: PHASE_ENTRY_STAGES,
-    stagePhases: Object.fromEntries(WORKFLOW_STAGES.map(({ id, phase }) => [id, phase])),
+    recoveryNudge,
     errors: {
       cardNotFound: ERRORS.cardNotFound,
       cardArchived: ERRORS.cardArchived,

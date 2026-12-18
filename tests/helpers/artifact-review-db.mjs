@@ -3,7 +3,6 @@
 // columns this checkout actually has. A stub `prepare` would let a broken
 // schema pass here, which is the one shortcut these tests must not take.
 import Database from "better-sqlite3";
-import { ensureExecutionRunTable } from "../../lib/execution-run-ledger.mjs";
 import { runPluginMigrations } from "../../server/core-migrations.ts";
 
 export function freshDatabase() {
@@ -20,7 +19,6 @@ export function freshDatabase() {
     db,
     () => 1,
   );
-  ensureExecutionRunTable(db);
   return db;
 }
 

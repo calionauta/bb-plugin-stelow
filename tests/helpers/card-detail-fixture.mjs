@@ -83,7 +83,6 @@ export function detailDeps(row, overrides = {}) {
     getReliablePreset: () => ({ id: "p1", name: "Default", provider_id: "pi", model_id: "m1" }),
     strategyList: () => [],
     flowTimes: () => ({ leadMs: null, cycleMs: null }),
-    verifiedHeadSha: () => null,
     workers: { history: async () => [] },
     executionLifecycle: { detailList: () => [] },
     stalenessForQuestions: async () => new Map(),

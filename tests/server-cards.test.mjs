@@ -3,7 +3,6 @@ import test from "node:test";
 import { createCardsServer, createCardStore } from "../server/cards.ts";
 import { createCardInternal } from "../server/cards-create.ts";
 import { CARD_COLUMNS } from "../server/cards-create-persist.ts";
-import { buildBoardColumnFor } from "../lib/workflow-vocabulary.mjs";
 import { cardRpcContract } from "../server/card-rpc-contract.ts";
 
 const promptRules = {
@@ -16,7 +15,6 @@ const promptRules = {
   commitStyle: "commit",
   interfacePick: "pick",
   doneProtocol: "done",
-  splitProtocol: "split",
 
   workflowIntro: "WORKFLOW_INTRO_SENTINEL",
 
@@ -37,7 +35,7 @@ const card = {
   workspace_kind: "project",
   workspace_path: null,
   workspace_host_id: null,
-  kind: "build",
+  kind: "research",
   research_strategy: null,
   research_strategies: null,
   explore_stage: null,
@@ -124,7 +122,6 @@ test("list cards preserves project names and attention state", async () => {
   const result = await cards.handlers.listCards({ projectId: "proj_1", kind: null });
   assert.equal(result.cards[0].projectName, "Project");
   assert.equal(result.cards[0].needsAttention, false);
-  assert.equal(result.cards[0].scopeSummary.scopesTotal, 0);
   assert.equal(result.cards[0].readMissSince, null, "a card whose host is answering carries no read warning");
 });
 
@@ -190,16 +187,6 @@ for (const stored of ["archived", "completed", "pending", "draft"]) {
     );
   });
 }
-
-test("an archived card lands in the archived column, not a phase", async () => {
-  // The consequence, which is what a reader sees. `buildBoardColumnFor` reads the
-  // PROJECTED status, so a status mangled by the wrong reader moves the card to a
-  // live phase column and the board shows a finished card as work in progress.
-  const { cards } = harness({ status: "archived" });
-  const result = await cards.handlers.listCards({ projectId: "proj_1", kind: null });
-  assert.equal(result.cards[0].status, "archived");
-  assert.equal(buildBoardColumnFor(result.cards[0]), "archived");
-});
 
 // The file doors live in server/card-files.ts and are asked directly in
 // tests/server-card-files.test.mjs. This is the wiring half: the card server

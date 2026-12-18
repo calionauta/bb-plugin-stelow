@@ -158,8 +158,6 @@ test("createResearchCard and createExploreCard pin their track defaults", async 
   const research = firstCall(calls, "createCard")[1];
   assert.equal(research.kind, "research");
   assert.equal(research.intent, "investigate");
-  assert.equal(research.appetite, "Lean");
-  assert.equal(research.reviewMode, "Auto");
   assert.equal(research.strategy, "job-to-be-done");
   assert.equal(research.prompt, "How do we price?");
 });
@@ -179,11 +177,6 @@ test("createExploreCard pins the explore review chain and keeps the caller's cho
   const explore = firstCall(calls, "createCard")[1];
   assert.equal(explore.kind, "explore");
   assert.equal(explore.intent, "explore");
-  assert.equal(explore.appetite, "Complete");
-  assert.equal(
-    explore.reviewMode,
-    "Product Spec + Interface + Tech Review + Code Diff",
-  );
   assert.equal(explore.stageId, "plan-critique");
   assert.equal(explore.presetId, "preset_x");
   assert.equal(explore.start, true, "the deferred-start choice is the caller's");

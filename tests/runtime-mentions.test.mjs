@@ -51,33 +51,30 @@ function harness() {
 
 test("mention registration publishes exactly the workflow and file providers", () => {
   const { providers } = harness();
-  assert.deepEqual([...providers.keys()], ["workflow", "file"]);
+  assert.deepEqual([...providers.keys()], ["card", "file"]);
   assert.deepEqual(
     [...providers.values()].map(({ id, label, triggers }) => ({ id, label, triggers })),
     [
-      { id: "workflow", label: "Stelow workflows", triggers: ["@"] },
+      { id: "card", label: "Stelow cards", triggers: ["@"] },
       { id: "file", label: "Workspace files", triggers: ["@"] },
     ],
   );
 });
 
-test("workflow mentions include exploratory cards when the project board misses them", async () => {
+test("card mentions come from card rows, not the retired board read", async () => {
   const { providers, boardCalls } = harness();
-  const result = await providers.get("workflow").search({ query: "idea", projectId: "project-1" });
+  const result = await providers.get("card").search({ query: "idea", projectId: "project-1" });
   assert.deepEqual(result, [{
     id: "hash-1",
     title: "Exploratory idea",
-    subtitle: "Research · Pending · investigate",
+    subtitle: "Pending · investigate",
   }]);
-  assert.deepEqual(boardCalls, ["project-1"]);
+  assert.deepEqual(boardCalls, []);
 });
 
-test("workflow and file mention resolvers return the canonical context", async () => {
+test("card and file mention resolvers return the canonical context", async () => {
   const { providers } = harness();
-  const workflow = await providers.get("workflow").resolve("workflow-1");
-  assert.match(workflow.context, /Stelow workflow Build workflow/);
-  assert.match(workflow.context, /scope-1:pending/);
-  const card = await providers.get("workflow").resolve("card-1");
+  const card = await providers.get("card").resolve("card-1");
   assert.match(card.context, /Stelow card Exploratory idea/);
   const file = await providers.get("file").search({ query: "server", projectId: "project-1" });
   assert.deepEqual(file[0], { id: "src/server.ts", title: "server.ts", subtitle: "src/server.ts" });

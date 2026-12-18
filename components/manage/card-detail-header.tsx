@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { CardStatusPills } from "../dashboard/build-status-pills";
+import { CardStatusPills } from "../dashboard/card-status-pills";
 import { CardActionsMenu, type ManageCardState } from "./card-actions-menu";
 import { cardTitle } from "../../lib/card-naming.mjs";
 
@@ -127,9 +127,7 @@ function HeaderBreadcrumb({ card, statusTone }: {
 
 /** The lifecycle handlers a card header passes down unchanged. */
 type CardHandlers = {
-  onRestartFresh: () => void;
   onArchive: () => void;
-  onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
 };

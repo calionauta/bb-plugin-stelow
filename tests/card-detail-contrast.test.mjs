@@ -13,7 +13,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderContrastArtifact } from "../lib/contrast-artifact.mjs";
-import { ensureExecutionRunTable } from "../lib/execution-run-ledger.mjs";
 import { questionPremises } from "../lib/question-contracts.mjs";
 import { runPluginMigrations } from "../server/core-migrations.ts";
 import { createCardDetailHandler } from "../server/runtime/card-detail.ts";
@@ -41,9 +40,6 @@ function freshDatabase() {
     db,
     () => 1,
   );
-  // The run ledger creates its own table at startup rather than in the core
-  // migrator, and the detail reads it for the native-run line.
-  ensureExecutionRunTable(db);
   return db;
 }
 

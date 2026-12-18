@@ -7,7 +7,9 @@ import { LinkedDiscussionSection } from "../github/github-linked-discussion";
 import type { ExploreCard, ExploreDetail } from "./explore-detail-types";
 import type { InboxEventItem } from "./inbox-event-banner";
 import { useInboxEventFocus } from "./inbox-event-banner";
+import { exploreResultArtifact } from "../../lib/explore-handoff.mjs";
 import { useExploreDetailState } from "./use-explore-detail-state";
+import { useExploreResultThread } from "./use-explore-result-thread";
 
 const RESTART_DESCRIPTION =
   "Stops the running worker and starts a fresh one on this card's preset, " +
@@ -24,6 +26,8 @@ type ExploreDetailBodyProps = {
 
 export function ExploreDetailBody({ cardId, inboxEventId, inboxEvent, card, detail, onChanged }: ExploreDetailBodyProps) {
   const state = useExploreDetailState(cardId, card.status, onChanged);
+  const openResult = useExploreResultThread(card);
+  const resultArtifact = exploreResultArtifact(detail?.artifacts, card.exploreStage);
   useInboxEventFocus(inboxEventId, inboxEvent, state.inboxEventRef);
   const stageLabel = card.exploreStage
     ? state.stages.find((entry) => entry.id === card.exploreStage)?.label ?? card.exploreStage
@@ -41,10 +45,25 @@ export function ExploreDetailBody({ cardId, inboxEventId, inboxEvent, card, deta
             stageLabel={stageLabel}
             state={state}
             onChanged={onChanged}
+            onOpenResult={resultArtifact ? () => openResult(resultArtifact) : null}
           />
           <LinkedDiscussionSection cardId={cardId} />
         </div>
       </div>
+      <ExploreDetailDialogs cardId={cardId} state={state} onChanged={onChanged} />
+    </div>
+  );
+}
+
+type ExploreDetailDialogsProps = {
+  cardId: string;
+  state: ReturnType<typeof useExploreDetailState>;
+  onChanged: () => void;
+};
+
+function ExploreDetailDialogs({ cardId, state, onChanged }: ExploreDetailDialogsProps) {
+  return (
+    <>
       <ConfirmActionDialog
         open={state.restartWorkerOpen}
         onOpenChange={state.setRestartWorkerOpen}
@@ -69,6 +88,6 @@ export function ExploreDetailBody({ cardId, inboxEventId, inboxEvent, card, deta
         mode={state.viewerFile?.mode}
         onCommented={onChanged}
       />
-    </div>
+    </>
   );
 }

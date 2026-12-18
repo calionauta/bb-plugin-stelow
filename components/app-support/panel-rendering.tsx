@@ -75,14 +75,14 @@ export function renderCardRoute(
     );
   }
   if (route.kind === "bare-card") {
-    return <BareCardRoute cardId={route.cardId} eventId={route.eventId} executionRunId={route.executionRunId} {...shared} />;
+    return <BareCardRoute cardId={route.cardId} eventId={route.eventId} {...shared} />;
   }
   if (route.kind === "card") {
     return (
       <StelowCardDetail
         cardId={route.cardId}
         eventId={route.eventId}
-        executionRunId={route.executionRunId}
+       
         backTrack={route.origin}
         {...shared}
       />

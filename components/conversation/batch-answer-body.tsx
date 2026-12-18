@@ -11,25 +11,18 @@ import { BatchOptionList } from "./batch-options";
 import { boundaryOptions } from "./boundary-question-frame";
 import { submitBlockReason } from "../../lib/question-presentation.mjs";
 import { incompleteBatchReason } from "../../lib/question-presentation.mjs";
-import { SPLIT_KEEP_LABEL } from "../../lib/split-proposal.mjs";
 import type { BatchItem, OpenArtifactHandler } from "./batch-types";
 import type { questionCopy } from "../../lib/question-presentation.mjs";
 
 type Copy = ReturnType<typeof questionCopy>;
 
-const NOTICE_CLASS =
-  "rounded-md border border-border bg-background/50 p-2 text-[13px] leading-6 "
-  + "text-muted-foreground";
-
 /** The local needs-note refusal. It keeps amber because it names the one
- * blocking condition and the exit; the split reminder below is a status, not a
- * warning, so it takes the neutral surface. */
+ * blocking condition and the exit. */
 const BLOCKED_CLASS =
   "text-[13px] leading-6 text-amber-700 dark:text-amber-300";
 
 /** The subset of the stepper's selection state the answer controls read. */
 export type AnswerBodyState = {
-  isSplitProposal: boolean;
   selected: Record<string, string[]>;
   custom: Record<string, string>;
   skipped: Set<string>;
@@ -53,8 +46,7 @@ const INPUT_CLASS =
   + "bg-background/60 px-2 text-[15px] font-normal text-foreground placeholder:text-muted-foreground";
 
 // Free-text note: composes with a picked option (the note travels with the
-// decision) and doubles as a standalone custom answer when nothing is
-// picked — except on split proposals, where pick and text stay exclusive.
+// decision) and doubles as a standalone custom answer when nothing is picked.
 export function BatchCustomInput({
   copy,
   value,
@@ -132,7 +124,6 @@ function CustomAndSkip({
   copy: Copy;
   allowSkip: boolean;
 }) {
-  if (sel.isSplitProposal) return null;
   const missingNote = submitBlockReason(
     [current],
     { [current.id]: sel.selected[current.id] ?? [] },
@@ -168,7 +159,6 @@ export function BatchAnswerBody({
   copy,
   allowSkip,
   error,
-  splitNotice,
   onOpenArtifact,
 }: {
   cardId?: string;
@@ -177,7 +167,6 @@ export function BatchAnswerBody({
   copy: Copy;
   allowSkip: boolean;
   error: string | null;
-  splitNotice: { text: string } | null;
   onOpenArtifact?: OpenArtifactHandler;
 }) {
   // A reaction boundary withholds its options, so the list is decided once
@@ -185,47 +174,22 @@ export function BatchAnswerBody({
   const shown: BatchItem = { ...current, options: boundaryOptions(current) };
   return (
     <>
-      {sel.isSplitProposal
-        ? (
-          <p className={NOTICE_CLASS}>
-            Choose deliveries or <strong>Keep as one card</strong> — not both.
-          </p>
-        )
-        : null}
       <BatchOptionList
         cardId={cardId}
         current={shown}
-        isSplitProposal={sel.isSplitProposal}
-        splitKeepLabel={SPLIT_KEEP_LABEL}
         selected={sel.selected}
         onPick={sel.pick}
         onOpenArtifact={onOpenArtifact}
       />
       <CustomAndSkip sel={sel} current={current} copy={copy} allowSkip={allowSkip} />
-      <AnswerStatus splitNotice={splitNotice} error={error} />
+      <AnswerStatus error={error} />
     </>
   );
 }
 
-/** The split reminder plus any submit error, below the options. Split from
- * the answer body because status rendering is not answer rendering, and the
- * body file sits at its size budget. */
-function AnswerStatus({ splitNotice, error }: {
-  splitNotice: { text: string } | null;
-  error: string | null;
-}) {
-  return (
-    <>
-      {splitNotice
-        ? (
-          <p role="status" className="rounded-md border border-primary/40 bg-primary/10 p-2 text-[13px] leading-6 text-foreground">
-            {splitNotice.text}
-          </p>
-        )
-        : null}
-      {error ? <p role="alert" className="text-[13px] text-destructive">{error}</p> : null}
-    </>
-  );
+/** Any submit error below the options. */
+function AnswerStatus({ error }: { error: string | null }) {
+  return error ? <p role="alert" className="text-[13px] text-destructive">{error}</p> : null;
 }
 
 function FooterReason({ blockReason, incompleteReason }: {

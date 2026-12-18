@@ -40,7 +40,7 @@ export type CardPreset = {
   name: string;
 } | null;
 
-// One composer for every creation dialog — build, research, explore differ
+// One composer for every creation dialog — research and explore differ
 // only in placeholder and draft key, never in wiring.
 export function CreateCardComposer({ seedProjectId, preset, seededEnvironment, prompt, placeholder, draftKey, onSubmit }: {
   seedProjectId: string | null;

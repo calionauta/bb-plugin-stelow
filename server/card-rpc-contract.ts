@@ -4,27 +4,9 @@ import { gateClockFields } from "./gate-clock-schema.js";
 import {
   answerResultSchema,
   cardStatusSchema,
-  scopeSummarySchema,
-  workflowSchema,
 } from "./contracts.js";
 
 export const cardRpcContract = {
-  board: {
-    experimental_description: "Research and Explore boards, cards, and GitHub status for one project",
-    input: z.object({ projectId: z.string().nullable() }).strict(),
-    output: z.object({
-      rootPath: z.string().nullable(),
-      workflows: z.array(workflowSchema),
-      error: z.string().nullable(),
-      githubStatus: z.object({
-        ok: z.boolean(),
-        pluginAvailable: z.boolean(),
-        ghOk: z.boolean(),
-        repos: z.array(z.object({ repo: z.string(), projectId: z.string().nullable() })),
-      }),
-      githubAutomationEnabled: z.boolean(),
-    }),
-  },
   projects: {
     experimental_description: "Projects BB knows, for board and card pickers",
     input: NO_INPUT,
@@ -79,7 +61,6 @@ export const cardRpcContract = {
           researchPlan: z.string().nullable(),
           exploreStage: z.string().nullable(),
           status: cardStatusSchema,
-          stage: z.string(),
           workerThreadId: z.string().nullable(),
           activity: z.enum(["idle", "running", "awaiting-answer", "error", "held"]),
           lastError: z.string().nullable(),
@@ -90,30 +71,12 @@ export const cardRpcContract = {
           readMissSince: z.number().nullable(),
           needsAttention: z.boolean(),
           hasPendingReview: z.boolean(),
-          // Why the card's NEWEST host run failed, or null. Carried BESIDE
-          // `activity`, never inside it: it is a fact about the run ledger, not a
-          // verdict about the card's thread, and the board renders it in the same
-          // failure slot as the worker's own error rather than as a second chip.
-          runFailure: z
-            .object({
-              label: z.string(),
-              detail: z.string(),
-            })
-            .nullable(),
-          integrationPending: z.object({
-            state: z.enum(["unpublished", "local", "unmerged"]),
-            label: z.string(),
-            detail: z.string(),
-          }).nullable(),
           presetName: z.string().nullable(),
           presetProviderId: z.string().nullable(),
           presetModelId: z.string().nullable(),
           updatedAt: z.number(),
           ...gateClockFields,
           stallCount: z.number(),
-          scopeSummary: scopeSummarySchema,
-          doingNow: z.array(z.string()),
-          executingScope: z.string().nullable(),
         }),
       ),
     }),
@@ -155,38 +118,6 @@ export const cardRpcContract = {
       failures: z.array(z.string()),
       evidence: z.string().nullable(),
       label: z.string().nullable(),
-    }),
-  },
-  gapSummary: {
-    experimental_description: "Execution-critique gaps: totals, pending scopes, lead and cycle time",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      matched: z.boolean(),
-      total: z.number(),
-      fixed: z.number(),
-      documented: z.number(),
-      escalated: z.number(),
-      items: z.array(z.object({ description: z.string(), resolution: z.string(), scopeStatus: z.string().nullable() })),
-      pendingScopes: z.number(),
-      unscoped: z.number(),
-      leadMs: z.number().nullable(),
-      cycleMs: z.number().nullable(),
-      done: z.boolean(),
-      // The per-round findings, so the card can show rework without the metric
-      // being re-derived in the UI. Empty when no critique is matched, which the
-      // rework owner reads as "not measured" rather than "nothing reworked".
-      rounds: z.array(z.array(z.object({ description: z.string(), resolution: z.string() }))),
-      // The card's review coverage, already parsed, so the UI reads the same
-      // numbers the CLI and the flow strip do. Empty means "no readable
-      // reviews", which the owner reads as not-measured rather than "all whole".
-      reviews: z.array(z.object({
-        excerpt: z.object({
-          selected: z.string(),
-          truncated: z.boolean(),
-          sentChars: z.number().nullable(),
-          originalChars: z.number().nullable(),
-        }),
-      })),
     }),
   },
   flowMetrics: {
@@ -303,15 +234,6 @@ export const cardRpcContract = {
       // host SDK exposes no operator identity, so this is the whole receipt
       // (lib/card-acceptance.mjs).
       acceptedAt: z.number().nullable(),
-    }),
-  },
-  draftDoneComment: {
-    experimental_description: "Draft a GitHub completion note with the cheap generation preset",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      ok: z.boolean(),
-      draft: z.string().nullable(),
-      error: z.string().nullable(),
     }),
   },
   catchUp: {

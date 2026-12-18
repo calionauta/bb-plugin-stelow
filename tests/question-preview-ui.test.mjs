@@ -32,8 +32,6 @@ function renderPreview(preview) {
       multiple: false,
       options: [{ label: "Wireframe option", description: "Trade-off.", preview, artifact: null }],
     },
-    isSplitProposal: false,
-    splitKeepLabel: "",
     selected: {},
     onPick: () => {},
   }));

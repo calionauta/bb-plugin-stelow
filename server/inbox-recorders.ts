@@ -35,7 +35,7 @@ export function createQuestionSync(ctx: InboxQuestionContext) {
     cardId: string,
     interactionIds: string[],
     occurredAt = ctx.now(),
-    question: { summary?: string | null; count?: number | null; kind?: string | null } = {},
+    question: { summary?: string | null; count?: number | null } = {},
   ) => {
     // explicitEmpty: every caller of this wrapper verified its read first —
     // question-inbox returns null (skip) on a failed poll rather than [],
@@ -49,7 +49,6 @@ export function createQuestionSync(ctx: InboxQuestionContext) {
       summary: QUESTION_WAITING_SUMMARY,
       questionSummary: question.summary ?? null,
       questionCount: question.count ?? null,
-      questionKind: question.kind === "split" ? "split" : null,
       explicitEmpty: true,
     });
     const fields = ["inserted", "resolved", "reopened", "pausedSuperseded"] as const;

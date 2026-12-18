@@ -87,10 +87,6 @@ test("each research flavor states what changed about this run", () => {
   assert.match(researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "initial" }), /fresh research task/);
   assert.match(researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "append" }), /APPEND a new ### section/);
   assert.match(researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "restart" }), /CONTINUE the research/);
-  assert.match(
-    researchWorkerPrompt({ ...RESEARCH_BASE, flavor: "reseed" }),
-    /start the research over with a fresh research-index\.md/,
-  );
 });
 
 test("a previous worker thread is offered as context only when there is one", () => {
@@ -103,14 +99,14 @@ test("a previous worker thread is offered as context only when there is one", ()
   assert.ok(!exploreWorkerPrompt(EXPLORE_BASE).includes("Previous worker thread"));
 });
 
-test("the explore prompt pins one artifact file and forbids the build pipeline", () => {
+test("the explore prompt pins one artifact file and forbids the retired stage machine", () => {
   const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
   const prompt = exploreWorkerPrompt(EXPLORE_BASE);
   assert.match(prompt, /<state-dir>\/<artifact>/);
   assert.match(prompt, /stage: explore/);
   assert.match(prompt, /one technique, one artifact, no pipeline or stage machine/);
   assert.match(prompt, /a would-be gate resolves via ask/, "the no-gates rule survives its trim");
-  assert.match(prompt, /Do NOT run stelow-workflow-entry/);
+  assert.match(prompt, /no pipeline or stage machine/);
   assert.match(prompt, /label: <stage>/);
   assert.match(
     prompt,
@@ -138,8 +134,6 @@ test("the explore prompt preserves its standalone restart and artifact contract"
   const { exploreWorkerPrompt } = createTrackPrompts(PROTOCOLS);
   const restarted = exploreWorkerPrompt({ ...EXPLORE_BASE, flavor: "restart" });
   assert.match(restarted, /CONTINUE — do not start over unless it is empty/);
-  const reseeded = exploreWorkerPrompt({ ...EXPLORE_BASE, flavor: "reseed" });
-  assert.match(reseeded, /run the stage again from scratch/);
   const withThread = exploreWorkerPrompt({ ...EXPLORE_BASE, previousThreadId: "thr_explore" });
   assert.match(withThread, /If the artifact is thin/);
   assert.match(withThread, /bb thread output thr_explore/);

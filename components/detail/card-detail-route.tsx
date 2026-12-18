@@ -26,7 +26,6 @@ type CardKind = "research" | "explore";
 type CardDetailProps = {
   cardId: string;
   eventId: string | null;
-  executionRunId: string | null;
   backTrack: StelowTrack;
   navigate: Navigate;
   intentLabels: Record<string, string>;
@@ -44,7 +43,6 @@ function CardRouteSkeleton() {
 export function StelowCardDetail({
   cardId,
   eventId,
-  executionRunId,
   backTrack,
   navigate,
   intentLabels,
@@ -54,7 +52,6 @@ export function StelowCardDetail({
     <CardDetailBody
       cardId={cardId}
       inboxEventId={eventId}
-      executionRunId={executionRunId}
       onClose={back}
       onBack={back}
       intentLabels={intentLabels}
@@ -67,7 +64,6 @@ type BareCardRouteProps = Omit<CardDetailProps, "backTrack">;
 export function BareCardRoute({
   cardId,
   eventId,
-  executionRunId,
   navigate,
   intentLabels,
 }: BareCardRouteProps) {
@@ -92,7 +88,6 @@ export function BareCardRoute({
     <StelowCardDetail
       cardId={cardId}
       eventId={eventId}
-      executionRunId={executionRunId}
       backTrack={trackOfCard({ kind })}
       navigate={navigate}
       intentLabels={intentLabels}
@@ -140,7 +135,6 @@ export function CardDrawerAdapter({
     <CardDetailBody
       cardId={cardId}
       inboxEventId={null}
-      executionRunId={null}
       onClose={() => { /* host tab close */ }}
       intentLabels={intentLabels}
     />

@@ -4,7 +4,7 @@ import {
   researchVerifyReport,
   researchVerifyText,
 } from "../../../lib/research-artifacts.mjs";
-import { isArchivedCard, isPausedCard } from "../../../lib/worker-action-policy.mjs";
+import { isArchivedCard } from "../../../lib/worker-action-policy.mjs";
 import { planLine, planPending } from "../../../lib/research-plan.mjs";
 import {
   ERR_CARD_ARCHIVED,
@@ -20,16 +20,6 @@ import type { ResearchReadiness } from "../research-artifacts.js";
 import type { WorkerCard } from "../../workers-types.js";
 
 const USAGE = "Usage: bb stelow done [--card <card_id>]";
-
-/**
- * Why `done` must refuse a paused card, or null.
- *
- * Completion is terminal: a worker that finishes a card a person paused between
- * the spawn and this call would make Resume impossible (`paused` is not
- * `archived`, so `stripArchivedResuscitation` does not cover it).
- */
-export const PAUSED_DONE_REFUSAL =
-  "This card is paused — Resume it to continue from its stage; `done` would finish a card nobody resumed.";
 
 /** Explicit completion commit for the two single-stage tracks. The worker
  * declares done; the host verifies in code: research/explore only with a
@@ -49,8 +39,6 @@ export function createDoneCommand(deps: CliDeps): CliCommandFn {
     if (!card) return unknownCard(scanned.cardId);
     if (isArchivedCard(card))
       return { exitCode: 1, stderr: ERR_CARD_ARCHIVED };
-    if (isPausedCard(card))
-      return { exitCode: 1, stderr: PAUSED_DONE_REFUSAL };
     const pending = await deps
       .pendingQuestions(card.worker_thread_id)
       .catch(() => null);
@@ -97,20 +85,6 @@ function announceCompletion(
   );
 }
 
-/** A required review policy means the deliverable must have a passing review
- * covering the current fingerprint. */
-async function reviewPolicyRefusal(
-  deps: CliDeps,
-  card: WorkerCard,
-  fingerprint: string | null,
-  what: string,
-): Promise<string | null> {
-  if (deps.reviewPolicy().mode !== "required") return null;
-  const covered = await deps.passingReviewCovers(card, fingerprint).catch(() => false);
-  if (covered) return null;
-  return `Review policy is required: no passing review covers the current ${what} — run \`bb stelow review\`, then run done again.`;
-}
-
 /** The plan guard, at completion and nowhere else: a card that still owes
  * rounds is not unfinished research, and its index is perfectly readable — so
  * the refusal names the rounds instead of the artifact. */
@@ -136,13 +110,6 @@ async function doneResearch(deps: CliDeps, card: WorkerCard): Promise<CliResult>
     return { exitCode: 1, stderr: "Unable to read card state — retry done." };
   const verified = researchVerifyGate(deps, card, readiness);
   if (verified) return verified;
-  const reviewRefusal = await reviewPolicyRefusal(
-    deps,
-    card,
-    readiness.fingerprint,
-    "index",
-  );
-  if (reviewRefusal) return { exitCode: 1, stderr: reviewRefusal };
   completeCard(deps, card.id);
   await deps.releaseCardClaims(card.id);
   announceCompletion(deps, card.id, {
@@ -195,13 +162,6 @@ async function doneExplore(deps: CliDeps, card: WorkerCard): Promise<CliResult> 
     }));
   const verified = exploreVerifyGate(card, artifact);
   if (verified) return verified;
-  const reviewRefusal = await reviewPolicyRefusal(
-    deps,
-    card,
-    artifact.fingerprint,
-    "artifact",
-  );
-  if (reviewRefusal) return { exitCode: 1, stderr: reviewRefusal };
   completeCard(deps, card.id);
   await deps.releaseCardClaims(card.id);
   announceCompletion(deps, card.id, {

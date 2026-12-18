@@ -91,10 +91,6 @@
       "TEXT"
     ],
     [
-      "split_from",
-      "TEXT"
-    ],
-    [
       "read_miss_since",
       "INTEGER"
     ],

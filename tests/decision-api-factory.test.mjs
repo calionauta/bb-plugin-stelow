@@ -63,7 +63,6 @@ try {
     .map((row) => row.name);
   assert.ok(tables.includes("decision_api_config"));
   assert.ok(tables.includes("decision_points"));
-  assert.ok(tables.includes("review_policy"));
   assert.ok(
     db
       .prepare("PRAGMA table_info(decision_api_config)")
@@ -192,18 +191,6 @@ try {
     "runtime judgments fill omitted route fields from shared settings",
   );
   assert.equal(events.at(-1).name, "board-changed");
-
-  // Review policy is one owned singleton with a typed RPC surface.
-  assert.deepEqual(await api.handlers.getReviewPolicy(), { mode: "off" });
-  assert.deepEqual(await api.handlers.setReviewPolicy({ mode: "required" }), {
-    ok: true,
-    error: null,
-  });
-  assert.deepEqual(api.reviewPolicy(), { mode: "required" });
-  assert.deepEqual(events.at(-1), {
-    name: "board-changed",
-    payload: { reviewPolicy: "required" },
-  });
 
   // The operator kill switch blocks both persistence and execution before an
   // injected judge or outbound API could spend a turn.

@@ -4,4 +4,4 @@ import type { ExploreContract } from "./artifact-contracts.mjs";
 export declare const OPTION_STEMS: string[];
 export declare const EXPLORE_CONTRACTS: ExploreContract[];
 export declare function contractForExplore(stageId: unknown): ExploreContract | null;
-export declare function contractForBuildArtifact(filePath: unknown, content: unknown): ExploreContract | null;
+

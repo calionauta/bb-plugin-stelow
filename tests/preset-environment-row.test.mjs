@@ -39,7 +39,7 @@ function loadPresetRow() {
     "components/settings/preset-manager-preset-row.tsx",
     "PresetManagerPresetRow",
     {
-      "../dashboard/build-status-pills": { Pill },
+      "../dashboard/card-status-pills": { Pill },
       "@/components/ui/button": {
         Button: (props, ...children) => ({ type: "button", props, children }),
       },

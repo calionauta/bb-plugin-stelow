@@ -62,31 +62,10 @@ export type CliDeps = {
     workflowId: string,
     dirHash: string,
   ) => Promise<string | null>;
-  ensureProjectArtifacts: (
-    rootPath: string,
-    stateDir: string | null,
-    requireOwnedState: boolean,
-  ) => Promise<string | null>;
-  runHelper: (
-    args: string[],
-    cwd: string,
-    stateDir?: string,
-  ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
-  seedWorkflow: (
-    rootPath: string,
-    workflowId: string,
-    name: string,
-    intent: string,
-  ) => Promise<{ error: string | null; statePath: string | null }>;
   spawnDisposable: (
     args: Parameters<BbPluginApi["sdk"]["threads"]["spawn"]>[0],
     site: string,
   ) => Promise<{ id: string }>;
-  cardStageSlug: (card: WorkerCard) => Promise<string | null>;
-  passingReviewCovers: (
-    card: WorkerCard,
-    fingerprint: string | null,
-  ) => Promise<boolean>;
   /** `null` is UNKNOWN: the ask read failed, and `done` must not close a card
    * over a question it could not see. */
   pendingQuestions: (threadId: string | null) => Promise<PendingQuestions | null>;
@@ -94,9 +73,6 @@ export type CliDeps = {
   /** The card question wait, resolved from the plugin setting at call time. */
   askTimeoutMs: () => Promise<number>;
   openExpiredQuestionIds: (cardId: string) => string[];
-  askContractChecklist: (
-    cardId: string,
-  ) => Promise<Array<{ id: string; kind: string }> | null>;
   snapshotQuestionEvidence: (
     cardId: string,
     optionArtifacts: Array<{ artifact: { path: string } | null }>,
@@ -112,15 +88,10 @@ export type CliDeps = {
   releaseCardClaims: (cardId: string) => Promise<void>;
   workers: Workers;
   presets: PresetServer;
-  reviewPolicy: () => { mode: string };
   draftingCommand: (
     argv: string[],
     threadId?: string,
   ) => Promise<CliResult | null>;
-  scopeCommand: (
-    argv: string[],
-    ctx: CliRunContext,
-  ) => Promise<CliResult>;
   runInspection: (
     argv: string[],
     context: CliRunContext,

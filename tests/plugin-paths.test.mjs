@@ -5,14 +5,13 @@ import { join } from "node:path";
 import { resolvePluginRoot } from "../lib/plugin-paths.mjs";
 
 // Regression: managed installs run dist/server.js, so import.meta.url points
-// at dist/ and every skills/* read 404s (ENOENT on transitions.md at card
-// creation). The root must resolve to wherever transitions.md lives.
+// at dist/ and the root must climb to the layout marker.
 const root = mkdtempSync(join(tmpdir(), "stelow-paths-test-"));
 try {
-  const marker = ["skills", "stelow-workflow-orchestrator", "references", "transitions.md"];
+  const marker = ["package.json"];
   mkdirSync(join(root, "dist"), { recursive: true });
   mkdirSync(join(root, ...marker.slice(0, -1)), { recursive: true });
-  writeFileSync(join(root, ...marker), "# transitions");
+  writeFileSync(join(root, ...marker), "{}");
 
   // Source layout: entry dir already holds the marker.
   assert.equal(resolvePluginRoot(root), root, "source layout resolves to itself");

@@ -4,7 +4,7 @@ import {
   unregisteredSubstepPaths,
 } from "../lib/research-rounds.mjs";
 import { createResearchArtifactRuntime } from "../server/runtime/research-artifacts.ts";
-import { listNestedFiles } from "../server/runtime/board-read.ts";
+import { listNestedFiles } from "../server/runtime/file-walk.ts";
 
 /**
  * Registration is not a licence.

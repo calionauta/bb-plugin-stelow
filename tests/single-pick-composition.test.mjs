@@ -37,10 +37,5 @@ assert.doesNotMatch(
   /setCustom/,
   "single-select pick path never touches custom text",
 );
-assert.match(
-  conversation,
-  /if \(value\.trim\(\) && isSplitQuestion\(question\)\) setSelected/,
-  "typing custom text clears picks only for split questions",
-);
 
 console.log("single pick composition test ok: exclusive replacement, deselect, non-array guard, pick keeps custom, split-only clear");

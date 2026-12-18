@@ -331,9 +331,9 @@ function cliHost({ pending = [], fail = false } = {}) {
 
 test("the CLI status line reports no open questions on a finished card", async () => {
   const db = freshDatabase();
-  // `paused` is NOT terminal while Resume is reachable — terminality alone is
-  // the wrong question; `servesNoQuestions` is the rule all three readers share.
-  const statuses = { card_done: "completed", card_archived: "archived", card_paused: "paused", card_live: "in-progress" };
+  // Terminality is the rule all three readers share; paused was retired with
+  // the build-era lifecycle and is no longer a card status.
+  const statuses = { card_done: "completed", card_archived: "archived", card_live: "in-progress" };
   for (const [id, status] of Object.entries(statuses)) seedCard(db, id, status);
   try {
     const host = cliHost({
@@ -347,7 +347,7 @@ test("the CLI status line reports no open questions on a finished card", async (
     assert.ok(counts, "the read succeeded, so the board keeps its counts");
     const line = (name, status, questions) =>
       renderStatusLine({ name, status, stage: "gate", questions });
-    for (const id of ["card_done", "card_archived", "card_paused"]) {
+    for (const id of ["card_done", "card_archived"]) {
       assert.equal(
         line(id, statuses[id], counts.get(id)),
         `${id}\t${statuses[id]}\tgate`,

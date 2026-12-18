@@ -13,7 +13,5 @@ export function syncWorkflowSkills(
   opts: { ref: string; log?: (msg: string) => void; statePath?: string },
 ): Promise<SyncResult>;
 
-export function syncHelperScript(
-  repoRoot: string,
-  opts?: { log?: (msg: string) => void; statePath?: string },
-): Promise<SyncResult>;
+
+export function syncVendorFiles(repoRoot: string, opts?: { log?: (msg: string) => void; statePath?: string }): Promise<SyncResult>;

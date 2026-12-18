@@ -67,7 +67,7 @@ test("a chip that asks for something never borrows the position vocabulary", () 
   // stage pill is suppressed on purpose — which left the review chip alone in
   // the vacated slot, reading as the card's next checkpoint.
   assert.doesNotMatch(
-    functionSource("components/dashboard/build-status-pills.tsx", "ReviewChip"),
+    functionSource("components/dashboard/card-status-pills.tsx", "ReviewChip"),
     /aria-hidden/,
     "the review chip carries no dot. A dot in this vocabulary means a position, and this chip asks for a look at finished work",
   );
@@ -75,23 +75,6 @@ test("a chip that asks for something never borrows the position vocabulary", () 
     codeOf(read("components/board/board-cards.tsx")),
     /bg-emerald-500\/15/,
     "the board tile re-spelled the shared review chip and drifted a dot and a type size away from the list row",
-  );
-});
-
-test("the review chip's label is not a workflow phase name", () => {
-  // `review` is a phase in the stage catalog, and BUILD_BOARD_COLUMN_LABELS
-  // spreads PHASE_LABELS, so the board already carries a column header that
-  // reads "Review". A chip wearing that word is a position that does not
-  // exist. Read the label out of the component and the phase labels out of
-  // the catalog, so neither side can drift without failing here.
-  const catalog = JSON.parse(read("data/stelow-stage-catalog.json"));
-  const chipLabel = read("components/dashboard/build-status-pills.tsx")
-    .match(/export function ReviewChip\(\{ label = "([^"]+)"/)?.[1];
-  assert.ok(chipLabel, "ReviewChip must default its label, so this check reads the shipped word rather than a copy of it");
-  const phaseLabels = catalog.phases.map((phase) => phase.label);
-  assert.ok(
-    !phaseLabels.includes(chipLabel),
-    `the review chip's label is not a workflow phase name; \`review\` is one, and the board already has a column header that says Review. Got "${chipLabel}"`,
   );
 });
 
@@ -363,24 +346,6 @@ test("a chevron rotates: it is given open, or its details carries group", () => 
     [],
     "a chevron with no `open` prop rotates only inside a <details> whose className includes `group`; "
       + `outside one its arrow never moves. Pass open from state, or add group. Blind: ${blind.join(", ")}`,
-  );
-});
-
-test("the owed-clause list is derived from the bag, never written out", () => {
-  // The hand-written version went stale the moment a clause was added: three clauses were
-  // never asserted owed, and removing one from the template left the coverage test green.
-  // Pinned as a shape rather than a general rule, because "no array of strings" would be
-  // noise and would be turned off within a week.
-  const helper = read("tests/helpers/prompt-paths.mjs");
-  assert.match(
-    helper,
-    /export const BUILD_PATH_CLAUSES = Object\.keys\(/,
-    "the owed-clause list is derived from the clause bag",
-  );
-  assert.doesNotMatch(
-    helper,
-    /export const BUILD_PATH_CLAUSES = \[/,
-    "and never a hand-written array again, which is what went stale",
   );
 });
 

@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { questionCopy } from "../../lib/question-presentation.mjs";
-import { isSplitQuestion, splitQuestionText, splitSelectionNotice } from "../../lib/question-presentation.mjs";
-import { SPLIT_KEEP_LABEL } from "../../lib/split-proposal.mjs";
 import { preselectedAnswers, toggleSinglePick } from "../../lib/question-batch.mjs";
 import { BatchAnswerBody, BatchFooter } from "./batch-answer-body";
 import { useAnswerSubmit } from "./use-answer-submit";
@@ -37,15 +35,14 @@ export type {
 // contributes to the atomic submit. One hook so the dots, the options,
 // and the footer always read the same decisions.
 // Exception to the 50-line function rule (2026-09-23): this hook is one
-// cohesive selection state machine (position, picks, customs, skips plus
-// the split keep/clear rule). Its parts are coupled — splitting custom
-// from skip or pick from merged would scatter one decision across hooks
-// for the metric's sake (KISS wins). Revisit if it grows past 70.
-// Empty means none on multiple-choice: an unchecked checkbox list completes
-// as an explicit none decision (single-select still needs a pick; split
-// proposals keep their explicit keep choice).
+// cohesive selection state machine (position, picks, customs, skips). Its parts
+// are coupled — splitting custom from skip or pick from merged would scatter
+// one decision across hooks for the metric's sake (KISS wins). Revisit if it
+// grows past 70.
+// Empty means none on multiple-choice: an unchecked checkbox list completes as
+// an explicit none decision (single-select still needs a pick).
 function isQuestionDone(q: BatchItem, skipped: Set<string>, merged: (id: string) => string[]) {
-  return skipped.has(q.id) || merged(q.id).length > 0 || (q.multiple && !isSplitQuestion(q));
+  return skipped.has(q.id) || merged(q.id).length > 0 || q.multiple;
 }
 
 // Done-derivation for one question by id, shared by the stepper dots.
@@ -64,7 +61,6 @@ function useBatchSelection(questions: BatchItem[]) {
   // Nullable: the stepper renders nothing for an empty batch, but hooks
   // run unconditionally — the shell guards before reading current.
   const current = questions.length === 0 ? null : (questions[Math.min(index, questions.length - 1)] as BatchItem);
-  const isSplitProposal = current ? isSplitQuestion(current) : false;
   const merged = (id: string): string[] => {
     if (skipped.has(id)) return [];
     const out = [...(selected[id] ?? [])];
@@ -78,24 +74,13 @@ function useBatchSelection(questions: BatchItem[]) {
     setSkipped((prev) => { const next = new Set(prev); next.delete(question.id); return next; });
     setSelected((prev) => {
       const has = (prev[question.id] ?? []).includes(label);
-      if (current && question === current && isSplitProposal) {
-        // Delivery cards form a multi-select. The explicit keep choice is an
-        // alternative, not a fourth delivery: choosing either side clears
-        // the other so a card answer can never encode two contradictory
-        // outcomes.
-        if (label === SPLIT_KEEP_LABEL) return { ...prev, [question.id]: has ? [] : [SPLIT_KEEP_LABEL] };
-        const withoutKeep = (prev[question.id] ?? []).filter((item) => item !== SPLIT_KEEP_LABEL);
-        return { ...prev, [question.id]: has ? withoutKeep.filter((item) => item !== label) : [...withoutKeep, label] };
-      }
       if (question.multiple) return { ...prev, [question.id]: has ? prev[question.id]!.filter((item) => item !== label) : [...(prev[question.id] ?? []), label] };
-      // Single-select: the pick composes with custom text; split
-      // exclusivity lives in its branch above.
+      // Single-select: the pick composes with custom text.
       return { ...prev, [question.id]: toggleSinglePick(prev[question.id], label) };
     });
   };
   const typeCustom = (question: BatchItem, value: string) => {
     setCustom((prev) => ({ ...prev, [question.id]: value }));
-    if (value.trim() && isSplitQuestion(question)) setSelected((prev) => ({ ...prev, [question.id]: [] }));
     if (value.trim()) setSkipped((prev) => { const next = new Set(prev); next.delete(question.id); return next; });
   };
   const skip = (question: BatchItem) => {
@@ -104,7 +89,7 @@ function useBatchSelection(questions: BatchItem[]) {
     setCustom((prev) => ({ ...prev, [question.id]: "" }));
   };
   const unskip = (question: BatchItem) => setSkipped((prev) => { const next = new Set(prev); next.delete(question.id); return next; });
-  return { index, setIndex, selected, custom, skipped, current, isSplitProposal, merged, pick, typeCustom, skip, unskip, complete, isLastQuestion };
+  return { index, setIndex, selected, custom, skipped, current, merged, pick, typeCustom, skip, unskip, complete, isLastQuestion };
 }
 
 // radio (single) / checkbox (multi) options plus a free-text "Other", explicit
@@ -131,8 +116,7 @@ export function BatchStepper({ cardId, questions, allowSkip, busy, error, submit
   if (questions.length === 0) return null;
   const current = sel.current!;
   const copy = questionCopy();
-  const prompt = sel.isSplitProposal ? splitQuestionText(current.prompt) : current.prompt;
-  const splitNotice = sel.isSplitProposal ? splitSelectionNotice(current.options, sel.selected[current.id] ?? []) : null;
+  const prompt = current.prompt;
   const isDone = (id: string): boolean => isDoneById(questions, sel.skipped, sel.merged, id);
   return (
     <StepperSurface
@@ -141,7 +125,6 @@ export function BatchStepper({ cardId, questions, allowSkip, busy, error, submit
       current={current}
       copy={copy}
       prompt={prompt}
-      splitNotice={splitNotice}
       isDone={isDone}
       cardId={cardId}
       allowSkip={allowSkip}
@@ -160,7 +143,7 @@ export function BatchStepper({ cardId, questions, allowSkip, busy, error, submit
  * read without reading the state machine behind it.
  */
 function StepperSurface({
-  questions, sel, current, copy, prompt, splitNotice, isDone,
+  questions, sel, current, copy, prompt, isDone,
   cardId, allowSkip, busy, error, submitLabel, onSubmit, onOpenArtifact,
 }: {
   questions: BatchItem[];
@@ -168,7 +151,6 @@ function StepperSurface({
   current: BatchItem;
   copy: ReturnType<typeof questionCopy>;
   prompt: string;
-  splitNotice: { text: string } | null;
   isDone: (id: string) => boolean;
   cardId?: string;
   allowSkip: boolean;
@@ -188,7 +170,6 @@ function StepperSurface({
         copy={copy}
         allowSkip={allowSkip}
         error={error}
-        splitNotice={splitNotice}
         onOpenArtifact={onOpenArtifact}
       />
       <BatchFooter

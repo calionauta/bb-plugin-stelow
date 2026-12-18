@@ -8,7 +8,6 @@
  *   decision-config-rpcs      the shared endpoint, provider, model, key, probe
  *   decision-point-rules      which mode a point accepts, refusals, merging
  *   decision-point-rpcs       reading and writing one point's settings
- *   decision-review-policy    the independent-review gate singleton
  *   decision-api-seams        route, seed, veto, severity bump
  *
  * Kill switch: STELOW_DECISION_API=0 refuses every api-mode write and
@@ -22,7 +21,6 @@ import {
 } from "./decision-api-seams.js";
 import { decisionConfigHandlers } from "./decision-config-rpcs.js";
 import { decisionPointHandlers } from "./decision-point-rpcs.js";
-import { decisionReviewPolicyHandlers } from "./decision-review-policy.js";
 import { createDecisionStore } from "./decision-store.js";
 
 export { decisionApiRpcContract } from "./decision-api-contract.js";
@@ -50,7 +48,6 @@ export function createDecisionApi(ctx: DecisionApiDeps) {
       now: ctx.now,
       presetExists: ctx.presetExists,
     }),
-    ...decisionReviewPolicyHandlers({ bb: ctx.bb, store, now: ctx.now }),
   };
 
   const seams = createDecisionApiSeams({
@@ -64,7 +61,6 @@ export function createDecisionApi(ctx: DecisionApiDeps) {
 
   return {
     handlers,
-    reviewPolicy: store.readReviewPolicy,
     ...seams,
   };
 }

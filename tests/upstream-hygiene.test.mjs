@@ -44,13 +44,12 @@ const fetchPhase = await import("../lib/skills-sync-fetch.mjs");
 const diffPhase = await import("../lib/skills-sync-diff.mjs");
 const swapPhase = await import("../lib/skills-sync-swap.mjs");
 assert.equal(facade.syncWorkflowSkills, swapPhase.syncWorkflowSkills, "facade syncWorkflowSkills is the swap phase");
-assert.equal(facade.syncHelperScript, swapPhase.syncHelperScript, "facade syncHelperScript is the swap phase");
+assert.equal(facade.syncVendorFiles, swapPhase.syncVendorFiles, "facade syncVendorFiles is the swap phase");
 assert.equal(facade.fetchTreeBlobs, fetchPhase.fetchTreeBlobs, "facade fetchTreeBlobs is the fetch phase");
 assert.equal(facade.diffFileMaps, diffPhase.diffFileMaps, "facade diffFileMaps is the diff phase");
 assert.equal(facade.applyAllowlist, diffPhase.applyAllowlist, "facade applyAllowlist is the diff phase");
 assert.equal(facade.gitBlobSha, diffPhase.gitBlobSha, "facade gitBlobSha is the diff phase");
 assert.equal(facade.readPinnedStelowSource, diffPhase.readPinnedStelowSource, "facade readPinnedStelowSource is the diff phase");
-assert.deepEqual(facade.WORKFLOW_SKILLS, diffPhase.WORKFLOW_SKILLS, "facade skill roster matches the diff phase");
 
 // 5. The drift gate is pure and honest on synthetic trees (no network here).
 const { diffFileMaps, applyAllowlist } = diffPhase;

@@ -38,7 +38,7 @@ const BASELINE = Object.freeze({ "ORPHAN-EXPORT": 0, UNCHECKED: 0, "ORPHAN-MODUL
 const { pairs, findings } = auditTree(new URL("../lib", import.meta.url).pathname);
 const counts = summarize(findings);
 
-assert.ok(pairs > 200, `the audit found the module pairs (${pairs})`);
+assert.ok(pairs > 150, `the audit found the module pairs (${pairs})`);
 assert.equal(counts.ARITY ?? 0, 0, `no declaration disagrees with its implementation: ${counts.ARITY ?? 0}`);
 assert.equal(
   counts["ORPHAN-DECL"] ?? 0,

@@ -1,7 +1,7 @@
 /**
  * The selection mark's one definition.
  *
- * Two surfaces render this mark — a Build tile's select line
+ * Two surfaces render this mark — a card tile's select line
  * (`card-select-row.tsx`) and a list row (`track-lists.tsx`) — and a board and a
  * list that disagree about what "selected" looks like is the drift this token
  * exists to prevent. So the geometry and the two palettes live here, and each

@@ -3,35 +3,18 @@ import { existsSync } from "node:fs";
 import { isClaimTerminal, errorNeedsAttention } from "../lib/card-terminal.mjs";
 import { effectiveActivity, openQuestionCount } from "../lib/card-activity.mjs";
 import { defaultProjectSource, resolveCardWorkspacePath } from "../lib/card-workspace.mjs";
-import { doingNowNames } from "../lib/doing-now.mjs";
-import { totalScopeElapsedMs } from "../lib/scope-elapsed.mjs";
 import { hasPendingReview } from "../lib/inbox-events.mjs";
-import { integrationPending } from "../lib/integration-pending.mjs";
-import { loadCardScopes } from "./scopes.js";
 import { createCardFileHandlers } from "./card-files.js";
-import { STAGE_TO_BAND } from "../lib/workflow-vocabulary.mjs";
-import { isDoneStatus } from "../lib/trackables.mjs";
 import { normalizeKind } from "../lib/tracks.mjs";
 import { readCardStatus, isTerminalCardStatus } from "../lib/card-status.mjs";
 import { stallCount } from "../lib/worker-ledger.mjs";
-import { runFailure } from "../lib/run-failure.mjs";
 import { createCardInternal, type CardsCreateDeps } from "./cards-create.js";
-import { githubUnavailableStatus, type GithubStatus } from "./github-status.js";
 import type { WorkerCard } from "./workers-types.js";
 import { stageEntriesByCard, type StageEntryTimes } from "./runtime/card-ledger.js";
 import { gateClockFrom } from "./runtime/gate-clock.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 type Workspace = { path: string; hostId: string | null };
-type ScopeSummary = {
-  scopesTotal: number;
-  scopesDone: number;
-  tasksTotal: number;
-  tasksDone: number;
-  elapsedMs: number | null;
-  doingNow: string[];
-  executingScope: string | null;
-};
 type Preset = { name: string; provider_id: string; model_id: string };
 
 /** The research columns every card view exposes: the primary, the list, the plan. */
@@ -86,9 +69,6 @@ type CardsDeps = {
   errors: { cardNotFound: string; workspaceUnavailable: string };
   idleAttentionMs: number;
   create: CardsCreateDeps;
-  loadBoard: (projectId: string | null) => Promise<unknown>;
-  githubStatus: () => Promise<GithubStatus>;
-  githubAutomationEnabled: () => boolean;
   store: ReturnType<typeof createCardStore>;
   strategyList: (row: WorkerCard) => string[];
   getReliablePreset: (band: string | string[], cardId: string) => Preset;
@@ -106,14 +86,11 @@ export function createCardsServer(deps: CardsDeps) {
     const rows = queryCards(deps.db, projectId ?? null, kind ?? null);
     const projects = await deps.bb.sdk.projects.list();
     const projectNames = new Map(projects.map((project) => [project.id, project.name]));
-    const summaries = new Map<string, ScopeSummary>();
     // One statement for the whole board, not one per card: the review queue's age
     // is the card's gate entry, and the board is the surface that lists them all.
     const stageEntries = stageEntriesByCard(deps.db, rows.map((row) => row.id));
     const cards = await Promise.all(rows.map((row) => enrichCard(
       deps,
-      cardWorkspace,
-      summaries,
       projectNames,
       stageEntries,
       row,
@@ -126,11 +103,6 @@ export function createCardsServer(deps: CardsDeps) {
     cardWorkspace,
     createInternal,
     handlers: {
-      board: async ({ projectId }: { projectId: string | null }) => ({
-        ...(await deps.loadBoard(projectId)) as Record<string, unknown>,
-        githubStatus: await deps.githubStatus().catch(() => githubUnavailableStatus()),
-        githubAutomationEnabled: deps.githubAutomationEnabled(),
-      }),
       listCards,
       ...fileHandlers,
     },
@@ -193,27 +165,22 @@ function projectLabel(projectNames: Map<string, string>, row: WorkerCard): strin
 function cardSignals(deps: CardsDeps, row: WorkerCard) {
   return {
     hasPendingReview: hasPendingReview(deps.db, row.id),
-    integrationPending: integrationPending(deps.db, row),
     stallCount: stallCount(deps.db, row.id),
     // The newest failed host run, as the tile's second failure source. It is a
     // recorded fact about a run, not about the worker thread, so it travels
     // beside `activity` like the other three.
-    runFailure: runFailure(deps.db, row),
   };
 }
 
 async function enrichCard(
   deps: CardsDeps,
-  workspaceFor: (card: WorkerCard) => Promise<Workspace | null>,
-  summaries: Map<string, ScopeSummary>,
   projectNames: Map<string, string>,
   stageEntries: StageEntryTimes,
   row: WorkerCard,
 ) {
   const activity = await liveActivity(deps, row);
   const attention = attentionState(deps, row, activity);
-  const preset = deps.getReliablePreset(STAGE_TO_BAND[row.stage] ?? "analysis", row.id);
-  const summary = await scopeSummary(workspaceFor, summaries, row);
+  const preset = deps.getReliablePreset(normalizeKind(row.kind) === "explore" ? "explore" : "research", row.id);
   return {
     id: row.id,
     name: row.name,
@@ -246,9 +213,6 @@ async function enrichCard(
     presetProviderId: preset.provider_id,
     presetModelId: preset.model_id,
     ...idleClock(row),
-    scopeSummary: scopeTally(summary),
-    doingNow: summary.doingNow,
-    executingScope: summary.executingScope,
   };
 }
 
@@ -290,46 +254,4 @@ function attentionState(
   return activity === "idle" && row.worker_thread_id !== null && deps.now() - idleAt >= deps.idleAttentionMs
     ? "idle"
     : null;
-}
-
-async function scopeSummary(
-  workspaceFor: (card: WorkerCard) => Promise<Workspace | null>,
-  summaries: Map<string, ScopeSummary>,
-  row: WorkerCard,
-): Promise<ScopeSummary> {
-  const cached = summaries.get(row.id);
-  if (cached) return cached;
-  const empty = { scopesTotal: 0, scopesDone: 0, tasksTotal: 0, tasksDone: 0, elapsedMs: null, doingNow: [] as string[], executingScope: null };
-  try {
-    const workspace = await workspaceFor(row);
-    if (!workspace?.path) return empty;
-    const scopes = loadCardScopes(workspace.path, row.id);
-    const summary = {
-      scopesTotal: scopes.length,
-      scopesDone: scopes.filter((scope) => isDoneStatus(scope.status)).length,
-      tasksTotal: scopes.reduce((total, scope) => total + scope.tasks.length, 0),
-      tasksDone: scopes.reduce((total, scope) => total + scope.tasks.filter((task) => isDoneStatus(task.status)).length, 0),
-      elapsedMs: totalScopeElapsedMs(scopes),
-      doingNow: doingNowNames(scopes),
-      executingScope: scopes.find((scope) => scope.status === "in-progress")?.name ?? null,
-    };
-    summaries.set(row.id, summary);
-    return summary;
-  } catch {
-    return empty;
-  }
-}
-
-/**
- * The five counters, without the two names.
- *
- * `doingNow` and `executingScope` are computed alongside the tally because they
- * come off the same scope read, and they are separate board fields — so the
- * tally is projected rather than spread. Passing the whole summary would put
- * two extra keys inside `scopeSummary`, and a consumer reading a key the
- * contract does not declare is a consumer that breaks when the contract does.
- */
-function scopeTally(summary: ScopeSummary) {
-  const { scopesTotal, scopesDone, tasksTotal, tasksDone, elapsedMs } = summary;
-  return { scopesTotal, scopesDone, tasksTotal, tasksDone, elapsedMs };
 }

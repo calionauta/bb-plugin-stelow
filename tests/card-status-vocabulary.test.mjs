@@ -32,10 +32,10 @@ import { createCardUpdater } from "../server/runtime/card-state.ts";
  * bug caught in one second and one found by reading a stack trace.
  */
 
-test("a card's status is one of six, and every one is writable", () => {
+test("a card's status is one of five, and every one is writable", () => {
   assert.deepEqual(
     [...CARD_STATUSES],
-    ["draft", "pending", "in-progress", "paused", "completed", "archived"],
+    ["draft", "pending", "in-progress", "completed", "archived"],
   );
   for (const status of CARD_STATUSES) {
     assert.ok(isKnownCardStatus(status), `${status} is a card status`);
@@ -131,7 +131,7 @@ test("a status from another axis is refused, and the refusal names it", () => {
       () => assertCardStatus(wrong, "card update for card_1"),
       (error) => {
         assert.match(error.message, new RegExp(JSON.stringify(wrong).replace(/"/g, '\\"')), "names the value");
-        assert.match(error.message, /draft, pending, in-progress, paused, completed, archived/, "names every status that exists");
+        assert.match(error.message, /draft, pending, in-progress, completed, archived/, "names every status that exists");
         assert.match(error.message, /card update for card_1/, "names where it happened");
         return true;
       },

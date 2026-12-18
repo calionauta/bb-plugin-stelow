@@ -2,7 +2,7 @@ import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { cn } from "../../lib/utils";
 import { DisclosureChevron, SECTION_SURFACE, SUMMARY_ROW } from "../disclosure";
-import { Pill } from "../dashboard/build-status-pills";
+import { Pill } from "../dashboard/card-status-pills";
 import { workerSectionPolicy } from "../../lib/worker-action-policy.mjs";
 import { relativeTime } from "../../lib/relative-time.mjs";
 import {
@@ -58,7 +58,6 @@ export type WorkerHistoryEntry = {
   /** Whether this worker read skills before advancing. Reported, never blocked: the
    * plugin cannot stop a tool call in flight, and a rule enforced by refusing work
    * would be a deadlock with a good error message. */
-  firstTurn?: { advanced: boolean; skillsReadBeforeWork: number; violated: boolean } | null;
   tokenBreakdown: { input: number | null; output: number | null; cached: number | null; reasoning: number | null; total: number | null } | null;
   children?: Array<{
     threadId: string;
@@ -139,16 +138,6 @@ function WorkerHistoryRow({ entry }: { entry: WorkerHistoryEntry }) {
           </span>
           {entry.presetName ? <span> · {entry.presetName}</span> : null}
           <TokenFigure tokens={entry.tokenUsage} source={entry.tokenUsageSource} />
-        {entry.firstTurn?.violated ? (
-          <span
-            className="ml-1 opacity-70"
-            title="This worker read skills before advancing. The stage's reading list comes from `bb stelow playbook`, and skills load on advance."
-          >
-            {" · "}
-            {entry.firstTurn.skillsReadBeforeWork} skill
-            {entry.firstTurn.skillsReadBeforeWork === 1 ? "" : "s"} before work
-          </span>
-        ) : null}
           <span title={new Date(entry.startedAt).toLocaleString()}> · {relativeTime(entry.startedAt)}</span>
         </span>
         <button onClick={() => navigate.toThread(entry.threadId)} title="Open this worker thread (archived threads stay readable)." className="cursor-pointer min-h-11 shrink-0 rounded-md px-2 font-medium text-primary hover:underline">Open ↗</button>

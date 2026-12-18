@@ -19,7 +19,7 @@ export function useDetailRecoveryActions({ cardId, trackNoun, onChanged }: {
     setRetrying(true);
     try {
       const result = await rpc.call("retryWorker", { cardId });
-      if (!result.ok) toast.error(result.error ?? "Retry failed. Try Restart fresh instead.");
+      if (!result.ok) toast.error(result.error ?? "Retry failed. Try Restart worker instead.");
       else toast.success(`Worker retried — continuing the ${trackNoun}.`);
       onChanged();
     } finally {

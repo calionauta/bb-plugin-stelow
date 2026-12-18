@@ -21,10 +21,9 @@ import { createAskArtifacts } from "./ask-artifacts.js";
 import { createPendingQuestions } from "./pending-questions.js";
 import { createPreviewHost } from "./preview-host.js";
 import { createTrackProjection, strategyRounds } from "./track-projection.js";
-import { listNestedFiles } from "./board-read.js";
+import { listNestedFiles } from "./file-walk.js";
 import { roundFileName, roundTimestamp } from "../../lib/research-rounds.mjs";
 import { boundaryIdFromQuestion } from "../../lib/execution-boundary-marker.mjs";
-import { listExecutionRuns } from "../../lib/execution-run-ledger.mjs";
 import { workspaceRelative } from "./card-files.js";
 import { join } from "./root-paths.js";
 import { workflowStateDir } from "./workflow-state.js";
@@ -152,18 +151,12 @@ function questionProjection(
  * before touching the database.
  */
 async function boundaryForQuestionOnCard(
-  deps: ReadRuntimeDeps,
+  _deps: ReadRuntimeDeps,
   card: WorkerCard | null,
   question: string,
 ): Promise<{ kind: string } | null> {
-  const boundaryId = boundaryIdFromQuestion(question);
-  if (!boundaryId || !card) return null;
-  const run = listExecutionRuns(deps.db, card.id).find(
-    (entry) => entry.boundaryId === boundaryId,
-  );
-  const contract = run?.boundaryContract;
-  const kind = contract && typeof contract === "object" ? (contract as { kind?: unknown }).kind : null;
-  return typeof kind === "string" ? { kind } : null;
+  if (!card || !boundaryIdFromQuestion(question)) return null;
+  return null;
 }
 
 /** The research round artifacts a lightweight track writes and reads back. */

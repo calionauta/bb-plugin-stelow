@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { NewThreadRequest } from "@get-bb/plugin-sdk/app";
 import { browserStorage, readLastProjectId, rememberUsedProject, resolveDefaultProjectId } from "../../lib/last-project.mjs";
 
-// Per-open project seed shared by the build, research, and explore creation
+// Per-open project seed shared by the research and explore creation
 // dialogs. The user's last pick (when still valid) wins over the ambient host
 // context. Resolved once per open — the SDK re-seeds every execution selection
 // when default* props change after mount, so the seed must not flap while the

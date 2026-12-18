@@ -9,24 +9,16 @@
  * let preview, diff, and the done gates disagree about where a card is.
  */
 import { dirname } from "node:path";
+import { resolveArtifactPath } from "../../lib/artifact-manifest.mjs";
 import { readReviewFiles } from "./review-records.js";
 import { type BbPluginApi } from "@get-bb/plugin-sdk";
-import {
-  parseArtifactManifest,
-  resolveArtifactPath,
-} from "../../lib/artifact-manifest.mjs";
-import { buildDocDepths } from "../../lib/artifact-validation.mjs";
 import { reviewCoversFingerprint } from "../../lib/review-verdict.mjs";
-import { declaredWorkflowConfig, parseWorkflowConfig } from "../../lib/workflow-config.mjs";
-import { requiredForStage } from "../../lib/question-contracts.mjs";
 import { publicationSource } from "../../lib/vcs-publication.mjs";
 import { ROUNDS_DIR } from "../../lib/research-rounds.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { workspaceRelative } from "./card-files.js";
-import { record, text } from "./values.js";
 import { join } from "./root-paths.js";
 import { workflowStateDir } from "./workflow-state.js";
-import { parseCurrentStage } from "../../lib/current-stage.mjs";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
 
@@ -118,34 +110,16 @@ async function cardCheckout(
     : null;
 }
 async function cardStageSlug(
-  deps: CardSeamsDeps,
+  _deps: CardSeamsDeps,
   card: WorkerCard,
 ): Promise<string | null> {
-  try {
-    const dir = await stateDirFor(deps, card);
-    const blob = dir
-      ? await deps.bb.sdk.files
-          .read({ path: join(dir, "state.md") })
-          .then((file) => file.content)
-          .catch(() => null)
-      : null;
-    const stage = blob
-      ? text(parseCurrentStage(blob) ?? undefined)
-      : "";
-    return stage || (card.stage ?? null);
-  } catch {
-    return card.stage ?? null;
-  }
+  return card.explore_stage ?? null;
 }
 async function askContractChecklist(
-  deps: CardSeamsDeps,
-  cardId: string,
+  _deps: CardSeamsDeps,
+  _cardId: string,
 ): Promise<Array<{ id: string; kind: string }> | null> {
-  try {
-    return await checklistFor(deps, cardId);
-  } catch {
-    return null;
-  }
+  return null;
 }
 async function ensureArtifactParent(
   deps: CardSeamsDeps,
@@ -163,42 +137,6 @@ async function ensureArtifactParent(
   } catch {
     /* workers can still create parents with their native writer */
   }
-}
-async function buildDocDepthsForCard(
-  deps: CardSeamsDeps,
-  card: WorkerCard,
-): Promise<Array<{ path: string; label: string; failures: string[] }>> {
-  const workspace = await deps.cardWorkspace(card).catch(() => null);
-  if (!workspace?.path || !card.dir_hash) return [];
-  const stateDir = await workflowStateDir(
-    deps.bb,
-    workspace.path,
-    card.id,
-    card.dir_hash,
-  ).catch(() => null);
-  if (!stateDir) return [];
-  const stateBlob = await deps.bb.sdk.files
-    .read({ path: join(stateDir, "state.md") })
-    .then((f) => f.content)
-    .catch(() => null);
-  if (!stateBlob) return [];
-  const contents = new Map<string, string | null>();
-  for (const fields of parseArtifactManifest(stateBlob)) {
-    if (typeof fields.path !== "string" || !fields.path.endsWith(".md")) {
-      continue;
-    }
-    const full = resolveArtifactPath(workspace.path, fields.path);
-    contents.set(
-      fields.path,
-      full
-        ? await deps.bb.sdk.files
-            .read({ path: full })
-            .then((f) => f.content)
-            .catch(() => null)
-        : null,
-    );
-  }
-  return buildDocDepths(stateBlob, (path) => contents.get(path) ?? null);
 }
 /** The review records on a card, newest first. Delegates to the one reader so
  * the done gate, the metrics readout and the flow strip cannot disagree about
@@ -226,7 +164,6 @@ export function createCardSeams(deps: CardSeamsDeps) {
     cardStageSlug: cardStageSlug.bind(null, deps),
     askContractChecklist: askContractChecklist.bind(null, deps),
     ensureArtifactParent: ensureArtifactParent.bind(null, deps),
-    buildDocDepthsForCard: buildDocDepthsForCard.bind(null, deps),
     passingReviewCovers: passingReviewCovers.bind(null, deps),
     reviewFilesFor: reviewFilesFor.bind(null, deps),
   };
@@ -249,35 +186,3 @@ export function roundRelPath(
   );
 }
 
-/** The checklist a card's stage requires, read through its own state file. */
-async function checklistFor(
-  deps: CardSeamsDeps,
-  cardId: string,
-): Promise<Array<{ id: string; kind: string }> | null> {
-  const card = deps.getCard(cardId);
-  if (!card) return null;
-  const workspace = await deps.cardWorkspace(card);
-  if (!workspace?.path) return null;
-  const stateDir = card.dir_hash
-    ? await workflowStateDir(deps.bb, workspace.path, card.id, card.dir_hash)
-    : null;
-  if (!stateDir) return null;
-  const stateFile = await deps.bb.sdk.files
-    .read({ path: join(stateDir, "state.md") })
-    .catch(() => null);
-  const state = typeof stateFile?.content === "string" ? stateFile.content : null;
-  if (!state) return null;
-  const { quality, explorationCount, reviewMode, reviewGates } = parseWorkflowConfig(state, {
-    strict: true,
-  });
-  if (!quality || (!reviewMode && !reviewGates)) return null;
-  const stage = text(parseCurrentStage(state) ?? undefined);
-  if (!stage) return null;
-  return requiredForStage({
-    stage,
-    explorationCount: explorationCount ?? undefined,
-    reviewMode: reviewGates ?? reviewMode ?? [],
-    mode: reviewMode ?? undefined,
-    config: declaredWorkflowConfig(state),
-  });
-}

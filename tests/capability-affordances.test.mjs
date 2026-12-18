@@ -77,7 +77,7 @@ test("the public RPC surface carries no status for the plugin", () => {
 
   const handlers = Object.keys(createPlatformHandlers(PLATFORM_DEPS));
   assert.deepEqual(handlers.filter((method) => COUPLING.test(method)), [], "no platform handler answers it");
-  assert.ok(handlers.includes("workflowDependencyStatus"), "the handlers beside it are still wired");
+  assert.ok(handlers.includes("buildInfo"), "the handlers beside it are still wired");
 });
 
 // The hero is rendered, not grepped: what it says to a reader is a fact about

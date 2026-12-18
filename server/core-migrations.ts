@@ -4,12 +4,10 @@ import { ensureAutoContinueColumns } from "../lib/auto-continue.mjs";
 import { ensureCardClaimsTables } from "../lib/card-claims.mjs";
 import { ensureColumns } from "../lib/sqlite-columns.mjs";
 import { healRewrittenLedgerRow, isLedgerHealEnabled } from "../lib/migration-ledger-heal.mjs";
-import { ensureTrackableEventsTable } from "../lib/trackable-events.mjs";
 import { runDecisionApiMigrations } from "./decision-api.js";
 import { runGithubMigrations } from "./github-migrations.js";
 import { runInboxMigrations } from "./inbox.js";
 import { PRESET_MIGRATION_STATEMENTS, runPresetMigrations } from "./presets.js";
-import { runPublicationMigrations } from "./artifacts-publication.js";
 import { runWorkerMigrations } from "./workers.js";
 import { runWorkspaceRecoveryMigrations } from "./workspaces-recovery.js";
 import { runBuildTrackRemoval } from "./build-track-removal.js";
@@ -29,7 +27,6 @@ const CARD_COLUMNS: Array<[string, string]> = [
   ["research_strategies", "TEXT"],
   ["research_plan", "TEXT"],
   ["explore_stage", "TEXT"],
-  ["split_from", "TEXT"],
   ["read_miss_since", "INTEGER"],
   // Human acceptance of a finished result. A timestamp and nothing else: the
   // host SDK exposes no operator identity, so a name here would be free text
@@ -125,40 +122,6 @@ function createQuestionTables(db: Db): void {
 }
 
 function createExecutionTables(db: Db): void {
-  db.exec(`CREATE TABLE IF NOT EXISTS split_proposals (
-    card_id TEXT PRIMARY KEY,
-    question TEXT NOT NULL DEFAULT '',
-    slices TEXT NOT NULL,
-    selected TEXT,
-    asked_at INTEGER NOT NULL,
-    answered_at INTEGER,
-    consumed_at INTEGER,
-    created TEXT NOT NULL DEFAULT '[]'
-  )`);
-  db.exec(`CREATE TABLE IF NOT EXISTS verification_runs (
-    id TEXT PRIMARY KEY,
-    card_id TEXT NOT NULL,
-    command TEXT NOT NULL,
-    git_root TEXT NOT NULL,
-    head_sha TEXT NOT NULL,
-    exit_code INTEGER NOT NULL,
-    output_sha256 TEXT NOT NULL,
-    created_at INTEGER NOT NULL,
-    FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE
-  )`);
-  db.exec("CREATE INDEX IF NOT EXISTS idx_verification_runs_card ON verification_runs(card_id, created_at DESC)");
-  db.exec(`CREATE TABLE IF NOT EXISTS scan_runs (
-    id TEXT PRIMARY KEY,
-    card_id TEXT NOT NULL,
-    scanners TEXT NOT NULL,
-    git_root TEXT NOT NULL,
-    head_sha TEXT NOT NULL,
-    exit_code INTEGER NOT NULL,
-    report_sha256 TEXT NOT NULL,
-    created_at INTEGER NOT NULL,
-    FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE
-  )`);
-  db.exec("CREATE INDEX IF NOT EXISTS idx_scan_runs_card ON scan_runs(card_id, created_at DESC)");
   db.exec(`CREATE TABLE IF NOT EXISTS card_stage_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     card_id TEXT NOT NULL,
@@ -213,7 +176,6 @@ export function runPluginMigrations(bb: BbPluginApi, db: Db, now: () => number):
   ]);
   ensureCommentDeliveryColumn(db);
   ensureArtifactReviewsTable(db);
-  ensureTrackableEventsTable(db);
   ensureAutoContinueColumns(db);
   createFeatureTables(db);
   runDecisionApiMigrations(db);
@@ -222,7 +184,6 @@ export function runPluginMigrations(bb: BbPluginApi, db: Db, now: () => number):
   ensureCardClaimsTables(db);
   runGithubMigrations(db);
   ensureColumns(db, "automation_rules", [["autostart", "INTEGER NOT NULL DEFAULT 0"]]);
-  runPublicationMigrations(db);
   runPresetMigrations(db, now);
   // Last: the Build track is gone, so its cards and new-row default go with it.
   runBuildTrackRemoval(db);

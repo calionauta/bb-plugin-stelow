@@ -13,7 +13,7 @@ const command = (name: string, summary: string, ...usage: string[]): CliCommand 
 });
 
 export const stelowCliCommands: CliCommand[] = [
-  command("status", "Show Stelow workflows", "bb stelow status [--project <proj_id>] [--json]"),
+  command("status", "Show Stelow cards and workspaces", "bb stelow status [--project <proj_id>] [--json]"),
   command(
     "ask",
     "Ask blocking structured questions",
@@ -28,54 +28,8 @@ export const stelowCliCommands: CliCommand[] = [
     "[--question <question_id> --answer <text>]... [--json]",
     "(repeat pairs; every open question must be answered in one call)",
   ),
-  command(
-    "seed",
-    "Seed state.md, transitions.md, stelow.json",
-    "bb stelow seed --project <proj_id> --name <name>",
-    "--intent <new-product|feature|bugfix|refactor|investigate>",
-  ),
-  command("advance", "Advance to the next Stelow stage", "bb stelow advance [--project <proj_id>] [--dry-run] [--json] <stage>"),
-  command("next", "Print the next stage the workflow allows (read-only)", "bb stelow next [--json] [--project <proj_id>]"),
-  command(
-    "audit-trail",
-    "Build, check or print the portable audit trail (read-only unless build)",
-    "bb stelow audit-trail build|check|path [--strict] [--json] [--project <proj_id>]",
-  ),
-  command(
-    "check",
-    "Check a breadboard map against the interface rule (read-only)",
-    "bb stelow check breadboard <map.json> [--json] [--strict] [--project <proj_id>]",
-  ),
-  command(
-    "decide",
-    "Record a decided selection, or open a challenge against a receipt",
-    "bb stelow decide --selected <option> [--rejected a,b] [--scopes s1,s2]",
-    "[--reason <text>] [--supersedes r-old] [--challenge ch-id] [--card <id>]",
-    "| bb stelow decide --open-challenge --against <receipt> --reason <text>",
-  ),
-  command("done", "Commit workflow completion (verified in code)", "bb stelow done [--card <card_id>]"),
-  command("playbook", "Print this card's exact state and playbook paths", "bb stelow playbook [--card <card_id>]"),
-  command("doctor", "Detect workflow drift (intent, state vs transitions)", "bb stelow doctor [--project <proj_id>] [--json]"),
-  command("schema", "Show machine-readable subcommand contracts", "bb stelow schema [command]"),
-  command(
-    "sync-scopes",
-    "Parse spec-tech scopes into tracking (idempotent)",
-    "bb stelow sync-scopes [--project <proj_id>] [--name <workflow>] [--json]",
-  ),
-  command(
-    "scope",
-    "Validated scope transitions (single writer)",
-    "bb stelow scope <start|done|seed-tasks> --scope <id>",
-    "[--project <proj_id>] [--name <workflow>] [--iteration <n>] [--actual-files <a,b>]",
-    "[--tasks <json>] [--start-sha <sha>] [--json]",
-  ),
-  command(
-    "lock",
-    "File-reservation locks for parallel scopes",
-    "bb stelow lock <acquire|release|check> [--project <proj_id>] --scope <id>",
-    "[--file <f>...] [--ttl N] [--json]",
-  ),
-  command("config", "Read workflow config from tracking", "bb stelow config get <field> [default] [--project <proj_id>]"),
+  command("done", "Complete a card (verified in code)", "bb stelow done [--card <card_id>]"),
+  command("playbook", "Print this card's workspace and guidance paths", "bb stelow playbook [--card <card_id>]"),
   command(
     "fan-out",
     "Fan out index opportunities into research cards",

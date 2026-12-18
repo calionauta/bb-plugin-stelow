@@ -29,16 +29,6 @@ export const lifecycleRpcContract = {
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ archived: z.boolean() }),
   },
-  pauseCard: {
-    experimental_description: "Stop the worker without archiving: keeps place and checkout; questions re-asked on resume",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({ paused: z.boolean(), error: z.string().nullable() }),
-  },
-  resumeCard: {
-    experimental_description: "Restart a paused card's worker where it stopped",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
-  },
   deleteCard: {
     experimental_description: "Hard-delete an archived card, its rows, and its run files",
     input: z.object({ cardId: z.string() }).strict(),
@@ -52,57 +42,6 @@ export const lifecycleRpcContract = {
       failed: z.array(z.object({ cardId: z.string(), error: z.string() })),
     }),
   },
-  discardPreview: {
-    experimental_description: "Preview destroying unpushed work before archiving, blast radius first",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      eligible: z.boolean(),
-      action: z.enum(["worktree-drop", "branch-reset", "dir-delete"]).nullable(),
-      reason: z.string().nullable(),
-      branch: z.string().nullable(),
-      files: z.array(z.string()),
-      fileCount: z.number(),
-      commitCount: z.number(),
-      sharedWith: z.number(),
-      confirmTitle: z.string().nullable(),
-      confirmBody: z.string().nullable(),
-      error: z.string().nullable(),
-    }),
-  },
-  discardCardChanges: {
-    experimental_description: "Destroy unpushed work, then archive; leaves an audit trail",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({ ok: z.boolean(), summary: z.string().nullable(), error: z.string().nullable() }),
-  },
-  cleanupWorktreePreview: {
-    experimental_description: "Preview removing a redundant linked worktree without archiving",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      eligible: z.boolean(),
-      reason: z.string().nullable(),
-      branch: z.string().nullable(),
-      fileCount: z.number(),
-      commitCount: z.number(),
-      confirmTitle: z.string().nullable(),
-      confirmBody: z.string().nullable(),
-    }),
-  },
-  cleanupWorktree: {
-    experimental_description: "Remove the linked worktree while keeping the card record",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({ ok: z.boolean(), summary: z.string().nullable(), error: z.string().nullable() }),
-  },
-  reseedCard: {
-    experimental_description: "Restart a card fresh from its recorded setup; scopes and comments kept",
-    input: z
-      .object({
-        cardId: z.string(),
-        presetId: z.string().nullable().optional(),
-        intent: z.enum(["new-product", "feature", "bugfix", "refactor", "investigate", "unknown"]).optional(),
-      })
-      .strict(),
-    output: z.object({ reseeded: z.boolean(), error: z.string().nullable(), reclassified: z.boolean() }),
-  },
   retryWorker: {
     experimental_description: "Nudge the same worker in place; nothing resets",
     input: z.object({ cardId: z.string() }).strict(),
@@ -115,11 +54,6 @@ export const lifecycleRpcContract = {
   },
   startWorker: {
     experimental_description: "Start a parked inbox card's worker",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
-  },
-  requestSplitProposal: {
-    experimental_description: "Ask the worker for a one-time card-split proposal",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({ ok: z.boolean(), error: z.string().nullable() }),
   },
@@ -235,74 +169,6 @@ export const lifecycleRpcContract = {
     output: z.object({
       ok: z.boolean(),
       created: z.array(z.object({ cardId: z.string(), title: z.string() })),
-      error: z.string().nullable(),
-    }),
-  },
-  cardDiff: {
-    experimental_description: "Working-tree diff vs HEAD with entity and symbol summaries",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      found: z.boolean(),
-      isRepo: z.boolean(),
-      files: z.array(
-        z.object({
-          path: z.string(),
-          display: z.string(),
-          patch: z.string().nullable(),
-          isNew: z.boolean(),
-          absolutePath: z.string(),
-          hostId: z.string(),
-        }),
-      ),
-      truncated: z.boolean(),
-      entitySummary: z
-        .object({
-          total: z.number(),
-          fileCount: z.number(),
-          added: z.number(),
-          modified: z.number(),
-          deleted: z.number(),
-          renamed: z.number(),
-          moved: z.number(),
-          cosmeticOnly: z.boolean(),
-        })
-        .nullable(),
-      changedSymbols: z
-        .array(
-          z.object({ symbol: z.string(), files: z.array(z.string()), callers: z.number(), testCallers: z.number() }),
-        )
-        .nullable(),
-      affectedTests: z
-        .array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            type: z.string(),
-            file: z.string(),
-            lines: z.array(z.number()),
-          }),
-        )
-        .nullable(),
-      testGate: z
-        .object({
-          changed: z.number(),
-          impacted: z.number(),
-          tests: z.number(),
-          untested: z.number(),
-          testsToRun: z.array(z.string()),
-          untestedBlastRadius: z.array(z.unknown()),
-          obligations: z.boolean(),
-        })
-        .nullable(),
-      qualityGate: z
-        .object({
-          baseline: z.string().nullable(),
-          regressions: z.number(),
-          minor: z.number(),
-          gating: z.number(),
-          blocked: z.boolean(),
-        })
-        .nullable(),
       error: z.string().nullable(),
     }),
   },

@@ -4,7 +4,6 @@ import { loadComponent, renderTree } from "./helpers/render-component.mjs";
 import * as cardAttention from "../lib/card-attention.mjs";
 import * as cardMetrics from "../lib/card-metrics.mjs";
 import * as detailPresentation from "../lib/detail-presentation.mjs";
-import * as doingNow from "../lib/doing-now.mjs";
 
 /**
  * The multi-select mark is a LINE above the title, and the tile is the control.
@@ -55,13 +54,11 @@ const CardSelectRowProbe = (props) => ({
 const pills = {
   ActivityPill: mark("ActivityPill"),
   BuildStatusPills: mark("BuildStatusPills"),
-  DoingNowPill: mark("DoingNowPill"),
   ErrorChip: mark("ErrorChip"),
   IntegrationPendingChip: mark("IntegrationPendingChip"),
   LightweightStatusPills: mark("LightweightStatusPills"),
   PausedChip: mark("PausedChip"),
   ReviewChip: mark("ReviewChip"),
-  ScopeStrip: mark("ScopeStrip"),
 };
 
 const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard", {
@@ -69,13 +66,12 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
   "@get-bb/plugin-sdk/app": { useBbNavigate: () => ({ toThread() {} }), useRpc: () => ({ call: async () => ({}) }) },
   sonner: { toast: { error() {}, success() {}, message() {} } },
   "@/components/detail/card-detail-route": { INTENT_LABEL: {} },
-  "../dashboard/build-status-pills": pills,
+  "../dashboard/card-status-pills": pills,
   "./card-select-row": { CardSelectRow: CardSelectRowProbe },
   "./use-return-focus": { useReturnFocus: () => ({ current: null }) },
   "../../lib/detail-presentation.mjs": detailPresentation,
   "../../lib/card-attention.mjs": cardAttention,
   "../../lib/card-metrics.mjs": cardMetrics,
-  "../../lib/doing-now.mjs": doingNow,
 
   "../ui/reason-popover": { ReasonPopover: (props) => ({ type: "span", props, children: [] }) },
   // The bucket check draws its verdict on the tile; this test asks about the

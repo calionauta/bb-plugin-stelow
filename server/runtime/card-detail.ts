@@ -2,30 +2,17 @@ import { basename, isAbsolute, join } from "node:path";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { reviewState } from "../../lib/artifact-review.mjs";
 import { readOpenExpiredQuestions } from "../../lib/question-store.mjs";
-import { labelDetailQuestions } from "../../lib/scope-labels.mjs";
 import { gateClockFor } from "./gate-clock.js";
-import { parseWorkflowConfig } from "../../lib/workflow-config.mjs";
-import { STAGE_TO_BAND } from "../../lib/workflow-vocabulary.mjs";
-import {
-  loadCardScopes,
-} from "../scopes.js";
-import { blockedFileWait } from "../../lib/lock-blocked.mjs";
 import { effectiveActivity as projectedActivity, openQuestionCount } from "../../lib/card-activity.mjs";
 import { holdSentence } from "../../lib/host-hold.mjs";
-import { liveRun, runSentence } from "../../lib/native-run.mjs";
-import { blockingFailedRun } from "../../lib/failed-run-gate.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import { readDetailArtifacts } from "./card-detail-artifacts.js";
 import { reviewMarks } from "./artifact-reviews.js";
 import { recordContrastQuestions } from "./card-detail-contrast.js";
-import { enrichScopes } from "./card-detail-scopes.js";
 import { assembleDetail } from "./card-detail-presentation.js";
-import { cardLiveRuns } from "./card-live-runs.js";
 import { readHostHold } from "./worker-hold.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
-type Scope = ReturnType<typeof loadCardScopes>[number];
-import { runFailure } from "../../lib/run-failure.mjs";
 import type {
   Attachment,
   CardDetailDeps,
@@ -61,10 +48,7 @@ async function readCardDetail(
     if (!card) throw new Error(deps.cardNotFound);
     const inputs = await loadDetailInputs(deps, card, cardId);
     const detail = await assembleDetail(deps, inputs);
-    // The board's run-failure signal, so the detail card TYPE matches the board
-    // card type. The detail renders `blockingRun` (stage-scoped) instead; this is
-    // not a second place the reason is shown.
-    return { ...detail, card: { ...detail.card, runFailure: runFailure(deps.db, card), ...gateClockFor(deps.db, card) } };
+    return { ...detail, card: { ...detail.card, ...gateClockFor(deps.db, card) } };
 }
 
 /**
@@ -107,7 +91,6 @@ async function readReviewedArtifacts(
       bb: deps.bb,
       stateDir: deps.stateDir,
       fileTimestamp: deps.fileTimestamp,
-      auditReceiptNote: deps.auditReceiptNote,
       workspaceRelative: deps.workspaceRelative,
     },
     card,
@@ -138,30 +121,22 @@ async function loadDetailInputs(
   const mentionedFiles = await readMentionedFiles(deps, card, workspace);
   const attachments = readAttachments(deps, card, workspace);
   const fileEnvironmentId = await readFileEnvironment(deps, card, cardId);
-  const scopes = loadCardScopes(workspace.path, card.id);
-  const enrichedScopes = await enrichScopes(deps, card, workspace, scopes);
   const reviewed = await readReviewedArtifacts(deps, card, workspace, cardId);
   await recordContrastQuestions(deps, card, workspace.path);
   const activity = effectiveActivity(card, openQuestions.openCount);
-  const preset = deps.getReliablePreset(presetBand(card), card.id);
+  const preset = deps.getReliablePreset(card.kind === "explore" ? "explore" : "research", card.id);
   const [workerHistory, questionStaleness, hold] = await Promise.all([
     deps.workers.history(cardId),
     deps.stalenessForQuestions(cardId, [...pending, ...expiredQuestions]),
     readHold(deps, card),
   ]);
-  const stageSkips = await readStageSkips(deps, card, workspace.path);
-  const questions = labelDetailQuestions(pending, expiredQuestions, null, null, scopes);
   return {
-    card, workspace, comments, ...questions, mentionedFiles, attachments,
-    fileEnvironmentId, scopes: enrichedScopes, artifacts: reviewed.artifacts,
+    card, workspace, comments, pending, expired: expiredQuestions, mentionedFiles, attachments,
+    fileEnvironmentId, artifacts: reviewed.artifacts,
     reviewLine: reviewed.reviewLine, activity, preset,
-    workerHistory, questionStaleness, stageSkips,
+    workerHistory, questionStaleness, stageSkips: null,
     hold,
-    nativeRun: readNativeRun(deps.db, cardId),
-    blockingRun: readBlockingRun(deps.db, card),
-    // Derived from the SAME enriched scopes the card renders, so the hero's
-    // wait and each scope's lock line are two views of one record.
-    fileLocks: blockedFileWait(enrichedScopes, (holderCardId) => holderDisplayName(deps, holderCardId)),
+    fileLocks: null,
   };
 }
 
@@ -179,39 +154,6 @@ async function readHold(deps: CardDetailDeps, card: WorkerCard) {
   return hold ? { ...hold, summary: holdSentence(hold) } : null;
 }
 
-/**
- * The card's live native run, with its sentence already derived.
- *
- * The board says "running" and this says why. It is the same split the host
- * hold uses, and for the same reason: a card whose stage is owned by a
- * multi-hour workflow looks identical to one that is merely thinking, and the
- * difference is the whole question when someone opens the card to ask why
- * nothing seems to be happening.
- */
-function readNativeRun(db: CardDetailDeps["db"], cardId: string) {
-  const run = liveRun(cardLiveRuns(db, cardId));
-  return run ? { ...run, summary: runSentence(run) } : null;
-}
-
-/**
- * The run holding this card at its current stage, or null.
- *
- * The card is TOLD this rather than re-deriving it, and that is the point: the
- * advance preflight and the UI have to agree about which run is blocking, and
- * two implementations of one rule is how a card ends up offering a Retry for a
- * run the server will refuse. It is also what decides two affordances at once —
- * the Execution runs section opens on it, and only its row carries the Retry
- * button — so the door the refusal names is the door on screen.
- */
-function readBlockingRun(db: CardDetailDeps["db"], card: WorkerCard) {
-  return blockingFailedRun(db, card.id, card.stage);
-}
-
-/** The holder's display name for the wait sentence. The id stays the link target. */
-function holderDisplayName(deps: CardDetailDeps, holderCardId: string): string {
-  const holder = deps.getCard(holderCardId);
-  return holder?.display_name ?? holder?.name ?? holderCardId;
-}
 
 async function readWorkspace(
   deps: CardDetailDeps,
@@ -314,34 +256,5 @@ function effectiveActivity(card: WorkerCard, openQuestions: number | null) {
   );
 }
 
-function presetBand(card: WorkerCard): string {
-  if (card.kind === "research") return "research";
-  if (card.kind === "explore") return "explore";
-  return STAGE_TO_BAND[card.stage] ?? "analysis";
-}
 
-async function readStageSkips(
-  deps: CardDetailDeps,
-  card: WorkerCard,
-  sourcePath: string | null,
-) {
-  const fallback = { quality: "production", explorationCount: 3, explorationHybrid: true, reviewMode: "Auto", reviewGates: [] as string[] };
-  try {
-    if (!sourcePath || !card.dir_hash) return fallback;
-    const stateDir = await deps.stateDir(sourcePath, card).catch(() => null);
-    if (!stateDir) return fallback;
-    const content = await deps.bb.sdk.files
-      .read({ path: join(stateDir, "state.md") })
-      .then((file) => file.content)
-      .catch(() => null);
-    return typeof content === "string" ? parseWorkflowConfig(content) : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
-/**
- * The approved scope map, drawn. A build card with no map, or no state dir to
- * read one from, projects null — the panel says there is no map instead of
- * rendering an empty graph that looks like an empty plan.
- */

@@ -1,12 +1,12 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import type { z } from "zod";
-import { WORKFLOW_SKILLS } from "../../lib/workflow-skills-sync.mjs";
+import { RESEARCH_STRATEGIES } from "../../lib/research-strategies.mjs";
+import { TECHNIQUE_CATALOG } from "../../lib/technique-catalog.mjs";
 import type { rpcContract } from "../rpc-contract.js";
 import type { WorkerCard } from "../workers.js";
 import { createCardStore } from "../cards.js";
 import { createInboxServer } from "../inbox.js";
 import { createPresetServer } from "../presets.js";
-import { createScopeProgressSync } from "../scope-progress-sync.js";
 import { createCliDispatch, type CliRunContext, type CliResult } from "./cli-dispatch.js";
 import { stelowCliCommands } from "./cli-registry.js";
 import { withActionRecorder } from "./action-log-rpc.js";
@@ -65,7 +65,6 @@ type LifecycleDependencies = {
   db: Db;
   syncThreadState: (cardId: string) => Promise<void>;
   applyFailed: (cardId: string, threadId: string, error: string | null) => Promise<void>;
-  executionReconcile: { reconcile: () => Promise<void> };
   getCard: (cardId: string) => WorkerCard | undefined;
   cardWorkspace: (
     card: WorkerCard,
@@ -82,7 +81,6 @@ export function registerRuntimeLifecycle(deps: LifecycleDependencies): void {
   const scheduler = deps.scheduler ?? { setInterval, clearInterval };
   registerThreadLifecycle(deps.bb, deps);
   reconcileLiveCardsOnStartup(deps.db, deps.syncThreadState);
-  void deps.executionReconcile.reconcile();
   // One timer, not two. The execution pass and the card tick both read the same
   // SQLite handle at the same 45s cadence, so they are one tick: the timer lives
   // in startReconciler and calls this with the card pass. The execution
@@ -94,11 +92,6 @@ export function registerRuntimeLifecycle(deps: LifecycleDependencies): void {
     bb: deps.bb,
     actions: deps.actions,
     syncThreadState: deps.syncThreadState,
-    scopeProgress: createScopeProgressSync({
-      getCard: deps.getCard,
-      cardWorkspace: deps.cardWorkspace,
-      publish: (cardId) => deps.bb.realtime.publish("card-state", { cardId }),
-    }),
     maybeBumpSeverity: deps.maybeBumpSeverity,
     notifyClaimWaiters: deps.notifyClaimWaiters,
     now: Date.now,
@@ -106,18 +99,25 @@ export function registerRuntimeLifecycle(deps: LifecycleDependencies): void {
       `Stelow reconciliation ${phase} failed: ${error instanceof Error ? error.message : String(error)}`,
     ),
     scheduler,
-  }, () => deps.executionReconcile.reconcile());
+  });
   deps.bb.onDispose(() => {
     reconciler.dispose();
     deps.disposeWorkers();
   });
 }
 
+const WORKER_SKILLS = [
+  ...new Set([
+    ...RESEARCH_STRATEGIES.map((strategy) => strategy.skill),
+    ...TECHNIQUE_CATALOG.map((technique) => technique.skill),
+  ]),
+];
+
 export function registerWorkerSkills(bb: BbPluginApi): void {
   bb.agents.configure((context) => ({
     tools: [],
     skills: context.thread.title?.startsWith("Stelow: ")
-      ? [...WORKFLOW_SKILLS]
+      ? [...WORKER_SKILLS]
       : [],
   }));
 }

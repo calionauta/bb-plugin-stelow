@@ -49,8 +49,8 @@ export function BucketCheckControl({ run, onRun }: { run: TriageRunState; onRun:
  * The check's state and its two seams: the RPC and the project it reads.
  *
  * The project comes from the panel's context rather than from a prop, the way
- * the Build panel itself reads it: this modal is opened from three call sites
- * (the Build header, the bucket group, the hill piles) and threading one value
+ * the Stelow panel itself reads it: this modal is opened from the track
+ * headers and the bucket group, and threading one value
  * through all of them would be three chances to pass the wrong one. `null` is
  * honest when no project is open — the duplicate half still runs, because it
  * reads the cards, and the string half reports that it could not search.

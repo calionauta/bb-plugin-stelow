@@ -179,7 +179,7 @@ test("R3: the removed progress strings are gone, and the dots keep the position 
     + "the visible counter goes");
 });
 
-test("R3: skip, free text and split exclusivity all survive", () => {
+test("R3: skip and free text survive", () => {
   assert.match(bodyCode, /\{copy\.skip\}/, "the explicit skip is still offered");
   assert.match(bodyCode, /\{copy\.skipped\}/, "and an explicit unskip reverses it — a skip with no way back is a trap");
   assert.match(bodyCode, /\{copy\.other\}/, "the free-text note keeps its label");
@@ -194,16 +194,6 @@ test("R3: skip, free text and split exclusivity all survive", () => {
     "and that one site is inside the note-and-skip group, so the note never drifts away from the control that decides "
     + "whether a skipped question still carries it",
   );
-  // The exclusivity is asserted against the FINAL shape of the code (the
-  // constant is imported and used directly, not threaded through the selection
-  // state), and each half names the contradictory encoding it prevents.
-  assert.match(batchCode, /const withoutKeep = \(prev\[question\.id\] \?\? \[\]\)\.filter\(\(item\) => item !== SPLIT_KEEP_LABEL\);/,
-    "picking a delivery still clears the keep choice; without this a card answer encodes two contradictory outcomes");
-  assert.match(batchCode, /if \(label === SPLIT_KEEP_LABEL\) return \{ \.\.\.prev, \[question\.id\]: has \? \[\] : \[SPLIT_KEEP_LABEL\] \};/,
-    "and picking keep still clears the deliveries, which is the other half of the same exclusivity");
-  assert.match(batchCode, /import \{ SPLIT_KEEP_LABEL \} from "\.\.\/\.\.\/lib\/split-proposal\.mjs";/,
-    "the label is the shared constant, imported rather than re-spelled — a local copy would drift from the option "
-    + "the split door writes, and the exclusivity above would then compare against the wrong string");
 });
 
 test("R3: the batch still submits atomically, one payload for every question", () => {

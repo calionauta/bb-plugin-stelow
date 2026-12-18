@@ -140,7 +140,6 @@ console.log("question answer CLI test ok: one door per call, unknown flags refus
     syncPendingQuestionInbox: () => undefined,
     syncOpenQuestionInbox: async () => [],
     markInboxQuestionsAnswered: () => undefined,
-    recordSplitAnswer: () => undefined,
     consumeAskContract: () => null,
     logCardComment: () => undefined,
     updateCard: () => undefined,

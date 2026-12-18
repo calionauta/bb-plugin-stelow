@@ -96,7 +96,7 @@ test("the prompt says the facts are all the model has, and forbids inventing", (
   assert.match(prompt, /the ONLY facts you have/, "the leash is stated, not implied");
   assert.match(prompt, /state no fact that is not in the list/, "inventing is refused by name");
   assert.match(prompt, /do not infer progress, quality, or intent/, "and so is inference");
-  assert.match(prompt, /do not ask questions, run commands, write files, or advance anything/, "protocol work is refused");
+  assert.match(prompt, /do not ask questions, run commands, write files, or change any card status/, "protocol work is refused");
   assert.match(prompt, /say plainly that nothing changed/, "an empty list has an answer, not a gap to fill");
   assert.match(prompt, /stage → execution/, "the facts ride the prompt verbatim");
 });

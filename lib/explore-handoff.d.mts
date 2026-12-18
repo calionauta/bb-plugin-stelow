@@ -1,0 +1,3 @@
+export declare function exploreResultArtifact(artifacts: unknown, stageId?: string | null): { path: string; display?: string; absolutePath?: string } | null;
+export declare function exploreResultThreadPrompt(input: { card: { id?: string; displayName?: string | null; prompt?: string; exploreStage?: string | null; workspacePath?: string | null; workspaceKind?: string; projectId?: string }; artifact?: { path: string; display?: string; absolutePath?: string } | null }): string;
+export declare function exploreThreadProjectId(card: { workspaceKind?: string; projectId?: string }): string | undefined;

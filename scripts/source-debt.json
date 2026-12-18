@@ -10,7 +10,6 @@
     "components/settings/plugin-update-status.tsx:PluginUpdateStatus": 54,
     "components/settings/preset-manager-band-routing.tsx:PresetManagerDelegatedWork": 55,
     "components/settings/preset-onboarding.tsx:PresetOnboardingDialog": 53,
-    "components/settings/workflow-dependency-card.tsx:WorkflowDependencyCard": 67,
     "components/ui/dialog.tsx:Dialog": 62,
     "components/ui/dialog.tsx:callback#4": 57,
     "components/ui/dialog.tsx:callback#5": 76,

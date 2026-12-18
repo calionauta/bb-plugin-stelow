@@ -4,9 +4,7 @@
 // ONE implementation, two callers. A maintainer at a checkout runs it bare;
 // the `sync Stelow` workflow runs it with `--from-checkout upstream`. The
 // workflow used to re-implement this as `cp` commands in YAML, and the copy
-// had already drifted: it refreshed skills, the helper and the catalogs but
-// never `data/stelow-assets`, the vendored recipes and schemas the artifact
-// contracts are checked against. A sync is not a place for a second opinion.
+// had already drifted. A sync is not a place for a second opinion.
 //
 // Manual:  node scripts/sync-stelow-assets.mjs
 // CI:      node scripts/sync-stelow-assets.mjs --from-checkout upstream
@@ -22,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   readPinnedStelowSource,
-  syncHelperScript,
+  syncVendorFiles,
   syncWorkflowSkills,
   writePinnedRevision,
 } from "../lib/workflow-skills-sync.mjs";
@@ -59,11 +57,11 @@ try {
   const { commit, version } = fromCheckout ? pinFromCheckout(fromCheckout) : readPinnedStelowSource(root);
   console.log(`sync: stelow ${version} ${commit.slice(0, 12)}`);
   const skills = await syncWorkflowSkills(join(root, "skills"), { ref: commit, log: console.log, statePath });
-  const helper = await syncHelperScript(root, { log: console.log, statePath });
+  const helper = await syncVendorFiles(root, { log: console.log, statePath });
   const errors = [...skills.errors, ...helper.errors];
   console.log(
     `sync done: skills ${skills.updated.length}u/${skills.created.length}c/${skills.removed.length}r, ` +
-      `helper ${helper.updated.length}u/${helper.created.length}c (pin ${version} ${commit.slice(0, 12)})`,
+      `files ${helper.updated.length}u/${helper.created.length}c (pin ${version} ${commit.slice(0, 12)})`,
   );
   if (errors.length) {
     for (const error of errors) console.error(`  error: ${error}`);

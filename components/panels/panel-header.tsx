@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils";
  * The one header every track panel renders: title, the sentence that explains
  * the track, the attention count, and the actions.
  *
- * Build, Explore and Research had three copies of the same shape, and the copy
+ * The track panels had copies of the same shape, and the copy
  * was `flex-col` on a phone that turned into `flex-row` at `sm` — 640px. That
  * breakpoint is where the header stopped fitting rather than where it started
  * fitting: the explanation (up to 42rem of prose) and the action grid (two

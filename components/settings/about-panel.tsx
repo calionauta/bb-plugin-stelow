@@ -29,7 +29,6 @@ import { UiDesignMcpSection } from "./ui-design-mcp-section";
 import { usePluginUpdateActions } from "./plugin-update-actions";
 import { PluginUpdateStatus } from "./plugin-update-status";
 import { UpdateBadge } from "./update-badge";
-import { WorkflowDependencyCard } from "./workflow-dependency-card";
 
 function refreshToolStatuses(
   rpc: ReturnType<typeof useRpc<typeof rpcContract>>,
@@ -343,7 +342,6 @@ export function AboutPanel() {
                 </h2>
                 <UpdateCard buildInfo={buildInfo} actions={update} />
                 <PluginSummary buildInfo={buildInfo} onOpenSkills={() => setSkillsOpen(true)} />
-                <WorkflowDependencyCard />
                 <ResourcesCard />
                 <HostToolsSection
                   tools={hostTools.tools}

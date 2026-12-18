@@ -30,10 +30,7 @@ export function openAskDoor(
     // `hasDocumentViewer: true` states this host's capability: the panel can
     // open a card document (the same condition openAskArtifact needs), so the
     // evidence an option attaches is not hidden by the narrow door.
-    const route = inboxQuestionRoute(entry, {
-      hasDocumentViewer: true,
-      hasSplitQuestion: entry.questionKind === "split",
-    });
+    const route = inboxQuestionRoute(entry, { hasDocumentViewer: true });
     if (route.route !== "direct") return null;
     return () => {
       // Acknowledgement is best-effort, like the row's own open: a reader who

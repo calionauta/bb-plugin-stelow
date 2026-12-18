@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { callsNamed, firstCall, cliHarness } from "./helpers/cli-harness.mjs";
+import { callsNamed, cliHarness } from "./helpers/cli-harness.mjs";
 
 /** The blocking ask: every refusal happens before the host call, and an
  * unanswered question is persisted instead of lost. */
@@ -55,7 +55,7 @@ test("ask refuses an unknown --tag by name", async () => {
     "Which slice ships first?",
   ]);
   assert.equal(result.exitCode, 2);
-  assert.match(result.stderr, /--tag split/);
+  assert.match(result.stderr, /Unknown --tag/);
   assert.deepEqual(callsNamed(calls, "requestInput"), []);
 });
 
@@ -193,179 +193,4 @@ test("a persisted timeout ask kicks an early sync for its expired rows", async (
   assert.ok(expired, "the question stays answerable on the card");
   assert.equal(scheduled.filter((ms) => ms === 1500).length, 2, "the expired-row write schedules its own early sync kick");
   assert.equal(cleared.length, 1, "only the live-path kick is cancelled; the expired-row kick fires");
-});
-
-test("a submitted ask records the split selection the executor trusts", async () => {
-  const { invoke, calls } = cliHarness({
-    stage: "triage",
-    requestInput: () => ({
-      outcome: "submitted",
-      value: { answers: ["First slice", "Keep as one card"] },
-    }),
-  });
-  const result = await invoke([
-    "ask",
-    "--thread",
-    "thr_worker",
-    "--tag",
-    "split",
-    "--question",
-    "Split?",
-    "--option",
-    "First slice",
-    "--desc",
-    "Ship the retry path",
-    "--option",
-    "Second slice",
-    "--desc",
-    "Ship the receipt",
-    "--option",
-    "Keep as one card",
-    "--multiple",
-  ]);
-  assert.equal(result.exitCode, 0);
-  const proposal = calls.find(
-    ([entry, sql]) => entry === "run" && sql.includes("split_proposals"),
-  );
-  assert.ok(proposal, "the proposal is recorded before the blocking call");
-  const selected = calls.find(
-    ([entry, sql]) => entry === "run" && sql.startsWith("UPDATE split_proposals"),
-  );
-  assert.ok(selected, "the approval is recorded after the answer");
-  assert.equal(selected[2][0], '["First slice","Keep as one card"]');
-});
-
-test("a split ask needs exactly one keep option", async () => {
-  const { invoke, calls } = cliHarness({ stage: "triage" });
-  const result = await invoke([
-    "ask",
-    "--thread",
-    "thr_worker",
-    "--tag",
-    "split",
-    "--question",
-    "Split?",
-    "--option",
-    "First slice",
-    "--desc",
-    "Ship the retry path",
-    "--option",
-    "Second slice",
-    "--desc",
-    "Ship the receipt",
-    "--multiple",
-  ]);
-  assert.equal(result.exitCode, 2);
-  assert.match(result.stderr, /exactly one "Keep as one card"/);
-  assert.deepEqual(callsNamed(calls, "requestInput"), []);
-});
-
-test("a split ask refuses --needs-note: proposals have no note box", async () => {
-  const { invoke, calls } = cliHarness({ stage: "triage" });
-  const result = await invoke([
-    "ask",
-    "--thread",
-    "thr_worker",
-    "--tag",
-    "split",
-    "--question",
-    "Split?",
-    "--option",
-    "First slice",
-    "--desc",
-    "Ship the retry path",
-    "--needs-note",
-    "--option",
-    "Second slice",
-    "--desc",
-    "Ship the receipt",
-    "--option",
-    "Keep as one card",
-    "--multiple",
-  ]);
-  assert.equal(result.exitCode, 2);
-  assert.match(result.stderr, /no note box/, "the refusal names the missing satisfier");
-  assert.deepEqual(callsNamed(calls, "requestInput"), [], "a conditional slice never reaches the human as an unsatisfiable block");
-});
-
-test("a split ask refuses a preselected keep: the veto stays the human's call", async () => {
-  const { invoke, calls } = cliHarness({ stage: "triage" });
-  const result = await invoke([
-    "ask",
-    "--thread",
-    "thr_worker",
-    "--tag",
-    "split",
-    "--question",
-    "Split?",
-    "--option",
-    "First slice",
-    "--desc",
-    "Ship the retry path",
-    "--option",
-    "Second slice",
-    "--desc",
-    "Ship the receipt",
-    "--option",
-    "Keep as one card",
-    "--selected",
-    "--multiple",
-  ]);
-  assert.equal(result.exitCode, 2);
-  assert.match(result.stderr, /starts unchecked/, "the refusal names the required initial state");
-  assert.deepEqual(callsNamed(calls, "requestInput"), [], "a self-answered veto never reaches the human pre-checked");
-});
-
-test("a standard ask at the split point carries the consequence disclosure", async () => {
-  const { invoke, calls } = cliHarness({ stage: "triage" });
-  await invoke([
-    "ask",
-    "--thread",
-    "thr_worker",
-    "--question",
-    "Split this card?",
-    "--option",
-    "First slice ships first",
-    "--option",
-    "Second slice ships first",
-  ]);
-  // The rendered question travels in the interaction payload, so the
-  // disclosure is observable where the human reads it.
-  const [, payload] = firstCall(calls, "requestInput");
-  assert.match(payload.payload.question, /it creates no new cards/);
-  assert.match(
-    payload.payload.question,
-    /Propose split/,
-    "the disclosure names the repair the human can still take",
-  );
-});
-
-test("a submitted standard answer mentioning split points at the formal split now", async () => {
-  const { invoke } = cliHarness({
-    stage: "triage",
-    requestInput: () => ({ outcome: "submitted", value: { answers: ["Split A and B"] } }),
-  });
-  const result = await invoke([
-    "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
-    "--option", "First slice ships first", "--option", "Second slice ships first",
-  ]);
-  assert.equal(result.exitCode, 0);
-  assert.match(result.stdout, /recorded as STANDARD/, "the base consequence still applies");
-  assert.match(result.stdout, /ask it formally NOW with --tag split/, "a split-direction answer escalates to the formal question");
-  assert.match(result.stdout, /Following your call to split/, "the escalation opens with the acknowledgment, not a repetition");
-  assert.match(result.stdout, /preselect the named slices with --selected/, "the escalation confirms instead of re-picking");
-});
-
-test("a submitted standard answer without a split mention keeps the base reminder only", async () => {
-  const { invoke } = cliHarness({
-    stage: "triage",
-    requestInput: () => ({ outcome: "submitted", value: { answers: ["First slice ships first"] } }),
-  });
-  const result = await invoke([
-    "ask", "--thread", "thr_worker", "--question", "Which slice ships first?",
-    "--option", "First slice ships first", "--option", "Second slice ships first",
-  ]);
-  assert.equal(result.exitCode, 0);
-  assert.match(result.stdout, /recorded as STANDARD/, "the base consequence still applies");
-  assert.doesNotMatch(result.stdout, /ask it formally NOW/, "no split direction means no direct formal-split sentence");
 });

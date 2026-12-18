@@ -20,5 +20,5 @@ export function goToInboxAsk(navigate: BbNavigate, cardId: string, eventId: stri
  * would answer a question nobody asked.
  */
 export function goToHolderCard(navigate: BbNavigate, holderCardId: string): void {
-  navigate.toPluginPanel(STELOW_PANEL_ID, { subPath: `build/card/${holderCardId}` });
+  navigate.toPluginPanel(STELOW_PANEL_ID, { subPath: `card/${holderCardId}` });
 }

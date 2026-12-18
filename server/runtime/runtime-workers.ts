@@ -24,7 +24,6 @@ import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import { resetAutoContinue } from "../../lib/auto-continue.mjs";
 import { roundTimestamp } from "../../lib/research-rounds.mjs";
 import { ERRORS } from "./card-errors.js";
-import { WORKER_PROTOCOL_CLAUSES } from "./worker-protocol-clauses.js";
 import type { RuntimeServices } from "./runtime-services.js";
 import type { CardLedger } from "./card-ledger.js";
 import type { TrackPrompts } from "./track-prompts.js";
@@ -71,7 +70,6 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps) {
       exploreWorkerPrompt: prompts.exploreWorkerPrompt,
       roundRelPath,
       text,
-      protocols: WORKER_PROTOCOL_CLAUSES,
     }),
     resetAutoContinue,
     titleRefresh,

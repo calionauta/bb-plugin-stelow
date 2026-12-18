@@ -45,21 +45,10 @@ export type CardDetailDeps = {
     prompt: string,
   ) => Promise<Array<{ path: string; display: string; absolutePath: string }>>;
   workspaceRelative: (rootPath: string, path: string) => string | null;
-  parseNextStages: (
-    stage: string,
-    options: {
-      intent?: string | null;
-      reviewPolicy?: string | string[] | null;
-      quality?: string | null;
-      explorationCount?: string | number | null;
-    },
-  ) => string[];
   getReliablePreset: (band: string | string[], cardId: string) => Preset;
   strategyList: (card: WorkerCard) => string[];
   flowTimes: (card: WorkerCard) => { leadMs: number | null; cycleMs: number | null };
-  verifiedHeadSha: (cardId: string) => string | null;
   workers: { history: (cardId: string) => Promise<unknown[]> };
-  executionLifecycle: { detailList: (cardId: string) => unknown[] };
   stalenessForQuestions: (
     cardId: string,
     questions: Question[],
@@ -72,6 +61,5 @@ export type CardDetailDeps = {
     file: { modifiedAtMs?: unknown } | null,
     fallback: string,
   ) => string;
-  auditReceiptNote: (path: string) => string | null;
   cardNotFound: string;
 };

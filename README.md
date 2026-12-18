@@ -56,7 +56,7 @@ Each returns the focused artifact it names.
 
 - **Inbox** — work that needs your decision or recovery; blocking questions
   arrive as structured forms you can answer in the form, the thread or the card.
-- **Research** — Todo/Doing/Done cards with their strategy chips and live
+- **Research** — Bucket/Doing/Done cards with their strategy chips and live
   status. A finished card shows the research summary, ranked opportunities and
   every round artifact, newest first.
 - **Explore** — one technique per card. Scope Map renders as a typed diagram in

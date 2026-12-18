@@ -70,7 +70,7 @@ async function judgeSeverityRow(
   point: PointRow | undefined,
   call: ReturnType<DecisionRoute["callRoute"]>,
 ): Promise<number> {
-  const state = `Card "${row.display_name ?? row.name}" (${row.card_kind ?? "build"}, stage ${row.stage}): ${row.summary}`;
+  const state = `Card "${row.display_name ?? row.name}" (${row.card_kind ?? "card"}, stage ${row.stage}): ${row.summary}`;
   const result = await ctx
     .evaluateCall({
       provider: call.provider,

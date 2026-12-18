@@ -9,7 +9,6 @@ import type {
   ExploreWorkerPromptInput,
   ResearchWorkerPromptInput,
 } from "./track-prompts.js";
-import { buildWorkerRestartPrompt } from "./worker-restart-prompt.js";
 
 type Workspace = { path: string; hostId: string | null };
 type ResearchStrategy = NonNullable<ReturnType<typeof researchStrategyById>>;
@@ -28,8 +27,6 @@ type WorkerPreset = {
   instructions: string;
 };
 
-type RestartProtocols = Parameters<typeof buildWorkerRestartPrompt>[0]["protocols"];
-
 type WorkerRespawnDeps = {
   bb: BbPluginApi;
   presetParams: (preset: WorkerPreset) => PresetParams;
@@ -46,7 +43,6 @@ type WorkerRespawnDeps = {
   exploreWorkerPrompt: (input: ExploreWorkerPromptInput) => string;
   roundRelPath: (stateDir: string, projectPath: string, file: string) => string;
   text: (value: string | null) => string;
-  protocols: RestartProtocols;
 };
 
 type TrackContext = {
@@ -203,11 +199,6 @@ function trackPrompt(
       previousThreadId: card.worker_thread_id,
     });
   }
-  return buildWorkerRestartPrompt({
-    card,
-    instructions: params.instructions,
-    stateHint,
-    stateDir: work.stateDir,
-    protocols: deps.protocols,
-  });
+  throw new Error(`Unknown card kind: ${String(card.kind)}`);
 }
+

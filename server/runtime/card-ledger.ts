@@ -155,23 +155,6 @@ function flowTimesForCard(
     doneAt: doneEvent.entered_at,
   };
 }
-function verifiedHeadShaForCard(
-  deps: CardLedgerDeps,
-  cardId: string,
-): string | null {
-  try {
-    const row = deps.db
-      .prepare(
-        "SELECT head_sha FROM verification_runs WHERE card_id = ? ORDER BY created_at DESC LIMIT 1",
-      )
-      .get(cardId) as { head_sha: string } | undefined;
-    return typeof row?.head_sha === "string" && row.head_sha
-      ? row.head_sha
-      : null;
-  } catch {
-    return null;
-  }
-}
 function getCardByWorkerThread(
   deps: CardLedgerDeps,
   threadId: string,
@@ -200,7 +183,6 @@ export function createCardLedger(deps: CardLedgerDeps) {
     recordStageEvent: recordStageEvent.bind(null, deps),
     stageEvents: stageEvents.bind(null, deps),
     flowTimesForCard: flowTimesForCard.bind(null, deps),
-    verifiedHeadShaForCard: verifiedHeadShaForCard.bind(null, deps),
     getCardByWorkerThread: getCardByWorkerThread.bind(null, deps),
     logCardComment: logCardComment.bind(null, deps),
     // A comment on a card itself, which is what every surface writes. The

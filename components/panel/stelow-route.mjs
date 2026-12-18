@@ -1,5 +1,3 @@
-import { parseExecutionRunSubPath } from "../../lib/execution-deep-link.mjs";
-
 export const STELOW_PANEL_ID = "stelow";
 export const STELOW_PANEL_PATH = "stelow";
 
@@ -83,24 +81,6 @@ export function parseStelowSubPath(subPath) {
   if (normalized === "research") return { kind: "track", track: "research" };
   if (normalized === "explore") return { kind: "track", track: "explore" };
   if (normalized === "about") return { kind: "track", track: "about" };
-  const executionRoute = parseExecutionRunSubPath(normalized);
-  if (executionRoute?.track) {
-    return {
-      kind: "card",
-      cardId: executionRoute.cardId,
-      eventId: executionRoute.eventId,
-      executionRunId: executionRoute.localRunId,
-      origin: executionRoute.track,
-    };
-  }
-  if (executionRoute) {
-    return {
-      kind: "bare-card",
-      cardId: executionRoute.cardId,
-      eventId: executionRoute.eventId,
-      executionRunId: executionRoute.localRunId,
-    };
-  }
   let match = normalized.match(/^inbox\/ask\/(card_[A-Za-z0-9]+)\/event\/(evt_[A-Za-z0-9]+)$/);
   if (match) {
     return { kind: "ask", cardId: match[1], eventId: match[2], origin: "inbox" };
@@ -111,11 +91,10 @@ export function parseStelowSubPath(subPath) {
       kind: "card",
       cardId: match[2],
       eventId: match[3] ?? null,
-      executionRunId: null,
       origin: match[1],
     };
   }
   match = normalized.match(/^card\/(card_[A-Za-z0-9]+)(?:\/event\/(evt_[A-Za-z0-9]+))?$/);
-  if (match) return { kind: "bare-card", cardId: match[1], eventId: match[2] ?? null, executionRunId: null };
+  if (match) return { kind: "bare-card", cardId: match[1], eventId: match[2] ?? null };
   return { kind: "track", track: "research" };
 }

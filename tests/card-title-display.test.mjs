@@ -5,7 +5,6 @@ import * as cardAttention from "../lib/card-attention.mjs";
 import * as cardMetrics from "../lib/card-metrics.mjs";
 import * as cardNaming from "../lib/card-naming.mjs";
 import * as detailPresentation from "../lib/detail-presentation.mjs";
-import * as doingNow from "../lib/doing-now.mjs";
 import { fallbackTitle, cardTitle } from "../lib/card-naming.mjs";
 import { heuristicDisplayName } from "../lib/draft-burst.mjs";
 
@@ -50,12 +49,10 @@ const react = {
 const pills = {
   ActivityPill: mark("ActivityPill"),
   BuildStatusPills: mark("BuildStatusPills"),
-  DoingNowPill: mark("DoingNowPill"),
   IntegrationPendingChip: mark("IntegrationPendingChip"),
   LightweightStatusPills: mark("LightweightStatusPills"),
   PausedChip: mark("PausedChip"),
   ReviewChip: mark("ReviewChip"),
-  ScopeStrip: mark("ScopeStrip"),
 };
 
 const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard", {
@@ -63,7 +60,7 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
   "@get-bb/plugin-sdk/app": { useBbNavigate: () => ({ toThread() {} }), useRpc: () => ({ call: async () => ({}) }) },
   sonner: { toast: { error() {}, success() {}, message() {} } },
   "@/components/detail/card-detail-route": { INTENT_LABEL: {} },
-  "../dashboard/build-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
+  "../dashboard/card-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
   "./card-select-row": { CardSelectRow: mark("CardSelectRow") },
   "./use-return-focus": { useReturnFocus: () => ({ current: null }) },
   "../ui/reason-popover": { ReasonPopover: (props) => ({ type: "span", props, children: [] }) },
@@ -71,7 +68,6 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
   "../../lib/detail-presentation.mjs": detailPresentation,
   "../../lib/card-attention.mjs": cardAttention,
   "../../lib/card-metrics.mjs": cardMetrics,
-  "../../lib/doing-now.mjs": doingNow,
   // The subject. Handed over as the module the test itself asserts on, so the
   // component is asking the same code these cases call directly.
   "../../lib/card-naming.mjs": cardNaming,
@@ -93,7 +89,7 @@ const CardDetailHeader = loadComponent("components/manage/card-detail-header.tsx
   "@/components/ui/button": { Button: mark("Button") },
   "@/components/ui/icon": { Icon: mark("Icon") },
   "@/components/ui/input": { Input: mark("Input") },
-  "../dashboard/build-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
+  "../dashboard/card-status-pills": { ...pills, CardStatusPills: pills.LightweightStatusPills ?? mark("CardStatusPills") },
   "../../lib/workflow-vocabulary.mjs": { STAGE_TO_BAND: {}, WORKFLOW_PHASES: [] },
   "./card-actions-menu": { CardActionsMenu: mark("CardActionsMenu") },
   "../../lib/card-naming.mjs": cardNaming,
@@ -113,7 +109,6 @@ const AskDoorHeader = loadComponent("components/detail/card-ask-body.tsx", "AskD
 });
 
 const NOOP_HANDLERS = {
-  onRestartFresh() {},
   onArchive() {},
   onDiscard() {},
   onDelete() {},

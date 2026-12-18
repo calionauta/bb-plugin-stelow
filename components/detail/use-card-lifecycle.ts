@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import type { rpcContract } from "../../server";
-import { cardDiscardConfirmation, cardLifecycleOutcome, type CardLifecycleAction } from "../../lib/card-detail-lifecycle.mjs";
+import { cardLifecycleOutcome, type CardLifecycleAction } from "../../lib/card-detail-lifecycle.mjs";
 
 type LifecycleCard = { displayName: string; workspaceKind: string | null } | null;
 type LifecycleOptions = {
@@ -29,25 +29,11 @@ async function refreshAfterReport(
   if (outcome.refresh) await onChanged();
 }
 
-function useRemovalState(cardId: string) {
-  const rpc = useRpc<typeof rpcContract>();
+function useRemovalState() {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const [discardConfirm, setDiscardConfirm] = useState<{ title: string; body: string } | null>(null);
-
-  async function openDiscard() {
-    try {
-      const preview = cardDiscardConfirmation(await rpc.call("discardPreview", { cardId }));
-      if (!preview.eligible) return toast.error(preview.error);
-      setDiscardConfirm(preview.confirmation);
-      setDiscardOpen(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not inspect the checkout.");
-    }
-  }
-  return { archiveOpen, setArchiveOpen, deleteOpen, setDeleteOpen, restoreOpen, setRestoreOpen, discardOpen, setDiscardOpen, discardConfirm, openDiscard };
+  return { archiveOpen, setArchiveOpen, deleteOpen, setDeleteOpen, restoreOpen, setRestoreOpen };
 }
 
 function useRemovalActions(cardId: string, onClose: () => void, onChanged: () => void | Promise<void>, state: ReturnType<typeof useRemovalState>) {
@@ -75,16 +61,7 @@ function useRemovalActions(cardId: string, onClose: () => void, onChanged: () =>
     const outcome = reportOutcome("delete", await rpc.call("deleteCard", { cardId }));
     if (outcome.close) onClose();
   }
-  async function doDiscard() {
-    state.setDiscardOpen(false);
-    try {
-      const outcome = reportOutcome("discard", await rpc.call("discardCardChanges", { cardId }));
-      if (outcome.close) onClose();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Discard failed.");
-    }
-  }
-  return { ...state, doArchive, doDelete, doDiscard, doRestore };
+  return { ...state, doArchive, doDelete, doRestore };
 }
 
 function useWorkerResumeActions(cardId: string, onChanged: () => void | Promise<void>) {
@@ -133,7 +110,7 @@ function useWorkspaceRecovery(cardId: string, card: LifecycleCard) {
 
 export function useCardDetailLifecycle({ cardId, card, onChanged, onClose }: LifecycleOptions) {
   const recovery = useWorkspaceRecovery(cardId, card);
-  const removalState = useRemovalState(cardId);
+  const removalState = useRemovalState();
   const removal = useRemovalActions(cardId, onClose, onChanged, removalState);
   const worker = useWorkerResumeActions(cardId, onChanged);
   return { ...removal, ...worker, ...recovery };

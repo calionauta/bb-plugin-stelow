@@ -43,11 +43,6 @@ const FACT_HOMES = [  {
     because: "the section that owns the decision owns how many decisions there are; a count in the hero made the "
       + "summary look like the place to act",
   },  {
-    fact: "which stage the card is at",
-    decidedIn: "components/detail/detail-hero.tsx",
-    evidence: /title: `Working — \$\{stageLabel\(card\.stage\)\}`/,
-    because: "a stage line above the hero, or beside it, competes with the hero for the reader's first glance",
-  },  {
     fact: "which GitHub issue this card is linked to",
     decidedIn: "components/github/github-linked-discussion.tsx",
     evidence: /mirrored from \$\{discussion\.repo\}#\$\{discussion\.number\}/,
@@ -69,7 +64,7 @@ const FACT_HOMES = [  {
       + "a copy beside the hero would restate the hero's own state line",
   },  {
     fact: "that the host is not answering, on the board tile",
-    decidedIn: "components/dashboard/build-status-pills.tsx",
+    decidedIn: "components/dashboard/card-status-pills.tsx",
     // The tile's chip. A card's board tile is a different surface from its
     // detail, so this is not a second home for the hero's sentence — it is the
     // same channel's only door onto the board, and it names rather than
@@ -78,27 +73,6 @@ const FACT_HOMES = [  {
     evidence: /\{card\.readMissSince != null \? <ReadMissPill \/> : null\}/,
     because: "the board is where a stale card is noticed at all; without a chip here a reader must open "
       + "every frozen card to learn the host is down",
-  },  {
-    fact: "that this card is waiting on another card's file",
-    decidedIn: "components/detail/detail-hero.tsx",
-    // The hero decides the card's state, and contention is a state: the card is
-    // paused, and the reason is another card. The per-scope lock line is a
-    // different granularity, not a second copy — it answers "which scope, which
-    // file" for the scope being worked, the way the scope's own pills answer for
-    // its status. Both are derived from one record (lib/lock-blocked.mjs), so
-    // neither can be written with a different fact than the other.
-    evidence: /const contention = lockWaitHero\(detail\?\.fileLocks \?\? null\)/,
-    because: "a reader told 'the worker is idle with unfinished work' cannot tell a contention from a crash; naming the holder is the whole fix",
-  },  {
-    fact: "why the card's newest host run failed, on the board tile",
-    decidedIn: "components/board/board-cards.tsx",
-    // The tile's one failure slot: the worker thread's failure falling back
-    // to the newest host run's, with the worker winning. The Execution runs
-    // section below owns the full raw host code; the tile names the mapped,
-    // truncated state where the failure is noticed at all.
-    evidence: /errorActivityLabel\(card\) \?\? card\.runFailure/,
-    because: "the tile names the mapped and truncated state where the failure is noticed, while the Execution runs "
-      + "section owns the full raw host code the reader investigates when they open the card; one names, the other explains",
   },
 ];
 

@@ -63,10 +63,10 @@ console.log(`card: status=${card.status} stage=${card.stage} last_error=${card.l
 console.log(`events (${before.length}): ${fingerprint(before)}`);
 console.log(`global: ${JSON.stringify(globalBefore)}`);
 
-const expectedStatus = restoreTargetStatus(card.stage);
+const expectedStatus = restoreTargetStatus();
 console.log("");
 console.log("=== WHAT THE CODE DECIDES ===");
-console.log(`restoreTargetStatus("${card.stage}") -> "${expectedStatus}"`);
+console.log(`restoreTargetStatus() -> "${expectedStatus}"`);
 
 const archiveTook = before.filter((r) => r.resolved_reason === "archived");
 const byKind = {};

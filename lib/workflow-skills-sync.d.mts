@@ -24,14 +24,12 @@ export interface SyncOptions {
 export type LogFn = (msg: string) => void;
 
 export function syncWorkflowSkills(targetDir: string, opts: SyncOptions): Promise<SyncResult>;
+export function syncVendorFiles(repoRoot: string, opts?: { log?: LogFn; statePath?: string }): Promise<SyncResult>;
+export const EXCLUDED_SKILLS: readonly string[];
 
 export function readPinnedStelowSource(repoRoot: string): { version: string; commit: string };
 
-export function syncHelperScript(repoRoot: string, opts?: { log?: LogFn; statePath?: string }): Promise<SyncResult>;
-
 export function gitBlobSha(content: Uint8Array | string): string;
-
-export const WORKFLOW_SKILLS: string[];
 
 export const SYNC_TIMESTAMP_KEY: string;
 
@@ -100,9 +98,7 @@ export interface WalkedFile {
 }
 
 export const STATE_FILE: string;
-export const CORE_SKILLS: string[];
 export const SINGLE_FILES: string[];
-export const EXECUTION_ASSET_PREFIXES: string[];
 
 export function assertSingleFilePresent(rootDir: string, relPath: string): void;
 export function walk(rootDir: string, dir?: string): WalkedFile[];

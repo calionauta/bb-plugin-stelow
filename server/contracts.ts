@@ -5,8 +5,8 @@ import { z } from "zod";
  *
  * This file used to export a single `statusSchema` with twelve values, and every
  * caller used it for whatever status it had in hand. That is why it had twelve:
- * it was the union of a card's statuses and a trackable's, plus `planning` and
- * `approved`, which belong to neither — `approved` is a scope MAP status and
+ * it was a union of card statuses plus `planning` and `approved`, which belong
+ * to neither — `approved` is a scope MAP status and
  * `planning` is a stage name. A single enum serving two axes is the collision the
  * vocabulary work exists to end, and it had a second life as the only status
  * validator at the RPC boundary, where it refused nothing, because it accepted
@@ -27,27 +27,15 @@ import { z } from "zod";
  * rather than rediscovered.
  *
  * Split rather than narrowed: narrowing to a card's own list would have broken every
- * scope, task, workflow and workflow phase, which are trackables and legitimately
+ * scope, task, workflow and workflow phase, which are separate statuses and legitimately
  * hold `blocked`, `done`, `skipped`, `escalated` and `failed`.
  */
 export const cardStatusSchema = z.enum([
   "draft",
   "pending",
   "in-progress",
-  "paused",
   "completed",
   "archived",
-]);
-
-export const trackableStatusSchema = z.enum([
-  "pending",
-  "in-progress",
-  "blocked",
-  "done",
-  "completed",
-  "skipped",
-  "failed",
-  "escalated",
 ]);
 
 /**
@@ -83,54 +71,6 @@ export const tokenBreakdownSchema = z
   })
   .nullable();
 
-/**
- * The scope/task tally both card surfaces render.
- *
- * One shape for the board's list and the card's detail, because they are the
- * same four numbers read at two zoom levels — and a copy is how a reader ends
- * up comparing "3 of 8 scopes" on a tile against "8 scopes" on the card it
- * opened. `elapsedMs` is nullable because an unstarted card has no elapsed
- * time, and a zero there would read as "no time spent" rather than "never
- * began".
- */
-export const scopeSummarySchema = z.object({
-  scopesTotal: z.number(),
-  scopesDone: z.number(),
-  tasksTotal: z.number(),
-  tasksDone: z.number(),
-  elapsedMs: z.number().nullable(),
-});
-
-// Canonical storage is the gate set; legacy ladder strings are accepted
-// and normalized on read through the compat map (lib/review-gates).
-export const reviewGateAtomSchema = z.enum(["spec", "interface", "scope", "tech", "diff"]);
-
-export const taskSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  kind: z.string().optional(),
-  status: trackableStatusSchema,
-  source: z.string().optional(),
-  note: z.string().optional(),
-});
-
-export const scopeSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  kind: z.string().optional(),
-  type: z.string().optional(),
-  status: trackableStatusSchema,
-  source: z.string().optional(),
-  gap: z.string().optional(),
-  tasks: z.array(taskSchema),
-});
-export const artifactSchema = z.object({
-  kind: z.enum(["product-spec", "interfaces", "tech-plan", "critique", "other"]),
-  label: z.string(),
-  path: z.string(),
-  approved: z.boolean(),
-});
-
 export const attachmentSchema = z
   .object({
     path: z.string().min(1).max(4_000),
@@ -164,7 +104,7 @@ export const composerExecutionSchema = z
   .strict();
 
 // Ask option detail (mirrors the Option schema in
-// orchestrator stages/ask-patterns.md): preview is the inline glance,
+// worker ask patterns): preview is the inline glance,
 // artifact the openable source of truth. Both nullable so label-only
 // options (and every historical row) keep working unchanged.
 export const askArtifactSchema = z.object({
@@ -207,28 +147,6 @@ export const askOptionSchema = z.object({
   recommended: z.boolean().optional(),
 });
 
-export const workflowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
-  status: trackableStatusSchema,
-  stage: z.string(),
-  quality: z.string(),
-  explorationCount: z.number(),
-  explorationHybrid: z.boolean(),
-  /** Deprecated alias passthrough for old tracking entries. */
-  appetite: z.string().optional(),
-  reviewMode: z.string(),
-  reviewGates: z.array(reviewGateAtomSchema),
-  dirHash: z.string().optional(),
-  cwd: z.string().optional(),
-  phases: z.array(z.object({ id: z.string(), name: z.string(), status: trackableStatusSchema })),
-  scopes: z.array(scopeSchema),
-  artifacts: z.array(artifactSchema),
-});
-
-// BB-native self-update state. Displays ride along because git installs
-// report commit shas as versions — the panel formats those, never raw shas.
 export const pluginUpdateSchema = z.object({
   outcome: z.enum(["checking", "update-available", "current", "incompatible", "pinned", "unavailable"]),
   installed: z.string().nullable(),
@@ -256,7 +174,7 @@ export const githubReleaseSchema = z.object({
  * 400-line budget, which is the budget working: the row is a shape of its own, shared
  * with the contracts module, not a detail of the card-detail response.
  *
- * `tokenUsageSource` and `firstTurn` are both declared because zod strips undeclared
+ * `tokenUsageSource` is declared because zod strips undeclared
  * keys — a field that is not named here never reaches the UI that would show it, which
  * is how the token provenance crossed three files and vanished at this boundary.
  */
@@ -273,17 +191,6 @@ export const workerHistoryEntrySchema = z.object({
         // undeclared keys, so the field travelled all the way here and was
         // silently dropped, leaving every row labelled "provider-reported".
         tokenUsageSource: z.enum(["provider", "context-estimate"]).nullable(),
-        // The first-turn verdict: whether this worker read skills before advancing,
-        // and which. Declared here because zod strips undeclared keys, so a field
-        // that is not named never reaches the UI that would show it.
-        firstTurn: z
-          .object({
-            advanced: z.boolean(),
-            skillsReadBeforeWork: z.number(),
-            violated: z.boolean(),
-            readsBeforeAdvance: z.array(z.object({ skill: z.string(), bulk: z.boolean() })),
-          })
-          .nullable(),
         tokenBreakdown: tokenBreakdownSchema,
         children: z.array(
           z.object({

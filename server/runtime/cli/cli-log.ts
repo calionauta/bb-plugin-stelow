@@ -32,7 +32,7 @@ type LogDeps = {
  * the run, and the operator joined them by hand in a shell. Two modes:
  *
  *   table    one line per recorded action, filterable and countable
- *   --replay the same facts merged with the card's other six histories, in
+ *   --replay the same facts merged with the card's other histories, in
  *            chronological order, so a card reads as a story instead of a join
  *
  * Read-only. `--json` is the machine form of whichever mode was asked for.
@@ -138,7 +138,7 @@ function decodeDetail(detail: string): unknown {
 }
 
 /**
- * The six histories a card has, merged by timestamp. Each read is capped so a
+ * The card histories merged by timestamp. Each read is capped so a
  * pathological card cannot make the command read a year of comments to print
  * the last 500 facts; the cap is the newest rows, which is what a replay reads.
  */
@@ -171,12 +171,6 @@ const REPLAY_SQL = {
     + " WHERE card_id = ? ORDER BY created_at DESC LIMIT ?",
   stage: "SELECT entered_at AS at, stage FROM card_stage_events"
     + " WHERE card_id = ? ORDER BY entered_at DESC, id DESC LIMIT ?",
-  run: "SELECT started_at AS at, recipe_id, stage, normalized_status, completed_at, error_code"
-    + " FROM execution_runs WHERE card_id = ? ORDER BY started_at DESC LIMIT ?",
-  verify: "SELECT created_at AS at, command, exit_code FROM verification_runs"
-    + " WHERE card_id = ? ORDER BY created_at DESC LIMIT ?",
-  publish: "SELECT created_at AS at, action, message, commit_sha FROM publication_events"
-    + " WHERE card_id = ? ORDER BY created_at DESC LIMIT ?",
 } as const;
 
 function collectReplaySources(
@@ -194,33 +188,8 @@ function collectReplaySources(
       at: Number(row.at),
       summary: `stage → ${row.stage}`,
     })),
-    run: rows(deps, REPLAY_SQL.run, cardId).flatMap(runEntries),
-    verify: rows(deps, REPLAY_SQL.verify, cardId).map((row) => ({
-      at: Number(row.at),
-      summary: `verify ${row.command} → exit ${row.exit_code}`,
-    })),
-    publish: rows(deps, REPLAY_SQL.publish, cardId).map((row) => ({
-      at: Number(row.at),
-      summary: `publish ${row.action}: ${firstLine(row.message, 120)}`
-        + (row.commit_sha ? ` @${String(row.commit_sha).slice(0, 8)}` : ""),
-    })),
-  };
-}
 
-/** A run has two moments worth reading: it started, and it settled. A run that
- * never settled gets the first only — the missing second fact is the finding. */
-function runEntries(row: Record<string, unknown>): ReplayEntry[] {
-  const label = `${row.recipe_id}/${row.stage}`;
-  const started = {
-    at: Number(row.at),
-    summary: `run ${label} → ${row.normalized_status}`
-      + (row.error_code ? ` (${row.error_code})` : ""),
   };
-  if (!Number.isFinite(Number(row.completed_at))) return [started];
-  return [
-    started,
-    { at: Number(row.completed_at), summary: `run ${label} settled: ${row.normalized_status}` },
-  ];
 }
 
 function collectActionEntries(

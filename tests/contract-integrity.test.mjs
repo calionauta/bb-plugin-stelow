@@ -17,7 +17,6 @@ import {
   EXPLORE_CONTRACTS,
   JTBD_CONTRACTS,
   STRATEGY_CONTRACTS,
-  contractForBuildArtifact,
   contractForExplore,
   contractForStrategy,
   contractForSubstep,
@@ -93,7 +92,6 @@ const FAILABLE_CONSTRAINT = {
   "field-blocks": (check) => Number.isFinite(check.minBlocks) && check.minBlocks > 0,
   "table-rows": (check) => Number.isFinite(check.min) && check.min > 0,
   "table-columns": (check) => Array.isArray(check.names) && check.names.length > 0,
-  "gap-registry": () => true,
   "option-sketches": (check) => Number.isFinite(check.min) && check.min > 0,
 };
 for (const contract of ALL_CONTRACTS) {
@@ -163,7 +161,7 @@ assert.equal(
 );
 
 // A control for the dispatch list: a real kind is in it, an invented one is not.
-assert.ok(CHECK_KINDS.includes("gap-registry"), "control: a real kind is dispatched");
+assert.ok(CHECK_KINDS.includes("headings"), "control: a real kind is dispatched");
 assert.equal(CHECK_KINDS.includes("headingss"), false, "control: an invented kind is not dispatched");
 
 // A control for the failability rule: each predicate refuses the shape it
@@ -190,11 +188,6 @@ for (const [kind, unfailable] of [
     `control: ${kind} has a failability rule to run`,
   );
 }
-assert.equal(
-  typeof FAILABLE_CONSTRAINT["gap-registry"],
-  "function",
-  "control: the exempt kind is still covered, not skipped",
-);
 // The exemption is one entry, not a hole: a kind nobody ruled on is refused.
 assert.equal(
   FAILABLE_CONSTRAINT["some-new-kind"],
@@ -228,28 +221,6 @@ for (const contract of STRATEGY_CONTRACTS) {
 for (const contract of EXPLORE_CONTRACTS) {
   assert.equal(contractForExplore(contract.id), contract, `${contract.id} resolves to its own entry`);
 }
-
-// Every shape the Build matcher claims to recognize resolves to a real explore
-// contract, so a rule pointing at a renamed stage fails here rather than
-// leaving the document permanently unmatched (and therefore unvalidated).
-for (const path of [
-  "plans/spec-product_v1.md",
-  "plans/spec-tech_v1.md",
-  "interfaces/selected-interface.md",
-  "plans/testing-strategy.md",
-  "critiques/critique-report.md",
-  ".stelow-codebase-critique/critique-report.md",
-  ".stelow-ux-critique/live-audit-report.md",
-]) {
-  const matched = contractForBuildArtifact(path, "");
-  assert.ok(matched, `${path} matches a contract`);
-  assert.equal(contractForExplore(matched.id), matched, `${path} resolves to a registered explore contract`);
-}
-assert.equal(
-  contractForBuildArtifact("notes.md", "# Execution Critique Report\nsummary").id,
-  "execution-critique",
-  "the title fallback resolves to a registered explore contract",
-);
 
 console.log(
   `contract integrity ok: ${ALL_CONTRACTS.length} contracts cite live refs, unique ids, dispatched kinds, `

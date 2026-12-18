@@ -7,8 +7,7 @@ import {
   unregisteredArtifactPaths,
 } from "../../lib/artifact-manifest.mjs";
 import { artifactRole } from "../../lib/artifact-roles.mjs";
-import { AUDIT_TRAIL_FILE } from "../../lib/audit-trail-contract.mjs";
-import { listNestedFiles } from "./board-read.js";
+import { listNestedFiles } from "./file-walk.js";
 import type { WorkerCard } from "../workers-types.js";
 
 export type DetailArtifact = {
@@ -33,7 +32,6 @@ type ArtifactDeps = {
     file: { modifiedAtMs?: unknown } | null,
     fallback: string,
   ) => string;
-  auditReceiptNote: (path: string) => string | null;
   workspaceRelative: (rootPath: string, path: string) => string | null;
 };
 
@@ -140,10 +138,9 @@ function unregisteredShape(
   absolute: string,
   relPath: string,
 ): Pick<DetailArtifact, "stage" | "kind" | "path" | "display"> {
-  const isTrail = basename(absolute) === AUDIT_TRAIL_FILE;
   return {
-    stage: isTrail ? "audit" : "unregistered",
-    kind: isTrail ? "audit-trail" : "unregistered",
+    stage: "unregistered",
+    kind: "unregistered",
     path: relPath,
     display: basename(absolute),
   };
@@ -157,7 +154,6 @@ function artifactEntry(
   card: WorkerCard,
   shape: Pick<DetailArtifact, "stage" | "kind" | "path" | "display">,
 ): DetailArtifact {
-  const { auditReceiptNote } = deps;
   return {
     ...shape,
     role: artifactRole({ kind: shape.kind, path: shape.path }),
@@ -167,6 +163,6 @@ function artifactEntry(
     ),
     absolutePath: absolute,
     hostId,
-    note: auditReceiptNote(absolute),
+    note: null,
   };
 }

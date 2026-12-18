@@ -19,39 +19,7 @@ import { answeredCardPatch } from "../../lib/question-evidence.mjs";
 import { formatBatchContinuation } from "../../lib/question-batch.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import type { QuestionAnswersDeps } from "./question-answers.js";
-import type { ExecutionRun } from "../../lib/execution-run-ledger.mjs";
 import { sendWorkerInput } from "./thread-send.js";
-
-export type AnswerBoundaryPort = {
-  /**
-   * Sends the ordinary worker continuation, unless a decision is this run's own
-   * native boundary — that one resumes the run instead of the thread. Returns
-   * the boundary run it resumed, if any.
-   */
-  routeAnswerContinuation: (
-    cardId: string,
-    threadId: string,
-    decisions: Decision[],
-  ) => Promise<ExecutionRun | null>;
-  /**
-   * Resumes from a boundary answer; a non-null result is a resume refusal.
-   *
-   * `feedback` is what the person wrote while reviewing, already composed
-   * (`lib/answer-feedback`). A null result is the port's word that the resume
-   * happened, which is the only thing that lets the answer door mark those
-   * comments carried.
-   */
-  resumeAfterAnswers: (
-    run: ExecutionRun,
-    decisions: Decision[],
-    feedback?: string | null,
-  ) => Promise<string | null>;
-};
-
-/** A port that is not bound yet reads as undefined, and the door stays ordinary. */
-export type BoundaryPortReader = {
-  read: () => AnswerBoundaryPort | undefined;
-};
 
 type Decision = { question: string; answers: string[] };
 type Row = { thread_id: string };
@@ -65,27 +33,10 @@ export async function resumeFromDecisions(
   cardId: string,
   threadId: string,
   decisions: Decision[],
-): Promise<{ boundaryResumed: boolean; verdict: AnswerDeliveryVerdict }> {
+): Promise<{ verdict: AnswerDeliveryVerdict }> {
   // Read once, before either continuation exists: whichever one resumes the
   // work is the one that carries what the person wrote while reviewing.
   const feedback = await readAnswerFeedback(deps, cardId);
-  const port = deps.boundary?.read();
-  const boundaryRun = port
-    ? await port.routeAnswerContinuation(cardId, threadId, decisions)
-    : null;
-  if (boundaryRun && port) {
-    const resumeError = await port.resumeAfterAnswers(boundaryRun, decisions, feedback.block);
-    if (!resumeError && feedback.ids.length > 0) deps.markAnswerFeedbackCarried?.(feedback.ids);
-    return {
-      boundaryResumed: true,
-      // The run door reports a failure as words, not as a dispatch: it never
-      // speaks the thread protocol, so mapping it to `refused` is the honest
-      // reading and keeps one vocabulary for the reader.
-      verdict: resumeError
-        ? { delivery: "refused", hold: null, error: resumeError }
-        : { delivery: "sent", hold: null, error: null },
-    };
-  }
   // Only the dispatch that landed marks the comments carried: a refusal leaves
   // them pending for the next answer instead of losing them behind a send that
   // never went.
@@ -97,7 +48,7 @@ export async function resumeFromDecisions(
   if (verdict.delivery === "sent" && feedback.ids.length > 0) {
     deps.markAnswerFeedbackCarried?.(feedback.ids);
   }
-  return { boundaryResumed: false, verdict };
+  return { verdict };
 }
 
 /** The pending comments, fail-soft: an unbound reader means no block, not a failed answer. */

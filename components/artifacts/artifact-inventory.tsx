@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
 import type { rpcContract } from "../../server";
-import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 import { reviewMarksByPath } from "../../lib/artifact-review.mjs";
 import { groupArtifactsByStage } from "../../lib/artifact-groups.mjs";
 import { splitArtifactsByRole } from "../../lib/artifact-roles.mjs";
@@ -65,7 +64,7 @@ export type ArtifactInventoryGroup = { id: string; title: string; items: Artifac
 // A document the workflow wrote but never registered still belongs on the
 // audit trail — it just says so instead of claiming a stage it cannot prove.
 export function artifactGroupTitle(stage: string): string {
-  return stage === "unregistered" ? "Produced but not registered" : stageLabel(stage);
+  return stage === "unregistered" ? "Produced but not registered" : stage;
 }
 
 export function artifactFilename(path: string): string {
@@ -144,7 +143,7 @@ function ArtifactRow({ file, workspaceKind, fileEnvironmentId, onView, review }:
 }
 
 // One visual inventory for every card type. Each track supplies its durable
-// grouping axis (Build stage, Research round, Explore technique); rows always mean
+// grouping axis (Research round, Explore technique); rows always mean
 // an actual file that opens in the viewer.
 export function ArtifactInventory({ groups, workspaceKind, fileEnvironmentId, onView, review }: {
   groups: ArtifactInventoryGroup[];
@@ -198,7 +197,7 @@ function EvidenceDisclosure({ artifacts, workspaceKind, fileEnvironmentId, onVie
   );
 }
 
-// Build and Explore use stages as their canonical grouping axis. Keeping this
+// Cards use stages as their canonical grouping axis. Keeping this
 // adapter preserves the shared inventory while avoiding a second renderer.
 //
 // Machine receipts are separated here, not on the server. The server has always
@@ -249,7 +248,7 @@ export function ArtifactGroups({ artifacts, workspaceKind, fileEnvironmentId, on
     : null;
   const groups = useMemo<ArtifactInventoryGroup[]>(() => groupArtifactsByStage(deliverables).map((group) => ({
     id: group.stage,
-    title: groupTitleForStage?.(group.stage) ?? stageLabel(group.stage),
+    title: groupTitleForStage?.(group.stage) ?? group.stage,
     items: group.items,
   })), [deliverables, groupTitleForStage]);
   return (

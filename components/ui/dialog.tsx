@@ -233,7 +233,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Content
 > & {
   // Opt out of the bottom drawer on compact viewports: creation flows (new
-  // build / research card) read as lost in a sheet, so they stay a real modal
+  // research / explore card) read as lost in a sheet, so they stay a real modal
   // — full-viewport with an explicit X — while still centering on desktop.
   fullscreenOnMobile?: boolean;
 };

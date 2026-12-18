@@ -1,25 +1,14 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { acceptanceLine, isAccepted } from "../../lib/card-acceptance.mjs";
 import { hasPendingReview } from "../../lib/inbox-events.mjs";
-import { integrationPending } from "../../lib/integration-pending.mjs";
-import { diagnoseScopeSync } from "../../lib/spec-scope-reader.mjs";
 import { errorNeedsAttention, isClaimTerminal } from "../../lib/card-terminal.mjs";
-import { doingNowNames } from "../../lib/doing-now.mjs";
-import { totalScopeElapsedMs } from "../../lib/scope-elapsed.mjs";
-import { isDoneStatus } from "../../lib/trackables.mjs";
 import { normalizeKind } from "../../lib/tracks.mjs";
 import { stallCount } from "../../lib/worker-ledger.mjs";
-import { splitActionState } from "../../lib/split-proposal.mjs";
-import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
-import type { BlockedFileWait } from "../../lib/lock-blocked.mjs";
 import type { HostHold } from "../../lib/host-hold.mjs";
-import type { NativeRunRef } from "../../lib/native-run.mjs";
-import type { BlockingRun } from "../../lib/failed-run-gate.mjs";
 import { cardFileOccupancy } from "../../lib/file-occupancy.mjs";
 import { isManagedWorktree } from "../../lib/shared-checkout-exposure.mjs";
 import { liveClaimsForWorkspace } from "../../lib/card-claims.mjs";
 import { resolveClaimCheckout } from "../../lib/card-claim-key.mjs";
-import { latestSpecTech, loadCardScopes } from "../scopes.js";
 import { readCardStatus } from "../../lib/card-status.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import type {
@@ -31,7 +20,6 @@ import type {
 } from "./card-detail-types.js";
 
 type Db = ReturnType<BbPluginApi["storage"]["database"]>;
-type Scope = ReturnType<typeof loadCardScopes>[number];
 
 export type DetailParts = {
   card: WorkerCard;
@@ -60,7 +48,6 @@ export type DetailParts = {
     hostId: string | null;
   }>;
   fileEnvironmentId: string | null;
-  scopes: unknown[];
   artifacts: unknown[];
   /** "3 of 7 reviewed…", derived from the marks joined into `artifacts`. */
   reviewLine: string | null;
@@ -68,18 +55,9 @@ export type DetailParts = {
   preset: Preset;
   workerHistory: unknown[];
   questionStaleness: Map<string, Staleness>;
-  /** The card-level file-claim wait, derived from `scopes`. Null when free. */
-  fileLocks: BlockedFileWait | null;
   /** The host's hold on the card's next dispatch, with its derived sentence.
    * Null when the thread is free. Read on the detail only — see readHold. */
   hold: (HostHold & { summary: string | null }) | null;
-  /** The card's live native run, with its derived sentence. Null when no run
-   * owns the card. Read on the detail only — see readNativeRun. */
-  nativeRun: (NativeRunRef & { summary: string | null }) | null;
-  /** The failed run holding the card at its current stage, or null. The card is
-   * told this rather than re-deriving it, so its affordances cannot disagree
-   * with the advance gate. */
-  blockingRun: BlockingRun | null;
 };
 
 /**
@@ -116,36 +94,17 @@ function detailFileOccupancy(
 
 export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
   const { card, workspace } = parts;
-  const openQuestions = parts.pending.length + parts.expired.length;
-  const splitOpen = deps.db
-    .prepare("SELECT 1 FROM split_proposals WHERE card_id = ? AND selected IS NULL")
-    .get(card.id);
   return {
     card: detailCard(deps, parts, deps.flowTimes(card)),
     attachments: parts.attachments,
     mentionedFiles: parts.mentionedFiles,
-    scopes: parts.scopes,
     comments: parts.comments,
     pendingQuestions: withStaleness(parts.pending, parts.questionStaleness),
     expiredQuestions: withStaleness(parts.expired, parts.questionStaleness),
-    splitAction: splitActionState({
-      kind: normalizeKind(card.kind),
-      stage: card.stage,
-      status: readCardStatus(card.status),
-      archived: isArchivedCard(card),
-      openProposal: Boolean(splitOpen),
-      openQuestions,
-      hasWorker: card.worker_thread_id !== null,
-    }),
-    scopeSync: detailScopeSync(card, workspace.path, parts.scopes.length),
     fileOccupancy: detailFileOccupancy(deps, card, workspace),
-    nativeRun: parts.nativeRun,
-    blockingRun: parts.blockingRun,
-    fileLocks: parts.fileLocks,
     artifacts: parts.artifacts,
     reviewLine: parts.reviewLine,
     workerHistory: parts.workerHistory,
-    executionRuns: deps.executionLifecycle.detailList(card.id),
     fileEnvironmentId: parts.fileEnvironmentId,
     githubLink: readGithubLink(deps.db, card.id),
   };
@@ -159,26 +118,6 @@ function withStaleness(
     ...question,
     staleness: staleness.get(question.id) ?? null,
   }));
-}
-
-function detailScopeSync(
-  card: WorkerCard,
-  sourcePath: string | null,
-  syncedScopes: number,
-) {
-  if (!sourcePath) return null;
-  const spec = latestSpecTech(sourcePath, card.id);
-  const diagnosis = diagnoseScopeSync({
-    specContent: spec?.content ?? null,
-    syncedCount: syncedScopes,
-  });
-  return {
-    state: diagnosis.state,
-    syncedScopes,
-    machineBlocks: diagnosis.machine,
-    humanBlocks: diagnosis.human,
-    specFile: spec?.file ?? null,
-  };
 }
 
 function detailCard(
@@ -220,18 +159,13 @@ function cardIdentity(deps: CardDetailDeps, card: WorkerCard, parts: DetailParts
 /**
  * What the card is doing, and the two waits that explain an idle one.
  *
- * `hostHold` and `nativeRun` sit together because they answer the same
- * question — "why is this card not moving?" — from two different owners: the
- * host holding the next message, and a Workflows run working the stage. Each
- * carries its own derived sentence, so the card never writes a second version
- * of a reason `lib/host-hold.mjs` or `lib/native-run.mjs` already owns.
+ * `hostHold` explains why the card is not moving: the host is holding the next dispatch.
  */
 function cardLifecycle(deps: CardDetailDeps, card: WorkerCard, parts: DetailParts) {
   const db = deps.db;
   const cardId = card.id;
   return {
     status: readCardStatus(card.status),
-    stage: card.stage,
     workerThreadId: card.worker_thread_id,
     activity: parts.activity,
     lastError: card.last_error,
@@ -239,13 +173,8 @@ function cardLifecycle(deps: CardDetailDeps, card: WorkerCard, parts: DetailPart
     // lives. Read beside `activity`, which it never overwrites.
     readMissSince: card.read_miss_since ?? null,
     hostHold: parts.hold,
-    nativeRun: parts.nativeRun,
-    blockingRun: parts.blockingRun,
     needsAttention: detailAttention(deps, card, parts.activity) !== null,
     hasPendingReview: hasPendingReview(db, cardId),
-    // The same ladder the board reads, so opening a card cannot disagree
-    // with the chip that sent the reader here.
-    integrationPending: integrationPending(db, card),
     // The human acceptance receipt, read beside the review request it answers.
     // The line is derived where the receipt lives so the card, the trail
     // comment and any future surface cannot say it three ways.
@@ -278,14 +207,10 @@ function cardProgress(
     // the board tile now measure a wait from the same field.
     lastIdleAt: card.last_idle_at ?? null,
     stallCount: stallCount(deps.db, card.id),
-    scopeSummary: scopeSummary(parts.scopes),
     workerPresetId: card.worker_preset_id,
     presetRestartPending: (card.preset_restart_pending ?? 0) === 1,
     leadMs: flow.leadMs,
     cycleMs: flow.cycleMs,
-    doingNow: doingNowNames(parts.scopes as never[]),
-    executingScope: executingScope(parts.scopes),
-    verifiedHeadSha: deps.verifiedHeadSha(card.id),
   };
 }
 
@@ -293,25 +218,6 @@ function hasPresetOverride(db: Db, cardId: string): boolean {
   return Boolean(
     db.prepare("SELECT preset_id FROM card_presets WHERE card_id = ?").get(cardId),
   );
-}
-
-function scopeSummary(scopes: unknown[]) {
-  const rows = scopes as Scope[];
-  return {
-    scopesTotal: rows.length,
-    scopesDone: rows.filter((scope) => isDoneStatus(scope.status)).length,
-    tasksTotal: rows.reduce((total, scope) => total + scope.tasks.length, 0),
-    tasksDone: rows.reduce(
-      (total, scope) => total +
-        scope.tasks.filter((task) => isDoneStatus(task.status)).length,
-      0,
-    ),
-    elapsedMs: totalScopeElapsedMs(rows),
-  };
-}
-
-function executingScope(scopes: unknown[]): string | null {
-  return (scopes as Scope[]).find((scope) => scope.status === "in-progress")?.name ?? null;
 }
 
 function detailAttention(

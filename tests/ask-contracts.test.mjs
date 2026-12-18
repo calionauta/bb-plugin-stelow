@@ -1,37 +1,12 @@
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { ensureColumns } from "../lib/sqlite-columns.mjs";
-import { consumeAskContract, normalizeQuestionText, recordAskContracts, validateAskContracts } from "../lib/question-contracts.mjs";
+import { consumeAskContract, normalizeQuestionText, recordAskContracts } from "../lib/question-contracts.mjs";
 
 // Normalization is shared by writers and matchers: cosmetic whitespace
 // differences never break the link.
 assert.equal(normalizeQuestionText("  Which interface?\n  Pick one. "), "Which interface? Pick one.", "trims and collapses");
 assert.equal(normalizeQuestionText(null), "", "non-text normalizes empty");
-
-// Validation: known human-ask passes, agent-receipt redirects, unknown
-// refuses only against a readable checklist, unreadable fails open.
-const checklist = [
-  { id: "interface-pick", kind: "human-ask" },
-  { id: "interface-pick-auto", kind: "agent-receipt" },
-];
-assert.deepEqual(validateAskContracts([], checklist), { ok: true, error: null }, "no declarations need nothing");
-assert.deepEqual(
-  validateAskContracts([{ contractId: "interface-pick" }], checklist).ok,
-  true,
-  "declared human-ask passes",
-);
-assert.match(
-  validateAskContracts([{ contractId: "interface-pick-auto" }], checklist).error ?? "",
-  /file receipt/,
-  "agent-receipt ids redirect to the receipt",
-);
-assert.match(
-  validateAskContracts([{ contractId: "nope" }], checklist).error ?? "",
-  /Valid ids: interface-pick, interface-pick-auto/,
-  "unknown ids refuse with the valid list",
-);
-assert.deepEqual(validateAskContracts([{ contractId: "nope" }], null).ok, true, "unreadable checklist records raw");
-assert.deepEqual(validateAskContracts([{ contractId: "nope" }], []).ok, true, "empty checklist records raw");
 
 // Record + consume against real SQLite: exact text match, consume-once,
 // whitespace-insensitive, ordered oldest-first.

@@ -1,7 +1,7 @@
 /**
  * Worker prompts for the two standalone tracks.
  *
- * Research and explore have no stages, no gates, and no advance: each prompt
+ * Research and explore have no stage graph or gates: each prompt
  * is a one-shot contract for a worker that owns its own state dir, writes a
  * canonical artifact, and stops. The protocol clauses stay host-owned consts
  * passed in at construction, so a track prompt can never ship without them
@@ -49,7 +49,7 @@ export type ResearchWorkerPromptInput = {
   stateDirText: string;
   workspaceRoot: string;
   instructions: string;
-  flavor: "initial" | "restart" | "reseed" | "append";
+  flavor: "initial" | "restart" | "append";
   /** The last planned strategy round also owns the cross-strategy Summary. */
   finalRound?: boolean;
   previousThreadId: string | null;
@@ -66,7 +66,7 @@ export type ExploreWorkerPromptInput = {
   stateDirText: string;
   workspaceRoot: string;
   instructions: string;
-  flavor: "initial" | "restart" | "reseed";
+  flavor: "initial" | "restart";
   previousThreadId: string | null;
 };
 
@@ -102,11 +102,8 @@ function researchFlavorLine(flavor: ResearchWorkerPromptInput["flavor"]): string
     return "A previous strategy round already wrote to research-index.md. Load the playbook below and APPEND a new ### section for it — never \
 rewrite, delete, or re-check existing items.";
   }
-  if (flavor === "restart") {
-    return "You are being restarted mid-research with a fresh worker. Re-read your research-index.md and CONTINUE the research — do not start \
+  return "You are being restarted mid-research with a fresh worker. Re-read your research-index.md and CONTINUE the research — do not start \
 over unless the index is empty.";
-  }
-  return "The host re-seeded your state dir: start the research over with a fresh research-index.md.";
 }
 
 function researchPrelude(protocols: TrackPromptProtocols): string {
@@ -128,7 +125,7 @@ function researchPrelude(protocols: TrackPromptProtocols): string {
 function researchSteps(): string {
   return `Step 1 — load the strategy playbook: the <strategy> method (<strategy-skill>) is provided by this \
 plugin — \`bb stelow playbook\` names its path (fetch via \`npx skills add calionauta/stelow\` only \
-if the playbook reports it missing), then follow that playbook — not the general workflow-stage skills.
+if the playbook reports it missing), then follow that playbook.
 
 Step 2 — research the request below inside this workspace. Research happens primarily on the WEB using your search tools — the playbook expects \
 real-time sources (LinkedIn, X/Twitter, Reddit practitioner communities, industry reports), not prior knowledge. You may also read code and docs. \
@@ -195,7 +192,7 @@ needs-work / unverified (the seal resolves from the host, never from your claim)
 }
 
 function researchUserContract(contract: string): string {
-  return `${contract} There are no stages and no gates here: NEVER run \`bb stelow advance\`. When the index is complete with ranked \
+  return `${contract} There are no stages and no gates here. When the index is complete with ranked \
 opportunities, STOP and end your turn — the user reviews the index, opens any opportunity they want to pick up in a new \
 thread, and marks the card Done. If the user instead confirms specific opportunities in-thread, fan them out yourself ONLY after that structured confirmation: \
 \`bb stelow fan-out --opportunity <id> \
@@ -241,10 +238,7 @@ function researchWorkerPrompt(
 
 function exploreFlavorLine(flavor: ExploreWorkerPromptInput["flavor"]): string {
   if (flavor === "initial") return "This is a fresh single-stage exploration.";
-  if (flavor === "restart") {
-    return "You are being restarted mid-exploration with a fresh worker. Re-read your artifact and CONTINUE — do not start over unless it is empty.";
-  }
-  return "The host re-seeded your state dir: run the stage again from scratch.";
+  return "You are being restarted mid-exploration with a fresh worker. Re-read your artifact and CONTINUE — do not start over unless it is empty.";
 }
 
 function explorePrelude(protocols: TrackPromptProtocols): string {
@@ -258,9 +252,9 @@ function explorePrelude(protocols: TrackPromptProtocols): string {
 function exploreWorkStep(): string {
   return `Step 1 — load the stage skill <stage> (<stage-skill>); \`bb stelow playbook\` names its exact path. Follow it exactly.
 
-Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine, no \
-\`bb stelow advance\`. Do NOT run stelow-workflow-entry, stelow-workflow-router, or stelow-workflow-orchestrator — only the stage \
-skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely ambiguous. \
+Step 2 — apply the technique to the request below. Work STANDALONE: one technique, one artifact, no pipeline or stage machine. \
+Run only the technique skill above. Ground the work by reading code, docs or files; use the structured form below only if the input is genuinely \
+ambiguous. \
 Depth contract: meet the stage contract (required sections, tables, depth per the skill's Completeness contract — \
 \`bb stelow verify\` enforces it and names the failing check). Full exploration: every variant the stage skill offers. \
 When a choice affects the outcome, ask via the structured form — never auto-decide picks. Never park: a would-be gate \

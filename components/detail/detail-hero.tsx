@@ -1,9 +1,7 @@
 import { archivedCardDetailPresentation } from "../../lib/card-detail-presentation.mjs";
-import { lockWaitHero } from "../../lib/lock-blocked.mjs";
 import { readMissHero } from "../../lib/host-read-streak.mjs";
 import { isOwnershipRefusal } from "../../lib/ownership-refusal.mjs";
 import { quotaAdvice, rateLimitAdvice } from "../../lib/rate-limit-refusal.mjs";
-import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 
 // Detail hero: one status reading per card — decision, error, paused,
 // working, or calm — plus the hero chrome (style map, error note) the
@@ -14,7 +12,6 @@ export type HeroKind = "decision" | "error" | "paused" | "held" | "unreadable" |
 export type HeroCardState = {
   activity: string;
   status: string;
-  stage: string;
   workerThreadId: string | null;
   lastError: string | null;
   /** When the host stopped answering this card's state read, with the
@@ -28,66 +25,24 @@ export type HeroDetailState = {
   pendingQuestions: Array<unknown>;
   expiredQuestions: Array<unknown>;
   card: { needsAttention: boolean; stallCount: number };
-  /** The card's file-claim wait, when another live card holds one of its
-   * files. Read only where it decides the hero — see the contention branch in
-   * `workerHero`. Same shape the server derives (lib/lock-blocked.mjs). */
-  fileLocks?: {
-    files: string[];
-    holders: string[];
-    holderCardId: string;
-    holderName: string;
-    internal: boolean;
-    expiresAt: number;
-  } | null;
   /** The host's hold on the card's next dispatch, with its sentence already
    * derived server-side (lib/host-hold.mjs). Null when nothing is held. */
   hostHold?: { summary: string | null } | null;
-  /** The native Workflows run that owns the card's stage, with its sentence
-   * already derived server-side (lib/native-run.mjs). Null when none is live. */
-  nativeRun?: { summary: string | null } | null;
 } | null;
 
 export function heroFor(card: HeroCardState, detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } {
   return attentionHero(card, detail) ?? workerHero(card, detail) ?? calmHero(card);
 }
 
-// Needs-a-human states first: archived history, then open questions. An
-// open question always wins — answering resumes the worker on its own.
-//
-// The COUNT is deliberately absent here. It belongs to the question section
-// below (detail-question-sections), which is the component that owns the
-// decision, its options and its answer. The hero names the card's state; a
-// second count in the state line made the summary look like the place to act.
-// The amber tone moved with the count: the hero says "waiting for you", the
-// section is the thing that needs you.
 function attentionHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } | null {
-  const archived = archivedCardDetailPresentation(card, stageLabel);
+  const archived = archivedCardDetailPresentation(card);
   if (archived) return archived.hero;
-  // A pause a person chose outranks every derived state: it explains the idle
-  // the other branches would otherwise guess at, and its sentence names the one
-  // action that continues it. Above the question branch on purpose — a paused
-  // card's questions went quiet with its worker, and "answer below and the agent
-  // resumes" is a promise nothing can keep while no worker is listening.
-  if (card.status === "paused") {
-    return {
-      kind: "paused",
-      title: `Paused at ${stageLabel(card.stage)}`,
-      sub: "Nothing is running. The card kept its stage and its checkout; its open questions closed with the paused worker, and Resume re-asks what it needs.",
-    };
-  }
   const live = detail?.pendingQuestions?.length ?? 0;
   const pending = live + (detail?.expiredQuestions?.length ?? 0);
   if (pending === 0) return null;
-  // A live question resumes the worker; a timed-out one does not. Saying
-  // "the agent resumes" over recovered questions is the same lie the expired
-  // section used to carry, one screen higher.
   return {
     kind: "decision",
-    // "At <stage> — ..." is the calm hero's grammar, so a waiting card reads as
-    // the same kind of sentence in a different state. The words "Waiting for
-    // you" belong to the question section's title, one component below: saying
-    // it here too put the same phrase on screen twice in three lines.
-    title: `At ${stageLabel(card.stage)} — your answer is pending`,
+    title: "Your answer is pending",
     sub: live > 0
       ? "The agent is paused until you answer."
       : "The questions timed out; your answers still close the card's open decisions.",
@@ -104,7 +59,7 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
   if (card.activity === "awaiting-answer") {
     return {
       kind: "working",
-      title: `Waiting — ${stageLabel(card.stage)}`,
+      title: "Waiting for the agent",
       sub: "The agent is preparing a question. Nothing needs you yet.",
     };
   }
@@ -115,7 +70,7 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
   // way. Falls through to the calm hero when the record is unreadable, so a
   // missed read can never invent a state.
   if (card.activity === "held" && detail?.hostHold?.summary) {
-    return { kind: "held", title: `Waiting on the host — ${stageLabel(card.stage)}`, sub: detail.hostHold.summary };
+    return { kind: "held", title: "Waiting on the host", sub: detail.hostHold.summary };
   }
   const unreadable = unreadableHero(card);
   if (unreadable) return unreadable;
@@ -123,7 +78,7 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
     return {
       kind: "error",
       title: "The worker stopped",
-      sub: card.lastError ?? "Something went wrong. Retry continues in place; restart begins fresh.",
+      sub: card.lastError ?? "Something went wrong. Retry continues in place; Restart worker continues on a fresh thread.",
     };
   }
   if (["completed", "done"].includes(card.status)) {
@@ -152,37 +107,24 @@ function workerHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroK
  * run's own words name where the work is and that it needs nothing, which is
  * the only honest reading of a card that looks stalled and is not.
  */
-function workingHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } {
-  const sub = detail?.nativeRun?.summary ?? "The agent advances on its own. Nothing needs you right now.";
-  return { kind: "working", title: `Working — ${stageLabel(card.stage)}`, sub };
+function workingHero(_card: HeroCardState, _detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } {
+  return { kind: "working", title: "Working", sub: "The agent advances on its own. Nothing needs you right now." };
 }
 
 function isKnownStall(card: HeroCardState, detail: HeroDetailState): boolean {
   return card.activity === "idle" && card.workerThreadId != null && detail?.card.needsAttention === true;
 }
 
-/**
- * Why an idle card is idle, and what to do about it.
- *
- * Contention outranks a generic stall: the idle has a KNOWN cause that
- * resolves on its own, and a reader told "the worker is idle with unfinished
- * work" goes looking for a crash that is not there. The contention state is
- * decided in lib/lock-blocked.mjs — the same module, and the same record, the
- * Inbox row derives from — so the card does not write a second version of that
- * sentence.
- */
 function stalledHero(card: HeroCardState, detail: HeroDetailState): { kind: HeroKind; title: string; sub: string } {
-  const contention = lockWaitHero(detail?.fileLocks ?? null);
-  if (contention) return contention;
   const stalls = detail?.card.stallCount ?? 0;
   return {
     kind: "paused",
     title: "Paused",
     sub: stalls >= 3
-      ? `Stalled ${stalls} times in ${stageLabel(card.stage)} with no progress — inspect the thread before retrying, or restart fresh.`
+      ? `Stalled ${stalls} times with no progress — inspect the thread before retrying, or restart the worker.`
       : card.lastError
-        ? "The worker failed with unfinished work. Retry continues in place; restart begins fresh."
-        : "The worker is idle with unfinished work. Resume continues in place; restart begins fresh.",
+        ? "The worker failed with unfinished work. Retry continues in place; Restart worker continues on a fresh thread."
+        : "The worker is idle with unfinished work. Resume continues in place; Restart worker continues on a fresh thread.",
   };
 }
 
@@ -202,7 +144,7 @@ function calmHero(card: HeroCardState): { kind: HeroKind; title: string; sub: st
   }
   return {
     kind: "calm",
-    title: `At ${stageLabel(card.stage)} — nothing needs you`,
+    title: "Idle — nothing needs you",
     sub: "Follow along below, or send a note to the agent.",
   };
 }
@@ -225,7 +167,7 @@ function unreadableHero(card: HeroCardState): { kind: HeroKind; title: string; s
   return readMissHero(
     card.readMissSince ?? null,
     Date.now(),
-    stageLabel(card.stage),
+    "this card",
   );
 }
 
@@ -274,7 +216,7 @@ export function HeroErrorNote({ card }: { card: { activity: string; lastError: s
   const trailing = quota
     ?? rateLimit
     ?? (isOwnershipRefusal(card.lastError)
-      ? "Restart fresh… in the card actions menu is what clears this; nothing on the card is waiting for an answer."
+      ? "Start a new card from a clean workspace; this card cannot be resumed until its records agree."
       : card.workerThreadId === null
         ? "Start opens a fresh worker for this card; there is nothing to answer."
         : "Answering below resumes the worker.");

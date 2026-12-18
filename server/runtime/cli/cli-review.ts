@@ -13,15 +13,12 @@ import {
   type CliResult,
   type Refusal,
 } from "./cli-contract.js";
-import {
-  buildDocumentSubject,
-  deliverableSubject,
-} from "./cli-review-subject.js";
+import { deliverableSubject } from "./cli-review-subject.js";
 import { recordVerdict } from "./cli-review-verdict.js";
 import type { CliDeps } from "./cli-deps.js";
 import type { WorkerCard } from "../../workers-types.js";
 
-const USAGE = "Usage: bb stelow review [--card <card_id>] [--artifact <path>]";
+const USAGE = "Usage: bb stelow review [--card <card_id>]";
 const POLL_MS = 10000;
 const POLL_MAX = 60;
 
@@ -29,14 +26,12 @@ const POLL_MAX = 60;
  * explicit opt-in, read-only, cross-lineage. Refuses without a designated
  * review preset (never falls back to the worker preset) and when deterministic
  * verify fails (never spend review budget on thin files). Research and explore
- * review the card deliverable; --artifact reviews one registered manifest
- * document (any card, including build documents like spec-product or
- * spec-tech). */
+ * review the card deliverable. */
 export function createReviewCommand(deps: CliDeps): CliCommandFn {
   return async (argv, ctx) => {
     if (argv[0] !== "review") return null;
     const args = argv.slice(1);
-    const scan = scanFlags(args, { boolean: [], valued: ["--card", "--artifact"], usage: USAGE });
+    const scan = scanFlags(args, { boolean: [], valued: ["--card"], usage: USAGE });
     if (!scan.ok) return scan.result;
     const cardId =
       scan.flags.card ?? cardOfThread(ctx, deps);
@@ -45,7 +40,7 @@ export function createReviewCommand(deps: CliDeps): CliCommandFn {
     if (!card) return unknownCard(cardId);
     const refusal = reviewEligibility(deps, card);
     if (refusal) return refusal;
-    return runReview(deps, card, scan.flags.artifact ?? null);
+    return runReview(deps, card);
   };
 }
 
@@ -82,11 +77,8 @@ function reviewPreset(deps: CliDeps) {
 async function runReview(
   deps: CliDeps,
   card: WorkerCard,
-  artifactArg: string | null,
 ): Promise<CliResult> {
-  const subject = artifactArg
-    ? await buildDocumentSubject(deps, card, artifactArg)
-    : await deliverableSubject(deps, card);
+  const subject = await deliverableSubject(deps, card);
   if ("refusal" in subject) return subject.refusal;
   const reviewPresetRow = reviewPreset(deps)!;
   const params = deps.presets.presetAttachmentParams(reviewPresetRow);

@@ -17,15 +17,7 @@ import {
 } from "../track-prompts.js";
 import { seedWorkflow } from "../workflow-seeding.js";
 
-import { WORKER_PROTOCOL_CLAUSES } from "../worker-protocol-clauses.js";
 import type { RuntimeCore } from "../runtime-core.js";
-
-/** The protocol clauses every new card's worker is told to follow.
- *
- * Re-exported from the one bag rather than spelled out again: this literal used
- * to be a third hand-maintained copy of the same ten clauses, which is how the
- * ask contract came to be pasted into builders instead of carried by the bag. */
-const CARD_CREATOR_RULES = WORKER_PROTOCOL_CLAUSES;
 
 /**
  * The worker prompt each new card is spawned with. The prompt builders take
@@ -81,7 +73,6 @@ export function createCardCreator(core: RuntimeCore): CardCreatorConfig {
     roundFile: roundFileName,
     ensureParent: seams.ensureArtifactParent,
     ...trackPrompts(prompts),
-    rules: CARD_CREATOR_RULES,
     describeManagedWorktree: isManagedWorktreeEnvironment,
     recordStageEvent: core.ledger.recordStageEvent,
     comment: (cardId, body) => {

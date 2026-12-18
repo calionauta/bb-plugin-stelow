@@ -274,7 +274,6 @@ function judgingDeps(calls, options) {
       }),
       handlers: options.presetHandlers ?? {},
     },
-    reviewPolicy: () => ({ mode: options.reviewPolicy ?? "off" }),
     decisionRoute: () => ({ provider: null, endpoint: "", apiKey: null, model: null }),
     judgeCriteria: async () => ({ ok: true, findings: [], evaluated: 0 }),
     judgeScoredBatch: async () => options.judged ?? { ok: true, findings: [] },

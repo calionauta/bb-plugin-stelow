@@ -6,7 +6,6 @@ import { clearPresetStaleness, recordWorkerThread } from "../lib/worker-ledger.m
 import { resetSpawnRetry } from "../lib/spawn-retry.mjs";
 import { mergeLineageFile, writeMergedFile } from "../lib/workflow-lineage.mjs";
 import { presetBandsForCardKindStage } from "../lib/preset-staleness.mjs";
-import { stageLabel } from "../lib/workflow-vocabulary.mjs";
 import { createWorkerHistory } from "./workers-history.js";
 import { createWorkerRetry } from "./workers-retry.js";
 import { createRespawnScheduler, defaultWorkerScheduler } from "./workers-scheduler.js";
@@ -129,13 +128,7 @@ async function lineage(deps: WorkerDeps, input: LineageInput): Promise<void> {
 }
 
 function continuationText(card: WorkerCard): string {
-  if (card.kind === "research") return "continuing the research";
-  if (card.kind === "explore") return "continuing the explore run";
-  // The label, with no "the ... stage" around it. That wrapper read fine for a
-  // one-word noun ("the Triage stage") and badly for every label that already
-  // contains a noun ("the Technical Review stage"), and a sentence that has to be
-  // reworded as the catalog grows is a sentence the catalog should not own.
-  return `continuing from ${stageLabel(card.stage)}`;
+  return card.kind === "explore" ? "continuing the explore run" : "continuing the research";
 }
 
 async function fresh(
@@ -172,7 +165,7 @@ async function fresh(
   // automatic retry must NOT: its replacement can die before it starts, and
   // clearing the budget there is what turned a permanent provider error into
   // an endless spawn loop. The episode clears on the first worker output
-  // (`build-thread-sync`), which is the real proof that it started.
+  // (the track thread sync), which is the real proof that it started.
   if (!options?.automatic) resetSpawnRetry(deps.db, cardId);
   // The worker got a checkout, and the gates must bind to it. Fire-and-forget:
   // a started worker must not become a failed start because the environment was

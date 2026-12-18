@@ -24,8 +24,7 @@ import {
 
 export type ExecFile = typeof execFile;
 
-/** The bucket is the build track's draft column; the research and explore
- * tracks have their own piles and their own semantics for "parked". */
+/** The bucket is the shared draft column for research and explore. */
 const BUCKET_STATUS = "draft";
 
 export type BucketTriagePayload = {
@@ -51,8 +50,7 @@ export type BucketTriageDeps = {
  * carries the whole board, so this is the filter that keeps the sweep to the
  * cards the reader can actually act on — flagging a running card as a duplicate
  * would be advice nobody can take. Kind is not part of it: the check reads the
- * parked rows whatever track they arrived on, and the build-only clause that
- * used to sit here emptied the sweep once the build track was removed.
+ * parked rows whatever track they arrived on.
  */
 function parkable(card: BucketTriageCard & { status?: string }): boolean {
   return card.status === BUCKET_STATUS;

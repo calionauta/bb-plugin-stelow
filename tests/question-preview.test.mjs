@@ -127,8 +127,6 @@ function renderListFrom(component, preview) {
       multiple: false,
       options: [{ label: "Option one", description: "Decide after reading the preview.", preview }],
     },
-    isSplitProposal: false,
-    splitKeepLabel: "",
     selected: {},
     onPick: () => {},
   }));

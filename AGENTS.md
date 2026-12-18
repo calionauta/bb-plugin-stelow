@@ -114,7 +114,7 @@ lives there, never in a second design doc.
 
 **Known debt:** `text-[11px]` still appears in 68 places the scale names; the test
 ratchets it (measured across `components/` + `lib/`; a `components/`-only grep reads
-67). `min-h-11` is stated, not tested, and 51 raw `<button>` elements are the evidence.
+67). `min-h-11` is stated, not tested, and 49 raw `<button>` elements are the evidence.
 
 ## Test value (no bullshit tests)
 

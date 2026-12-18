@@ -31,9 +31,6 @@ export function bucketTriageFor({
     execFile,
     now: core.now,
     listCards: cards.cards.handlers.listCards as never,
-    rootFor: async (projectId) => {
-      const board = await core.loadBoard(bb, projectId) as { rootPath: string | null };
-      return board.rootPath;
-    },
+    rootFor: (projectId) => core.projectRoot(bb, projectId),
   });
 }

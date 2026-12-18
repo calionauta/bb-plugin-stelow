@@ -12,7 +12,7 @@ import { ArtifactInventory, type ArtifactInventoryGroup } from "../artifacts/art
 import { useArtifactReview } from "../artifacts/use-artifact-review";
 import { AcceptanceRow } from "./acceptance-row";
 import { CardConversation } from "../conversation/card-conversation";
-import { LightweightStatusPills } from "../dashboard/build-status-pills";
+import { LightweightStatusPills } from "../dashboard/card-status-pills";
 import { DisclosureSection, SECTION_SURFACE } from "../disclosure";
 import { DetailQuestionSections } from "./detail-question-sections";
 import { DetailHeroActions } from "./detail-hero-actions";
@@ -338,7 +338,7 @@ export function ResearchDetailContent(props: ResearchContentProps) {
       <ResearchStatus {...props} />
       {/* The question section is a SIBLING of the status hero, never a child,
           and the parent composes it because `ResearchStatus` is already at its
-          function budget. The same placement the Build and Explore cards use: a
+          function budget. The same placement the Explore cards use: a
           box inside the hero's own box never read as a boundary.
           `ResearchQuestions` was already the right component — it had been
           welded to `AcceptanceRow` inside `ResearchReview`, which is what kept

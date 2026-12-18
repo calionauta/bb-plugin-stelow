@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -32,20 +32,14 @@ const root = new URL("..", import.meta.url).pathname;
  * not "declared somewhere".
  */
 const OWNERS = {
-  STAGE_LABELS: "lib/workflow-catalog.mjs",
-  BUILD_BOARD_COLUMN_LABELS: "lib/workflow-vocabulary.mjs",
-  PHASE_LABELS: "lib/workflow-catalog.mjs",
-  TRACKABLE_STATUS_LABELS: "lib/trackables.mjs",
-  RUN_STATUS_LABELS: "lib/execution-run-ledger.mjs",
   CARD_STATUS_LABELS: "lib/card-status.mjs",
-  RUN_FAILURE_REASON_LABELS: "lib/run-failure.mjs",
 };
 
 const ownedFiles = () => execFileSync(
   "git",
   ["ls-files", "*.ts", "*.tsx", "*.mjs", "*.mts"],
   { cwd: root },
-).toString().split("\n").filter(Boolean);
+).toString().split("\n").filter((file) => file && existsSync(join(root, file)));
 
 test("no vocabulary is declared anywhere but its owner", () => {
   // A topology constraint, not a copy check: it names which file OWNS each map,

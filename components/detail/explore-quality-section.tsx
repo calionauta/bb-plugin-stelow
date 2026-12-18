@@ -31,14 +31,14 @@ export function ExploreQualitySection({ cardId, filePath, repairing, onRepair }:
     <DisclosureSection
       title="Artifact quality"
       subtitle={!seal
-        ? "checking the stage deliverable"
+        ? "checking the deliverable"
         : failures.length === 0
           ? "meets its contract"
           : `${failures.length} failure${failures.length === 1 ? "" : "s"}`}
       defaultOpen={failures.length > 0}
     >
       {!seal ? <p className="text-xs text-muted-foreground">Checking…</p> : null}
-      {seal && failures.length === 0 ? <p className="text-xs text-muted-foreground">Stage deliverable meets its contract.</p> : null}
+      {seal && failures.length === 0 ? <p className="text-xs text-muted-foreground">The deliverable meets its contract.</p> : null}
       {seal && failures.length > 0 ? (
         <div className="space-y-2">
           <ul className="space-y-1">

@@ -54,8 +54,6 @@ function show(current, onOpenArtifact) {
   return render(h(BatchOptionList, {
     cardId: "card-1",
     current,
-    isSplitProposal: false,
-    splitKeepLabel: "",
     selected: {},
     onPick: () => {},
     onOpenArtifact,

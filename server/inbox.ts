@@ -151,7 +151,7 @@ type InboxContext = Pick<InboxServerDeps, "db" | "now" | "randomId" | "actions">
  * holding the file, and which file. It is a separate argument rather than
  * something parsed back out of the summary, because a sentence can only be
  * read while an id can be opened — and a caller that had to re-extract the
- * holder from prose to build a link would eventually get it wrong.
+ * holder from prose to construct a link would eventually get it wrong.
  */
 function createRecorder(ctx: InboxContext) {
   return (
@@ -255,10 +255,6 @@ function createListHandler(ctx: InboxContext, deps: InboxServerDeps) {
         // the generic summary, so nothing has to be migrated in place.
         questionSummary: (row as { question_summary?: string | null }).question_summary ?? null,
         questionCount: (row as { question_count?: number | null }).question_count ?? null,
-        // `as const` because this object is built inside a `.map` whose type is
-        // inferred before the outer RPC contract is checked, which widens the
-        // literal to `string` and makes the contract reject it.
-        questionKind: (row as { question_kind?: string | null }).question_kind === "split" ? ("split" as const) : null,
         ...snapshot(row),
       })),
     };

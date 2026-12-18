@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { stageLabel } from "../../lib/workflow-vocabulary.mjs";
 
 type FilterOption = { value: string; label: string };
 type FilterFacet = {
@@ -234,7 +233,7 @@ export function FiltersBar(props: FiltersBarProps) {
     [props.projects],
   );
   const stageOptions = useMemo(
-    () => (props.stageOptions ?? []).map((stage) => ({ value: stage, label: stageLabel(stage) })),
+    () => (props.stageOptions ?? []).map((stage) => ({ value: stage, label: stage })),
     [props.stageOptions],
   );
   const facets = optionalFacets(props, projectOptions, stageOptions);

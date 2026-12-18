@@ -90,7 +90,7 @@ export function createPendingQuestions(deps: PendingQuestionsDeps) {
             title: question.title,
             question: question.question,
             multiple: question.multiple,
-            kind: question.kind,
+            kind: "standard",
             boundary: await boundaryFor(deps, card, question.question, options.length > 0),
             options,
             expiresAt: typeof entry.expiresAt === "number" ? entry.expiresAt : null,

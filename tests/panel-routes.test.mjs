@@ -22,28 +22,18 @@ for (const value of ["inbox", "/explore/", "/about/"]) {
 for (const origin of ["inbox", "research", "explore"]) {
   assert.deepEqual(
     parseStelowSubPath(`${origin}/card/card_abc123`),
-    { kind: "card", cardId: "card_abc123", eventId: null, executionRunId: null, origin },
+    { kind: "card", cardId: "card_abc123", eventId: null, origin },
     `${origin} card without an event keeps the route answerable`,
   );
 }
 assert.deepEqual(
   parseStelowSubPath("research/card/card_abc123/event/evt_xyz789"),
-  { kind: "card", cardId: "card_abc123", eventId: "evt_xyz789", executionRunId: null, origin: "research" },
+  { kind: "card", cardId: "card_abc123", eventId: "evt_xyz789", origin: "research" },
   "a prefixed card preserves its event and return track",
 );
 assert.deepEqual(
-  parseStelowSubPath("research/card/card_abc123/run/exec_run1"),
-  { kind: "card", cardId: "card_abc123", eventId: null, executionRunId: "exec_run1", origin: "research" },
-  "a prefixed run route preserves the local run identity",
-);
-assert.deepEqual(
-  parseStelowSubPath("card/card_abc123/event/evt_xyz/run/exec_run1"),
-  { kind: "bare-card", cardId: "card_abc123", eventId: "evt_xyz", executionRunId: "exec_run1" },
-  "a bare event-plus-run route remains answerable",
-);
-assert.deepEqual(
   parseStelowSubPath("card/card_abc123"),
-  { kind: "bare-card", cardId: "card_abc123", eventId: null, executionRunId: null },
+  { kind: "bare-card", cardId: "card_abc123", eventId: null },
   "a trackless card route remains supported",
 );
 
@@ -65,7 +55,7 @@ assert.deepEqual(
 // the card wherever its gate refuses, so both routes have to coexist.
 assert.deepEqual(
   parseStelowSubPath(inboxCardSubPath("card_abc123", "evt_xyz789")),
-  { kind: "card", cardId: "card_abc123", eventId: "evt_xyz789", executionRunId: null, origin: "inbox" },
+  { kind: "card", cardId: "card_abc123", eventId: "evt_xyz789", origin: "inbox" },
   "the card route is untouched, so a refusal has somewhere to go",
 );
 // A malformed ask path must not fall through to the card: an id-less door has
@@ -73,7 +63,7 @@ assert.deepEqual(
 assert.equal(parseStelowSubPath("inbox/ask/card_abc123").kind, "track", "an ask path without an event id is not a route");
 assert.deepEqual(
   parseStelowSubPath("/card/card_abc123/event/evt_xyz789/"),
-  { kind: "bare-card", cardId: "card_abc123", eventId: "evt_xyz789", executionRunId: null },
+  { kind: "bare-card", cardId: "card_abc123", eventId: "evt_xyz789" },
   "padding around a trackless card route does not change its identity",
 );
 for (const value of [

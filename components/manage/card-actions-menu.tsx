@@ -40,11 +40,10 @@ const ENTRY_DESTRUCTIVE_TONE = "text-destructive hover:bg-destructive/10 focus-v
 
 // The entries that END something, below the divider, so the popover itself
 // stays inside its function budget.
-function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, onRestore }: {
-  actions: { showArchive: boolean; showDiscard: boolean; showDelete: boolean; showRestore: boolean };
+function DestructiveEntries({ actions, onPick, onArchive, onDelete, onRestore }: {
+  actions: { showArchive: boolean; showDelete: boolean; showRestore: boolean };
   onPick: (action: () => void) => void;
   onArchive: () => void;
-  onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
 }) {
@@ -56,13 +55,6 @@ function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, o
           className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_DESTRUCTIVE_TONE}
           onClick={() => onPick(onArchive)}
         >Archive card…</button>
-      ) : null}
-      {actions.showDiscard ? (
-        <button
-          type="button"
-          className={"flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2 text-left " + ENTRY_DESTRUCTIVE_TONE}
-          onClick={() => onPick(onDiscard)}
-        >Discard work…</button>
       ) : null}
       {actions.showRestore ? (
         <button
@@ -85,28 +77,20 @@ function DestructiveEntries({ actions, onPick, onArchive, onDiscard, onDelete, o
 /** The menu's entries as one handler group: every entry closes over a
  *  callback, and only the families change. */
 type MenuHandlers = {
-  onRestartFresh: () => void;
   onArchive: () => void;
-  onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
 };
 
-// The open menu: the recoverable restart plus the policy-gated destructive
-// entries, separated when both families show.
 function MenuPopover({ cardId, actions, onPick, ...handlers }: MenuHandlers & {
   cardId: string;
   actions: {
-    showRestartFresh: boolean;
     showArchive: boolean;
-    showDiscard: boolean;
     showDelete: boolean;
     showRestore: boolean;
   };
   onPick: (action: () => void) => void;
 }) {
-  const { showRestartFresh, showArchive, showDiscard, showDelete, showRestore } = actions;
-  const showDivider = showRestartFresh && (showArchive || showDiscard || showDelete || showRestore);
   return (
     <div
       id={`card-actions-${cardId}`}
@@ -114,22 +98,10 @@ function MenuPopover({ cardId, actions, onPick, ...handlers }: MenuHandlers & {
       aria-label="Card actions"
       className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border bg-popover p-1 text-sm shadow-md"
     >
-      {showRestartFresh ? (
-        <button
-          type="button"
-          className={`${ENTRY_TONE} flex w-full items-center gap-2 rounded px-2 py-1.5 text-left`}
-          onClick={() => onPick(handlers.onRestartFresh)}
-        >
-          <Icon name="RotateCcw" className="size-3.5" aria-hidden />
-          Restart fresh…
-        </button>
-      ) : null}
-      {showDivider ? <div className="my-1 border-t" /> : null}
       <DestructiveEntries
         actions={actions}
         onPick={onPick}
         onArchive={handlers.onArchive}
-        onDiscard={handlers.onDiscard}
         onDelete={handlers.onDelete}
         onRestore={handlers.onRestore}
       />
@@ -163,11 +135,9 @@ function MenuTrigger({ cardId, open, onToggle, triggerRef }: {
   );
 }
 
-export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, onDelete, onRestore }: {
+export function CardActionsMenu({ card, onArchive, onDelete, onRestore }: {
   card: ManageCardState;
-  onRestartFresh: () => void;
   onArchive: () => void;
-  onDiscard: () => void;
   onDelete: () => void;
   onRestore: () => void;
 }) {
@@ -189,9 +159,7 @@ export function CardActionsMenu({ card, onRestartFresh, onArchive, onDiscard, on
             cardId={card.id}
             actions={actions}
             onPick={(action) => { setOpen(false); action(); }}
-            onRestartFresh={onRestartFresh}
             onArchive={onArchive}
-            onDiscard={onDiscard}
             onDelete={onDelete}
             onRestore={onRestore}
           />

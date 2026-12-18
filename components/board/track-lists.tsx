@@ -1,34 +1,21 @@
 import { DisclosureChevron } from "../disclosure";
 import { selectionMarkClass } from "./selection-mark";
 import { relativeTime } from "../../lib/relative-time.mjs";
-import { orderedDoingNow } from "../../lib/doing-now.mjs";
 import {
   ActivityPill,
-  IntegrationPendingChip,
-  DoingNowPill,
   ErrorChip,
   PausedChip,
   ReviewChip,
-} from "../dashboard/build-status-pills";
+} from "../dashboard/card-status-pills";
 import {
   pendingReview,
 } from "../../lib/board-list-presentation.mjs";
-import {
-} from "../../lib/workflow-vocabulary.mjs";
 import {
   LIGHTWEIGHT_COLUMN_LABELS,
   LIGHTWEIGHT_VISIBLE_COLUMNS,
 } from "../../lib/tracks.mjs";
 import { useReturnFocus } from "./use-return-focus";
-import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, pausedCardLabel, tileAriaLabel } from "../../lib/detail-presentation.mjs";
-
-type ScopeSummary = {
-  scopesDone: number;
-  scopesTotal: number;
-  tasksDone: number;
-  tasksTotal: number;
-  elapsedMs?: number | null;
-};
+import { errorActivityLabel, idleDurationLabel, pausedActivityLabel, tileAriaLabel } from "../../lib/detail-presentation.mjs";
 
 export type ListCard = {
   id: string;
@@ -45,16 +32,10 @@ export type ListCard = {
   titleAbsent: boolean;
   projectName: string;
   status: string;
-  stage: string;
   activity: string;
   needsAttention: boolean;
   hasPendingReview: boolean;
-  /** What a finished card still owes its repository, or null. */
-  integrationPending?: { state: string; label: string; detail: string } | null;
   workerThreadId?: string | null;
-  doingNow?: string[] | null;
-  executingScope?: string | null;
-  scopeSummary: ScopeSummary;
   updatedAt: number;
   researchStrategies?: string[] | null;
   exploreStage?: string | null;
@@ -103,9 +84,7 @@ function openWorkerThread(
  */
 function ListRowStatus({ card }: { card: ListCard }) {
   const stopped = errorActivityLabel(card);
-  // A stalled worker or a deliberate pause; `cardIsStalled` excludes paused, so
-  // exactly one of these is ever set.
-  const paused = pausedActivityLabel(card) ?? pausedCardLabel(card);
+  const paused = pausedActivityLabel(card);
   const idleFor = idleDurationLabel(card);
   // The exact instant, on hover only. The visible stamp is relative — `3d ago`,
   // or the stall's own duration when there is one — because a locale timestamp
@@ -122,13 +101,6 @@ function ListRowStatus({ card }: { card: ListCard }) {
       {paused ? null : <ActivityPill activity={card.activity} />}
       {stopped ? <ErrorChip label={stopped.label} detail={stopped.detail} /> : null}
       {paused ? <PausedChip label={paused.label} detail={paused.detail} /> : null}
-      {card.integrationPending ? (
-        <IntegrationPendingChip
-          label={card.integrationPending.label}
-          detail={card.integrationPending.detail}
-        />
-      ) : null}
-      {showDoingNow(card) ? <DoingNowPill names={orderedDoingNow(card.executingScope, card.doingNow)} /> : null}
       {pendingReview(card) ? <ReviewChip /> : null}
       <span className="shrink-0 whitespace-nowrap" title={exactUpdated}>
         {idleFor ?? relativeTime(card.updatedAt)}
@@ -211,8 +183,7 @@ function rowAffordance(card: ListCard, selecting: boolean, selected: boolean) {
 /**
  * What the row is about: its name, then one muted context line.
  *
- * The context line carries the project, the track's own meta, and - only when the
- * card has scopes - the progress strip with its elapsed time. It is its own
+ * The context line carries the project and the track's own meta. It is its own
  * component because the row around it keeps growing branches (selection, status
  * chips, keyboard) and this half never changes with them.
  */
@@ -232,22 +203,12 @@ function ListRowIdentity({ card, meta }: { card: ListCard; meta: string | null }
 }
 
 function rowTone(card: ListCard): string {
-  // An error outranks everything, including an owed integration: a stopped
-  // card and a card with work to integrate are different urgencies, and only
-  // one of them is broken.
+  // An error outranks everything.
   if (card.activity === "error") return "mt-1 size-2 shrink-0 rounded-full bg-destructive";
-  // An owed integration is a reason to look at this row, so it takes the
-  // attention tone over a completed card's calm emerald.
-  if (card.integrationPending) return "mt-1 size-2 shrink-0 rounded-full bg-amber-500";
   if (card.needsAttention) return "mt-1 size-2 shrink-0 rounded-full bg-amber-500";
   if (pendingReview(card)) return "mt-1 size-2 shrink-0 rounded-full bg-emerald-500";
   if (card.activity === "running") return "mt-1 size-2 shrink-0 rounded-full bg-primary";
   return "mt-1 size-2 shrink-0 rounded-full bg-muted-foreground/40";
-}
-
-function showDoingNow(card: ListCard): boolean {
-  return (card.activity === "running" || card.activity === "awaiting-answer")
-    && (card.doingNow?.length ?? 0) > 0;
 }
 
 function TrackGroupList({ groups, collapsed, onToggle, columns, labels, metaFor, onOpenCard, onOpenThread, selection }: {
