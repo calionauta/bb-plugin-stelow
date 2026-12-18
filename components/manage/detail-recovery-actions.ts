@@ -31,7 +31,10 @@ export function useDetailRecoveryActions({ cardId, trackNoun, onChanged }: {
   async function doQualityRepair(lines: string[]) {
     setRepairing(true);
     try {
-      const posted = await rpc.call("addCardComment", { cardId, target: "card", targetId: cardId, body: `Repair requested — the Quality section names these failures:\n${lines.map((line) => `- ${line}`).join("\n")}` });
+      const posted = await rpc.call("addCardComment", {
+        cardId,
+        body: `Repair requested — the Quality section names these failures:\n${lines.map((line) => `- ${line}`).join("\n")}`,
+      });
       if (posted.error) {
         toast.error(posted.error);
         return;

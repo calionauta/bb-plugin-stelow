@@ -166,15 +166,13 @@ function getCardByWorkerThread(
 function logCardComment(
   deps: CardLedgerDeps,
   cardId: string,
-  target: string,
-  targetId: string,
   author: "user" | "agent",
   body: string,
 ): string {
   const commentId = randomId("cmt");
   deps.db.prepare(
     "INSERT INTO comments (id, card_id, target, target_id, author, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).run(commentId, cardId, target, targetId, author, body, deps.now());
+  ).run(commentId, cardId, "card", cardId, author, body, deps.now());
   return commentId;
 }
 
@@ -185,9 +183,6 @@ export function createCardLedger(deps: CardLedgerDeps) {
     flowTimesForCard: flowTimesForCard.bind(null, deps),
     getCardByWorkerThread: getCardByWorkerThread.bind(null, deps),
     logCardComment: logCardComment.bind(null, deps),
-    // A comment on a card itself, which is what every surface writes. The
-    // four-argument form stays available for the surfaces that comment on a
-    // scope or an execution instead.
     commentCard: commentCard.bind(null, deps),
   };
 }
@@ -198,7 +193,7 @@ function commentCard(
   cardId: string,
   body: string,
 ): string {
-  return logCardComment(deps, cardId, "card", cardId, "agent", body);
+  return logCardComment(deps, cardId, "agent", body);
 }
 
 export type CardLedger = ReturnType<typeof createCardLedger>;

@@ -56,7 +56,7 @@ function buildTrackSync(core: RuntimeCore) {
     noteAgentOutput: core.trackProjection.noteAgentOutput,
     applyFailed: (cardId, threadId, error) =>
       workers.applyFailed(cardId, threadId, error),
-    escalateIfStalled: core.claims.escalateIfStalled,
+    escalateIfStalled: core.stalledEscalation.escalateIfStalled,
     researchReadiness: core.researchArtifacts.researchReadiness,
     exploreArtifact: core.researchArtifacts.exploreArtifact,
     runStrategyRound: (input) => runStrategyRound(input),
@@ -79,7 +79,6 @@ export function registerExecutionLifecycle(
     getCard,
     cardWorkspace,
     maybeBumpSeverity: core.decision.maybeBumpSeverity,
-    notifyClaimWaiters: core.notifyClaimWaiters,
     disposeWorkers: () => workers.dispose(),
     actions: core.actions,
   });

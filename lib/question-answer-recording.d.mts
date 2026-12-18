@@ -21,7 +21,7 @@ export declare function recordAnswerTrail(input: {
   decisions: Array<{ question?: string; answers?: string[] }>;
   observe?: PremiseObserver | null;
   consume: AnswerConsume;
-  logComment: (cardId: string, targetType: string, targetId: string, actor: "user" | "agent", body: string) => void;
+  logComment: (cardId: string, author: "user" | "agent", body: string) => void;
   /** Verdicts already computed inside a transaction; never recomputed. */
   knownStaleNotes?: string[];
 }): { entries: RecordedAnswerDecision[]; body: string };

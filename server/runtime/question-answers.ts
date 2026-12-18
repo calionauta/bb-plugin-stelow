@@ -78,13 +78,7 @@ export type QuestionAnswersDeps = {
   answerFeedback?: (cardId: string) => Promise<{ block: string | null; ids: string[] }>;
   /** Mark the comments a SENT answer carried, so none of them rides twice. */
   markAnswerFeedbackCarried?: (ids: string[]) => void;
-  logCardComment: (
-    cardId: string,
-    targetType: string,
-    targetId: string,
-    actor: "user" | "agent",
-    body: string,
-  ) => void;
+  logCardComment: (cardId: string, author: "user" | "agent", body: string) => void;
   updateCard: (cardId: string, fields: Record<string, unknown>) => void;
   /** The flight recorder; optional in narrow tests. */
   actions?: ActionRecorder;

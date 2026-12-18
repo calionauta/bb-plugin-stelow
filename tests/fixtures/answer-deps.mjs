@@ -32,7 +32,7 @@ export function card(overrides = {}) {
     workspace_kind: "project",
     workspace_path: null,
     workspace_host_id: null,
-    kind: "build",
+    kind: "research",
     research_strategy: null,
     research_strategies: null,
     explore_stage: null,

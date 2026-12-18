@@ -36,11 +36,7 @@ function recordPersistFailure(
   if (!shouldRecordPersistFailure({ persisted: false, error: persistError })) return;
   const cause = `${whyPersistFailed}${persistError ? `; ${persistError}` : ""}`;
   try {
-    deps.logCardComment(
-      cardId,
-      "card",
-      cardId,
-      "agent",
+    deps.logCardComment(cardId, "agent",
       persistFailureTrailLine({ threadId, error: cause }),
     );
     const event = persistFailureInboxEvent({ cardId, error: cause });

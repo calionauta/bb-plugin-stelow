@@ -156,7 +156,7 @@ async function importMatchForRule(
   if (card) {
     const note = decision.start ? "Started in an isolated worktree" : "Drafted";
     const fallback = decision.parkedReason ? ` (${describeParkedReason(decision.parkedReason)})` : "";
-    ctx.cards.comment(card.id, "card", card.id, "agent", `${note} from GitHub issue #${match.number} (rule ${labels.join(" + ")})${fallback}`);
+    ctx.cards.comment(card.id, "agent", `${note} from GitHub issue #${match.number} (rule ${labels.join(" + ")})${fallback}`);
   }
   const outcome = decision.start ? "started" : created.skipped === "already-imported" ? "already-imported" : "parked";
   ctx.db.prepare(insertFireQuery).run(row.id, match.key, created.cardId, ctx.now(), outcome);

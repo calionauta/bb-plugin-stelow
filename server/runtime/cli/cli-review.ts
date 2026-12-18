@@ -96,11 +96,7 @@ async function runReview(
   });
   const spawned = await spawnReview(deps, card, prompt, params, permissionNote, environment.environment);
   if ("refusal" in spawned) return spawned.refusal;
-  deps.logCardComment(
-    card.id,
-    "card",
-    card.id,
-    "agent",
+  deps.logCardComment(card.id, "agent",
     `Review requested — reviewer thread ${spawned.threadId} (${reviewPresetRow.name}).`
     + `${excerptNote(excerpt)}${permissionNote}`,
   );

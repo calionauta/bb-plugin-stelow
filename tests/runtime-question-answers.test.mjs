@@ -14,7 +14,7 @@ test("live answer writes one receipt, continuation, and recovery update", async 
   assert.deepEqual(result, { ok: true, answered: 1, error: null, delivery: "sent", deliveryLine: null });
   assert.equal(calls.sends.length, 1);
   assert.equal(calls.answered[0], "ask_1");
-  assert.match(calls.comments[0][4], /\[contract: direction-contract\]/);
+  assert.match(calls.comments[0][2], /\[contract: direction-contract\]/);
   assert.deepEqual(calls.updates[0], {
     activity: "running",
     status: "in-progress",

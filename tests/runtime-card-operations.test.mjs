@@ -35,7 +35,6 @@ function testDeps(calls, cardValue, { live = null, fresh = { ok: true, error: nu
     getCard: () => cardValue,
     workers: testWorkers(calls, fresh),
     updateCard: (...args) => calls.push(["update", ...args]),
-    releaseClaims: async () => calls.push("release"),
     recordStageEvent: (...args) => calls.push(["stage", ...args]),
     cardStageSlug: async () => "triage",
     fetchPendingAsks: async () => [],
@@ -222,7 +221,6 @@ test("archiving through a drag writes idle, not a live-looking worker state", as
   assert.deepEqual(calls, [
     ["stop", "thread-1"],
     ["update", "card-1", { status: "archived", activity: "idle" }, { suppressCompletionEvent: true }],
-    "release",
   ]);
 });
 

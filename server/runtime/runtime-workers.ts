@@ -55,7 +55,7 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps) {
     getCard: services.getCard,
     updateCard: services.updateCard,
     comment: (cardId, body) =>
-      ledger.logCardComment(cardId, "card", cardId, "agent", body),
+      ledger.logCardComment(cardId, "agent", body),
     getPreset: (presetId) => services.presetServer.getPresetById(presetId),
     getReliablePreset: services.presetServer.getReliablePresetForBand,
     presetParams: services.presetParams,
@@ -106,7 +106,7 @@ export function createDraftRuntime(
     spawnDisposable,
     stopThread: (threadId) => workers.stop(threadId),
     comment: (cardId, body) =>
-      ledger.logCardComment(cardId, "card", cardId, "agent", body),
+      ledger.logCardComment(cardId, "agent", body),
     publish: (event, payload) => deps.bb.realtime.publish(event, payload),
     stateDir: (card, workspace) =>
       workflowStateDir(deps.bb, workspace.path, card.id, card.dir_hash!),

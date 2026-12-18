@@ -1,34 +1,9 @@
 import { z } from "zod";
 
 /**
- * Two status vocabularies, where there was one list pretending to be both.
- *
- * This file used to export a single `statusSchema` with twelve values, and every
- * caller used it for whatever status it had in hand. That is why it had twelve:
- * it was a union of card statuses plus `planning` and `approved`, which belong
- * to neither — `approved` is a scope MAP status and
- * `planning` is a stage name. A single enum serving two axes is the collision the
- * vocabulary work exists to end, and it had a second life as the only status
- * validator at the RPC boundary, where it refused nothing, because it accepted
- * anything anyone might send.
- *
- * The union also hid the more useful failure: nothing can reach `planning` or
- * `approved` as a status at all, and an enum admitting unreachable values cannot
- * fail fast on a reachable one.
- *
- * **These are written out rather than derived from `CARD_STATUSES` and
- * `TRACKABLE_STATUSES`, and that is not laziness.** A `.ts` file cannot derive a
- * type from a `lib/*.mjs` constant in this tree: importing the module by
- * extension resolves its runtime and its declarations as two unrelated type
- * identities, which propagates a nominal mismatch through the whole RPC type
- * graph and fails `tsc` far from the import that caused it. Deriving was tried
- * and reverted; `tests/status-axis-boundary.test.mjs` pins both lists to the
- * machine instead, so the duplication cannot drift and the constraint is recorded
- * rather than rediscovered.
- *
- * Split rather than narrowed: narrowing to a card's own list would have broken every
- * scope, task, workflow and workflow phase, which are separate statuses and legitimately
- * hold `blocked`, `done`, `skipped`, `escalated` and `failed`.
+ * The statuses a Stelow card can hold. Written out rather than derived from
+ * `lib/card-status.mjs`: the runtime and declaration identities differ across
+ * `.mjs`/`.ts`, and tests pin both lists to the same vocabulary.
  */
 export const cardStatusSchema = z.enum([
   "draft",
@@ -127,10 +102,7 @@ export const askOptionSchema = z.object({
   // Sparse like the producer (`cleanOptions` in lib/question-batch): an
   // explicit true travels, absence means off. Declared here because zod
   // STRIPS unknown keys, so without this line the flags were silently
-  // dropped on the way out of cardDetail while the renderer kept reading
-  // them — every opt-out confirm (scope IN/OUT) rendered unchecked, which
-  // inverts its meaning: "keeping means doing nothing" became "nothing is
-  // kept", and the shape the ask declared was unreadable at the card.
+  // dropped on the way out of cardDetail.
   // A plain boolean, not a literal true: the readers test `=== true`
   // (lib/question-batch `preselectedAnswers`, batch-types "absent or false
   // reads as unchecked"), so a producer that spells out `false` must parse

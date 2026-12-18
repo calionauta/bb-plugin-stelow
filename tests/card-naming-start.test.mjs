@@ -114,7 +114,7 @@ function startCardFixture({ displayName, prompt }) {
     workspace_kind: "project",
     workspace_path: null,
     workspace_host_id: null,
-    kind: "build",
+    kind: "research",
     research_strategy: null,
     research_strategies: null,
     explore_stage: null,
@@ -257,7 +257,7 @@ test("concurrent bursts for one card spawn a single title thread", async () => {
     id: "card-9",
     project_id: "project-1",
     prompt: "Fix the login redirect after SSO timeout handling",
-    kind: "build",
+    kind: "research",
     display_name: "Fix login",
     name: "fix-the-login",
   };

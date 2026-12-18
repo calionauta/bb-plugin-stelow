@@ -66,7 +66,6 @@ function assertMigratedSchema(db) {
     "ask_contracts",
     "card_stage_events",
     "question_evidence",
-    "card_claims",
     "inbox_events",
   ]) {
     assert.equal(tables.has(name), true, `${name} exists`);

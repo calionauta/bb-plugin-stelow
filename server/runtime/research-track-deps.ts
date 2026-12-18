@@ -66,8 +66,6 @@ export type ResearchTrackDeps = {
   ensureParent: (workspacePath: string, relPath: string) => Promise<void>;
   logCardComment: (
     cardId: string,
-    target: string,
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => string;

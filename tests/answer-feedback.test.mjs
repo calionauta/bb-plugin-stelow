@@ -156,7 +156,7 @@ function commentHarness(activity, send, threadId = "thread_1") {
       name: "Card",
       status: "in-progress",
       stage: "shape",
-      kind: "build",
+      kind: "research",
       activity,
       worker_thread_id: threadId,
       last_assistant_text: "working",
@@ -164,7 +164,7 @@ function commentHarness(activity, send, threadId = "thread_1") {
     }),
     cardWorkspace: async () => ({ path: "/project", hostId: null }),
     workflowStateDir: async () => "/project/.stelow/run",
-    logCardComment: (_cardId, _target, _targetId, _author, body) => {
+    logCardComment: (_cardId, _author, body) => {
       db.prepare(
         "INSERT INTO comments (id, card_id, target, target_id, author, body, created_at) VALUES ('c1', 'card_1', 'card', 'card_1', 'user', ?, 1)",
       ).run(body);
@@ -177,7 +177,7 @@ function commentHarness(activity, send, threadId = "thread_1") {
   return { calls, db, handlers };
 }
 
-const COMMENT = { cardId: "card_1", target: "card", targetId: "card_1", body: "Re a.md: the quote" };
+const COMMENT = { cardId: "card_1", body: "Re a.md: the quote" };
 
 test("a comment during an open ask is saved and never wakes the worker", async () => {
   const { calls, db, handlers } = commentHarness("awaiting-answer", () => ({ delivery: "sent" }));
@@ -223,19 +223,6 @@ test("a comment waits on an idle card that still has a recovery question", async
   db.prepare("INSERT INTO expired_questions (id, card_id, answered) VALUES ('q1', 'card_1', 0)").run();
   const result = await handlers.addCardComment(COMMENT);
   assert.equal(result.delivery, "rides-answer");
-  assert.equal(calls.sends.length, 0);
-});
-
-// A comment on a scope or a task is the card's record; the worker is not woken by
-// it. It used to report `delivery: null` with no line, which made the composer
-// fall back to "Comment sent to the agent" — a claim about a send that never
-// happened.
-test("a comment that woke nothing says so instead of claiming a send", async () => {
-  const { calls, handlers } = commentHarness("running", () => ({ delivery: "sent" }));
-  const result = await handlers.addCardComment({ ...COMMENT, target: "scope", targetId: "s1" });
-  assert.equal(result.error, null);
-  assert.equal(result.delivery, "saved");
-  assert.match(result.deliveryLine, /Nothing was sent to the worker/);
   assert.equal(calls.sends.length, 0);
 });
 

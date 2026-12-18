@@ -79,11 +79,7 @@ async function runResearchStrategy(
   if (!result.ok)
     return strategyRefusal(result.error ?? "Could not start the strategy round.");
   recordStrategyRound(deps, card, cardId, round, picked.id);
-  deps.logCardComment(
-    cardId,
-    "card",
-    cardId,
-    AGENT_COMMENT_AUTHOR,
+  deps.logCardComment(cardId, AGENT_COMMENT_AUTHOR,
     strategyTrail(deps, picked.label, round.presetId),
   );
   deps.bb.realtime.publish("card-state", { cardId });

@@ -49,8 +49,6 @@ export type CliDeps = {
   updateCard: CardUpdater;
   logCardComment: (
     cardId: string,
-    target: string,
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => string;
@@ -85,7 +83,6 @@ export type CliDeps = {
     ResearchArtifactRuntime,
     "researchReadiness" | "exploreArtifact"
   >;
-  releaseCardClaims: (cardId: string) => Promise<void>;
   workers: Workers;
   presets: PresetServer;
   draftingCommand: (

@@ -123,7 +123,7 @@ function boardCard(overrides = {}) {
     name: "remova-o-botao-duplicado-do-hero-e-mostre-o-",
     displayName: heuristicDisplayName(PROMPT, "remova-o-botao-duplicado-do-hero-e-mostre-o-"),
     prompt: PROMPT,
-    kind: "build",
+    kind: "research",
     stage: "build",
     intent: "feature",
     status: "draft",

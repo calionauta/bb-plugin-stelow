@@ -44,7 +44,7 @@ function bumpHarness({ rows, noul = 0.9, mode = "api" } = {}) {
     severity_reasons: null,
     display_name: "Card",
     name: "Card",
-    card_kind: "build",
+    card_kind: "research",
     stage: "shape",
   }];
   const db = {
@@ -118,7 +118,7 @@ function bumpHarness({ rows, noul = 0.9, mode = "api" } = {}) {
 // Bounded: five settled candidates still judge at most three.
 {
   const rows = ["ev_1", "ev_2", "ev_3", "ev_4", "ev_5"].map((id) => ({
-    id, summary: "stuck", severity_reasons: null, display_name: "C", name: "C", card_kind: "build", stage: "shape",
+    id, summary: "stuck", severity_reasons: null, display_name: "C", name: "C", card_kind: "research", stage: "shape",
   }));
   const many = bumpHarness({ rows });
   many.ctx.db.prepare = (sql) => ({

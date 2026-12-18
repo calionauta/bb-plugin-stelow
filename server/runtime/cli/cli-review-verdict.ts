@@ -47,7 +47,7 @@ export async function recordVerdict(
   };
   const reviewPath = await writeVerdictFile(deps, card, verdict);
   const summary = `${reviewSummary(verdict.parsed)}${reviewPath ? ` Record: ${reviewPath}.` : ""}${permissionNote}`;
-  deps.logCardComment(card.id, "card", card.id, "agent", summary);
+  deps.logCardComment(card.id, "agent", summary);
   return {
     exitCode: 0,
     stdout: `${summary}\nReviewer thread: ${threadId}`,

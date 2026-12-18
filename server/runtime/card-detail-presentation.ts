@@ -1,14 +1,10 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { acceptanceLine, isAccepted } from "../../lib/card-acceptance.mjs";
 import { hasPendingReview } from "../../lib/inbox-events.mjs";
-import { errorNeedsAttention, isClaimTerminal } from "../../lib/card-terminal.mjs";
+import { errorNeedsAttention, isWorkSettledCardStatus } from "../../lib/card-terminal.mjs";
 import { normalizeKind } from "../../lib/tracks.mjs";
 import { stallCount } from "../../lib/worker-ledger.mjs";
 import type { HostHold } from "../../lib/host-hold.mjs";
-import { cardFileOccupancy } from "../../lib/file-occupancy.mjs";
-import { isManagedWorktree } from "../../lib/shared-checkout-exposure.mjs";
-import { liveClaimsForWorkspace } from "../../lib/card-claims.mjs";
-import { resolveClaimCheckout } from "../../lib/card-claim-key.mjs";
 import { readCardStatus } from "../../lib/card-status.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import type {
@@ -26,8 +22,6 @@ export type DetailParts = {
   workspace: { projectName: string; path: string | null; hostId: string | null };
   comments: Array<{
     id: string;
-    target: "card" | "scope" | "task";
-    targetId: string;
     author: "user" | "agent";
     body: string;
     createdAt: number;
@@ -60,40 +54,8 @@ export type DetailParts = {
   hold: (HostHold & { summary: string | null }) | null;
 };
 
-/**
- * Who else holds this card's files, from the ledger the lock protocol already
- * keeps.
- *
- * The claim rows are the same ones `lock check` reads to refuse a conflict, so
- * this asks a question the data can already answer rather than introducing a
- * second source of truth. It is presentation, not enforcement: no decision
- * changes here, the reader simply gets to see the state before a collision
- * instead of only after one.
- *
- * Under a managed worktree the answer is always empty by construction, so it
- * says so rather than reporting "nobody" as though a scan had run.
- */
-function detailFileOccupancy(
-  deps: CardDetailDeps,
-  card: { id: string; dir_hash?: string | null },
-  workspace: { path: string | null },
-) {
-  const isolated = isManagedWorktree(workspace.path, card.id);
-  if (isolated) return { isolated: true, lines: [] as string[], shared: 0 };
-  const workspacePath = resolveClaimCheckout({ checkoutPath: workspace.path }) ?? null;
-  if (!workspacePath) return { isolated: false, lines: [] as string[], shared: 0 };
-  let rows: ReturnType<typeof liveClaimsForWorkspace> = [];
-  try {
-    rows = liveClaimsForWorkspace(deps.db, { workspacePath });
-  } catch {
-    // A card detail load must not fail because the ledger is mid-migration.
-  }
-  const answer = cardFileOccupancy(rows, { cardId: card.id, workspacePath });
-  return { isolated: answer.isolated, lines: answer.lines, shared: answer.shared };
-}
-
 export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
-  const { card, workspace } = parts;
+  const { card } = parts;
   return {
     card: detailCard(deps, parts, deps.flowTimes(card)),
     attachments: parts.attachments,
@@ -101,7 +63,6 @@ export function assembleDetail(deps: CardDetailDeps, parts: DetailParts) {
     comments: parts.comments,
     pendingQuestions: withStaleness(parts.pending, parts.questionStaleness),
     expiredQuestions: withStaleness(parts.expired, parts.questionStaleness),
-    fileOccupancy: detailFileOccupancy(deps, card, workspace),
     artifacts: parts.artifacts,
     reviewLine: parts.reviewLine,
     workerHistory: parts.workerHistory,
@@ -235,7 +196,7 @@ function detailAttention(
     ? card.last_idle_at
     : card.updated_at;
   const idle = effectiveActivity === "idle" && card.worker_thread_id !== null &&
-    !isClaimTerminal(card.status) && deps.now() - idleAt >= deps.idleAttentionMs;
+    !isWorkSettledCardStatus(card.status) && deps.now() - idleAt >= deps.idleAttentionMs;
   return idle ? "idle" : null;
 }
 

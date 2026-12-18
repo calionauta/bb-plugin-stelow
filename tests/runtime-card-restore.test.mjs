@@ -95,8 +95,8 @@ test("a withheld question is trailed with its exit, and a card without one is qu
   await restoreCard(withQuestion.deps, { cardId: "card-1" });
   const note = withQuestion.calls.find(([kind]) => kind === "comment");
   assert.ok(note, "the withheld question leaves a record");
-  assert.match(note[5], /1 archived question\(s\) left closed/, "it says how many, and what they were");
-  assert.match(note[5], /re-asks anything it still needs/, "and it names the exit rather than leaving homework unstated");
+  assert.match(note[3], /1 archived question\(s\) left closed/, "it says how many, and what they were");
+  assert.match(note[3], /re-asks anything it still needs/, "and it names the exit rather than leaving homework unstated");
 
   const clean = harness({
     cardValue: { id: "card-1", status: "archived", stage: "execution", last_error: "boom" },
@@ -141,7 +141,6 @@ function moveHarness(cardValue) {
       stop: async () => {},
     },
     updateCard: (...args) => calls.push(["update", ...args]),
-    releaseClaims: async () => {},
     recordStageEvent: () => {},
     logCardComment: () => "comment-1",
     resetAutoContinue: () => ({ count: 0, stage: null }),
@@ -153,21 +152,16 @@ function moveHarness(cardValue) {
 }
 
 test("dragging an archived card refuses on both tracks — terminality for automated paths does not move", async () => {
-  // One card per kind, because the two tracks take different branches of the
-  // move resolver: a phase target for build, a status target for lightweight. A
-  // guard placed inside the resolver would cover one and miss the other, so
-  // asserting only the build card would let that regression ship green.
-  const build = { id: "card-1", kind: "build", status: "archived", stage: "execution", worker_thread_id: "thread-1" };
-  const research = { id: "card-2", kind: "research", status: "archived", stage: "research", worker_thread_id: "thread-2" };
+  const research = { id: "card-1", kind: "research", status: "archived", stage: "research", worker_thread_id: "thread-1" };
+  const explore = { id: "card-2", kind: "explore", status: "archived", stage: "explore", worker_thread_id: "thread-2" };
 
-  for (const [cardValue, target] of [[build, "analysis"], [research, "doing"]]) {
+  for (const cardValue of [research, explore]) {
     const { handlers, calls } = moveHarness(cardValue);
     assert.deepEqual(
-      await handlers.moveCard({ cardId: cardValue.id, status: target }),
+      await handlers.moveCard({ cardId: cardValue.id, status: "doing" }),
       { ok: false, error: "archived" },
-      `${cardValue.kind} card dragged to ${target} must refuse`,
+      `${cardValue.kind} card dragged must refuse`,
     );
-    // Nothing at all: no status write, no worker spawn, no claim release.
     assert.deepEqual(calls, [], `${cardValue.kind} refusal must be inert`);
   }
 });
@@ -176,7 +170,7 @@ test("an archived card dropped back on its own column is a no-op, not a violatio
   // The most common drag in this UI is nudging a card a few pixels and letting
   // go where it already sat. Answering "This card is archived" for a move that
   // changes nothing teaches people that the guard is noise.
-  const cardValue = { id: "card-1", kind: "build", status: "archived", stage: "execution", worker_thread_id: "thread-1" };
+  const cardValue = { id: "card-1", kind: "research", status: "archived", stage: "research", worker_thread_id: "thread-1" };
   const { handlers, calls } = moveHarness(cardValue);
   assert.deepEqual(await handlers.moveCard({ cardId: "card-1", status: "archived" }), { ok: true, error: null });
   assert.deepEqual(calls, []);

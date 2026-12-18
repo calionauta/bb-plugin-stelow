@@ -15,9 +15,6 @@ Update rule: `AGENTS.md` (Feature inventory).
 
 - **Research composer.** A question, up to three ordered strategies (or let Stelow choose), an agent preset and environment, and the option to start immediately or park the card in the Bucket.
 - **Explore composer.** One technique, its focused input, an agent preset and environment, and the option to start immediately or park the card in the Bucket.
-- **GitHub issues.** Import now and Auto-import share one matcher, one intent heuristic and one Research creation path with a `github_imports` dedupe claimed before work starts, so manual and automatic never draft the same `repo#number` twice.
-- **Automation rules.** Per-project label watchers (all labels required, exact case), optional author allowlist, optional worker-instructions template and start policy.
-- **GitHub issue creation at card birth.** One opt-in checkbox: the card is created first, then `gh` creates the issue with a hidden marker and the link lands in `github_imports`.
 - **Linked discussion mirror.** Issue comments render as a separate badged stream that never routes to the worker — external text is context, never instructions — led by `mirrored from owner/repo#N`.
 - **Exploratory cards.** "Don't work in a project" gets an isolated persistent workspace under `~/.bb/stelow/exploratory/<cardId>`, backed by the "Stelow exploratory work" project, on BB's own machine by default.
 - **Turn into project.** Creates a real BB project from the card's workspace; files stay in place and the worker continues from its technique.
@@ -101,7 +98,7 @@ Update rule: `AGENTS.md` (Feature inventory).
 - **Thread embeds.** Card drawer inside threads, an "Open Stelow" header action, `stelow-artifact` and `stelow-quality` chips, and the blocking question form.
 - **Detail route resolution.** A card link resolves its track live, and a stale or cross-project id never strands the reader on a blank panel.
 - **Research detail.** The card renders `research-index.md` Summary as prose and its Outputs table with the Artifact column resolved to clickable artifact buttons.
-- **Explore detail.** The chosen technique artifact is the deliverable, with its contract checks and optional evidence in their own disclosure.
+- **Explore detail.** The chosen technique artifact is the deliverable, with its contract checks.
 - **Open research opportunity as a new-thread draft.** Choosing an opportunity opens a composer prefilled from the card's evidence; nothing spawns until the person sends it.
 - **Research fan-out.** Confirmed opportunities become new Research cards in one call with structured confirmation and `--opportunity` ids, never prose.
 - **Done acceptance.** A Done card can carry a stamped acceptance receipt and one trail comment, so work a person accepted stops reading like work nobody opened.

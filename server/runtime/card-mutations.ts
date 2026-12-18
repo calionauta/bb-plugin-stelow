@@ -22,8 +22,6 @@ type CardMutationDeps = {
   cardWorkspace: (card: WorkerCard) => Promise<Workspace | null>;
   logCardComment: (
     cardId: string,
-    target: string,
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => string;
@@ -42,12 +40,8 @@ export function createCardMutationHandlers(deps: CardMutationDeps) {
       updateCardPrompt(deps, input),
     updateCardWorkspace: (input: { cardId: string; projectId: string }) =>
       updateCardWorkspace(deps, input),
-    addCardComment: (input: {
-      cardId: string;
-      target: "card" | "scope" | "task";
-      targetId: string;
-      body: string;
-    }) => addCardComment(deps, input),
+    addCardComment: (input: { cardId: string; body: string }) =>
+      addCardComment(deps, input),
     acceptCard: (input: { cardId: string }) => acceptCard(deps, input),
   };
 }
@@ -72,11 +66,7 @@ async function acceptCard(deps: CardMutationDeps, { cardId }: { cardId: string }
   const at = deps.now();
   deps.db.prepare("UPDATE cards SET accepted_at = ?, updated_at = ? WHERE id = ?")
     .run(at, at, cardId);
-  deps.logCardComment(
-    cardId,
-    "card",
-    cardId,
-    "user",
+  deps.logCardComment(cardId, "user",
     `Accepted the finished result on ${acceptedDate(at)}. Done certifies the verification; this records a human disposition of it.`,
   );
   // A person who has just accepted the result is not owed the review request
@@ -189,14 +179,9 @@ type CommentDelivery = "sent" | "queued" | "rides-answer" | "saved";
 
 async function addCardComment(
   deps: CardMutationDeps,
-  input: {
-    cardId: string;
-    target: "card" | "scope" | "task";
-    targetId: string;
-    body: string;
-  },
+  input: { cardId: string; body: string },
 ) {
-  const { cardId, target, targetId, body } = input;
+  const { cardId, body } = input;
   const card = deps.getCard(cardId);
   if (!card) {
     return { commentId: "", error: deps.errors.cardNotFound, delivery: null, deliveryLine: null };
@@ -204,8 +189,8 @@ async function addCardComment(
   if (isArchivedCard(card)) {
     return { commentId: "", error: ERR_CARD_ARCHIVED, delivery: null, deliveryLine: null };
   }
-  const commentId = deps.logCardComment(cardId, target, targetId, "user", body);
-  const routed = await routeCommentToWorker(deps, card, target, body, commentId);
+  const commentId = deps.logCardComment(cardId, "user", body);
+  const routed = await routeCommentToWorker(deps, card, body, commentId);
   if (routed.error) {
     return { commentId, error: routed.error, delivery: routed.delivery, deliveryLine: routed.line };
   }
@@ -226,14 +211,13 @@ async function addCardComment(
 async function routeCommentToWorker(
   deps: CardMutationDeps,
   card: WorkerCard,
-  target: "card" | "scope" | "task",
   body: string,
   commentId: string,
 ): Promise<{ error: string | null; delivery: CommentDelivery | null; line: string | null }> {
-  if (target !== "card" || !targetIsLiveWorker(card)) {
-    // Nothing was woken: a scope/task comment is the card's record, and a card
-    // with no live worker has nobody to wake. Returning a null line here made
-    // the composer fall back to "Comment sent to the agent" — the exact claim
+  if (!targetIsLiveWorker(card)) {
+    // Nothing was woken: the comment is the card's record, and a card with no
+    // live worker has nobody to wake. Returning a null line here made the
+    // composer fall back to "Comment sent to the agent" — the exact claim
     // this module exists to stop making.
     return { error: null, delivery: "saved", line: commentDeliveryLine("saved", null) };
   }

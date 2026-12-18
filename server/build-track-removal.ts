@@ -81,4 +81,7 @@ export function ensureKindDefault(db: Db): void {
 export function runBuildTrackRemoval(db: Db): void {
   ensureKindDefault(db);
   runBuildCardPurge(db);
+  // Those two tables backed the removed file-claims lock. Dropping them keeps
+  // old deployments from carrying dead state that nothing reads or writes.
+  db.exec("DROP TABLE IF EXISTS card_claim_waiters; DROP TABLE IF EXISTS card_claims;");
 }

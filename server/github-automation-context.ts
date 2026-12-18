@@ -50,7 +50,7 @@ export interface GithubAutomationDeps {
       strategies?: string[] | null;
       stageId?: string | null;
     }) => Promise<{ cardId: string; threadId: string | null }>;
-    comment: (cardId: string, target: string, targetId: string, author: "user" | "agent", body: string) => string;
+    comment: (cardId: string, author: "user" | "agent", body: string) => string;
     workspace: (card: GithubCard) => Promise<{ path: string; hostId: string | null } | null>;
     cardStatusOf: (value: unknown) => string;
   };

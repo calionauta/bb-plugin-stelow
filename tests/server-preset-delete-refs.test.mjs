@@ -58,7 +58,7 @@ function harness({ roster = ROSTER } = {}) {
   const cards = new Map([
     ["card-1", {
       id: "card-1",
-      kind: "build",
+      kind: "research",
       stage: "build",
       status: "running",
       worker_thread_id: "thread-1",

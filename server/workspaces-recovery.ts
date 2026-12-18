@@ -211,13 +211,7 @@ function recordAttachedRecovery(
     `HEAD ${candidate.headSha?.slice(0, 12) ?? "unknown"}.`,
     "Original exploratory workspace remains preserved.",
   ].join(" ");
-  deps.cards.comment(
-    card.id,
-    "card",
-    card.id,
-    "agent",
-    attachmentTrail,
-  );
+  deps.cards.comment(card.id, "agent", attachmentTrail);
   deps.publish("card-state", { cardId: card.id });
   deps.publish("board-changed", { cardId: card.id });
 }

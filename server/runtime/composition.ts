@@ -70,7 +70,6 @@ type LifecycleDependencies = {
     card: WorkerCard,
   ) => Promise<{ path: string; hostId: string | null } | null>;
   maybeBumpSeverity: () => Promise<void>;
-  notifyClaimWaiters: (workspacePath: string, files: string[]) => Promise<void>;
   disposeWorkers: () => void;
   scheduler?: Scheduler;
   /** The flight recorder; passed through to the 45s card tick. */
@@ -93,7 +92,6 @@ export function registerRuntimeLifecycle(deps: LifecycleDependencies): void {
     actions: deps.actions,
     syncThreadState: deps.syncThreadState,
     maybeBumpSeverity: deps.maybeBumpSeverity,
-    notifyClaimWaiters: deps.notifyClaimWaiters,
     now: Date.now,
     onError: (phase, error) => deps.bb.log.warn(
       `Stelow reconciliation ${phase} failed: ${error instanceof Error ? error.message : String(error)}`,

@@ -63,16 +63,8 @@ function recordAudit(
     "Recovery mismatch recorded. Original exploratory work remains immutable;",
     `recovery audit card ${auditCardId} now owns review, tests, commits, and PRs for ${recovery.project_name}.`,
   ].join(" ");
+  deps.cards.comment(sourceCard.id, "agent", mismatchTrail);
   deps.cards.comment(
-    sourceCard.id,
-    "card",
-    sourceCard.id,
-    "agent",
-    mismatchTrail,
-  );
-  deps.cards.comment(
-    auditCardId,
-    "card",
     auditCardId,
     "agent",
     `Recovery audit created from preserved card ${sourceCard.id}. Evidence checkout: ${recovery.source_path}; recorded HEAD ${recovery.head_sha ?? "unknown"}.`,

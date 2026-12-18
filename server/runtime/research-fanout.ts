@@ -57,11 +57,7 @@ async function fanOutResearch(
   const outcome = await spawnFanOutCards(deps, card, matched, resolved);
   await checkSpawnedOpportunities(deps, resolved, outcome.opportunityIds);
   if (outcome.created.length > 0) {
-    deps.logCardComment(
-      cardId,
-      "card",
-      cardId,
-      AGENT_COMMENT_AUTHOR,
+    deps.logCardComment(cardId, AGENT_COMMENT_AUTHOR,
       fanOutTrail(outcome.created),
     );
   }

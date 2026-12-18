@@ -1,5 +1,4 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { isClaimTerminal } from "../../lib/card-terminal.mjs";
 import { resolveCardMove } from "../../lib/card-move.mjs";
 import { isArchivedCard } from "../../lib/worker-action-policy.mjs";
 import { holdSentence, holdUpdates } from "../../lib/host-hold.mjs";
@@ -28,12 +27,9 @@ type CardOperationsDeps = {
     values: Record<string, unknown>,
     options?: { suppressCompletionEvent?: boolean; restoreFromArchive?: boolean },
   ) => void;
-  releaseClaims: (cardId: string) => Promise<void>;
   recordStageEvent: (cardId: string, stage: string) => void;
   logCardComment: (
     cardId: string,
-    target: "card" | "scope" | "task",
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => void;
@@ -175,7 +171,6 @@ async function moveStatus(
   const activity = status === "archived" ? { activity: "idle" as const } : {};
   deps.updateCard(cardId, { status, ...activity }, { suppressCompletionEvent: true });
   if (status === "completed") deps.recordStageEvent(cardId, "done");
-  if (isClaimTerminal(status)) await deps.releaseClaims(cardId);
   return { ok: true, error: null };
 }
 

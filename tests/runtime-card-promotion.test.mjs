@@ -13,7 +13,7 @@ function card(overrides = {}) {
     status: "in-progress",
     stage: "planning",
     activity: "running",
-    kind: "build",
+    kind: "research",
     dir_hash: "hash_1",
     worker_thread_id: "thread_1",
     worker_preset_id: "preset_old",

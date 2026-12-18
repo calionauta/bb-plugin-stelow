@@ -14,7 +14,6 @@ import { resetAutoContinue } from "../../../lib/auto-continue.mjs";
 import { createCardsServer } from "../../cards.js";
 import { createWorkspacesRecovery } from "../../workspaces-recovery.js";
 import { createCardLifecycleHandlers } from "../card-lifecycle.js";
-import { createSharedCheckoutReader, listBbThreads } from "../shared-checkout.js";
 import { createCardDetailHandler } from "../card-detail.js";
 import { buildArtifactReviews, artifactReadDeps } from "./artifact-review-surface.js";
 import { createCardMutationHandlers } from "../card-mutations.js";
@@ -50,7 +49,6 @@ export function createCardSurfaces(deps: CardSurfaceDeps) {
     workspacesRecovery,
     cardDetail: buildCardDetail(core, execution),
     artifactReviews: buildArtifactReviews(core),
-    sharedCheckoutExposure: buildSharedCheckoutExposure(core),
     cardMutations: buildCardMutations(core),
     cardLifecycle: buildCardLifecycle(core, execution),
     cardOperations: buildCardOperations(core),
@@ -120,29 +118,6 @@ function buildWorkspacesRecovery(
 }
 
 /** The detail view: everything one card shows, in one read. */
-/**
- * Who else is working in this card's checkout, and which of the files it holds
- * are dirty there.
- *
- * A reader, not a guard: it refuses nothing and resolves nothing. It exists
- * because the claim ledger can only see cards, and a card whose preset falls
- * back to `project-default` shares the project checkout with every other thread
- * in it. The reader is cached for 30s because the thread list is a host-wide
- * fact and costs ~0.6s, and it is wired to the one module that reads working
- * trees so both answers describe the same checkout.
- */
-function buildSharedCheckoutExposure(core: RuntimeCore) {
-  const reader = createSharedCheckoutReader({
-    db: core.db,
-    getCard: core.getCard,
-    cardWorkspace: core.cardWorkspace,
-    dirtyStatusResultIn: core.git.dirtyStatusResultIn,
-    listThreads: listBbThreads,
-    now: core.now,
-  });
-  return ({ cardId }: { cardId: string }) => reader.reportFor(cardId);
-}
-
 function buildCardDetail(core: RuntimeCore, execution: ExecutionSurfaces) {
   const { db, now, presetServer, workers } = core;
   return createCardDetailHandler({
@@ -202,7 +177,6 @@ function buildCardLifecycle(core: RuntimeCore, _execution: ExecutionSurfaces) {
     workflowStateDir: core.workflowStateDir,
     workers: core.workers,
     updateCard: core.updateCard,
-    releaseClaims: core.claims.releaseCardClaimsAndNotify,
     removeCardPreset: presetServer.removeCardPreset,
     logCardComment: core.ledger.logCardComment,
     errors: { cardNotFound: core.ERRORS.cardNotFound },
@@ -219,7 +193,6 @@ function buildCardOperations(core: RuntimeCore) {
     getCard: core.getCard,
     workers: core.workers,
     updateCard: core.updateCard,
-    releaseClaims: core.claims.releaseCardClaimsAndNotify,
     recordStageEvent: core.ledger.recordStageEvent,
     logCardComment: core.ledger.logCardComment,
     resetAutoContinue,

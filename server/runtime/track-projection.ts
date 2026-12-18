@@ -23,8 +23,6 @@ export type TrackProjectionDeps = {
   updateCard: (cardId: string, fields: Record<string, unknown>) => void;
   logCardComment: (
     cardId: string,
-    target: string,
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => string;
@@ -84,11 +82,7 @@ function noteAgentOutput(
   lastOutput: string | null,
 ): void {
   if (lastOutput && lastOutput !== card.last_assistant_text) {
-    deps.logCardComment(
-      card.id,
-      "card",
-      card.id,
-      "agent",
+    deps.logCardComment(card.id, "agent",
       stripMessageDirectives(lastOutput),
     );
   }

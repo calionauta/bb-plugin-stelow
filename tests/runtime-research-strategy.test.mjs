@@ -25,10 +25,10 @@ test("runResearchStrategy refuses unknown, non-research, and archived cards", as
     { ok: false, strategy: null, error: ERRORS.cardNotFound },
   );
 
-  const build = harness({ card: researchCard({ kind: "build" }) });
+  const explore = harness({ card: researchCard({ kind: "explore" }) });
   assert.match(
     (
-      await build.handlers.runResearchStrategy({
+      await explore.handlers.runResearchStrategy({
         cardId: "card_r1",
         strategy: "pricing",
       })

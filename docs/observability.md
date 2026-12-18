@@ -19,7 +19,7 @@ Measured over six weeks (15 Sep → 27 Oct) before the recorder existed:
 | UI errors | 81 `toast` call sites | none left a server-side trace |
 
 The facts existed in six places — `comments`, `card_stage_events`,
-`execution_runs`, `verification_runs`, `publication_events`, BB's own event
+`card_stage_events`, `publication_events`, BB's own event
 log — and answering one question meant joining them by hand. BB already records
 what the *agent* did and what failed *externally*; it cannot record what the
 *plugin* decided.
@@ -84,15 +84,12 @@ disables writes without a redeploy; readers keep working.
 | 4 | stage ledger (`card-ledger.ts`) | `from`/`to` plus a derived cause: created, completed, advance, or **back** (`lib/stage-entry-cause.mjs`, order from the stage catalog) |
 | 5 | worker spawn (`workers.ts`) | preset + reason; deduped by cause |
 | 6 | 45 s card tick (`reconciler.ts`) | heartbeat: frequency, max/last duration, partial outcome, and per-phase milliseconds in `detail.phases` |
-| 7 | reconcile pass (`execution-reconcile.ts`) | heartbeat for the execution pass |
-| 8 | auto retry (`execution-auto-retry.ts`) | refused / started / launch-failed with the closed reason |
-| 9 | run transitions (`execution-reconcile-run.ts`) | start (queued→running) and terminal state; on failure, the raw host payload |
 | 10 | ask lifecycle (`cli-ask.ts`, `question-answer-log.ts`) | asked / answered / persisted / expired with dwell, from BOTH doors (the CLI wait and answering on the card) |
 | 11 | inbox (`inbox.ts`, `inbox-recorders.ts`) | opened and resolved, per rule and reason |
 | 11b | 45 s card tick (`reconciler.ts`) | heartbeat plus the names of the phases that threw (`outcome: partial`) |
 | 12 | client errors (`reportClientError`, `client-error-report.ts`) | uncaught render/window/promise failures, with a message fingerprint as the cause; the engine's two `ResizeObserver` layout warnings name no component and are dropped rather than recorded |
-| 14 | card updates (`card-state.ts`, `lib/card-log-fields.mjs`) | only columns classified as state; every other column has a written reason, and a schema test fails when a new column is in neither list |
-| 13 | host read misses (`read-streak-wiring.ts`) | one row when a card's state read crosses the 6-tick outage threshold |
+| 15 | card updates (`card-state.ts`, `lib/card-log-fields.mjs`) | only columns classified as state; every other column has a written reason, and a schema test fails when a new column is in neither list |
+| 14 | host read misses (`read-streak-wiring.ts`) | one row when a card's state read crosses the 6-tick outage threshold |
 
 Deliberately not recorded: prompt bodies, file contents, assistant text, and a
 tick that changed nothing (the heartbeat already says the tick ran).

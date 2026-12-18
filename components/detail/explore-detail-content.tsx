@@ -4,7 +4,6 @@ import { exploreResultArtifact } from "../../lib/explore-handoff.mjs";
 import { researchColumnForStatus } from "../../lib/question-store.mjs";
 import { isWorkerPresetStale } from "../../lib/preset-staleness.mjs";
 import { LIGHTWEIGHT_COLUMN_LABELS } from "../../lib/tracks.mjs";
-import { artifactRoleCounts } from "../../lib/artifact-roles.mjs";
 import { ArtifactGroups } from "../artifacts/artifact-inventory";
 import { AcceptanceRow } from "./acceptance-row";
 import { CardConversation } from "../conversation/card-conversation";
@@ -111,14 +110,9 @@ function ExploreQuestions({ card, detail, state, onChanged }: Pick<ExploreConten
 function ExploreArtifacts({ card, detail, stageLabel, setViewerFile, onChanged }: Pick<ExploreContentProps, "card" | "detail" | "stageLabel" | "onChanged"> & {
   setViewerFile: ExploreDetailState["setViewerFile"];
 }) {
-  // Machine receipts are not files this card produced, so they are counted
-  // apart — the same rule the inventory applies. Counting them is how Explore
-  // said "3 files" over two deliverables, and leaving them out of the hint
-  // while the review line counted them made two adjacent counts disagree.
-  const { deliverables, evidence } = artifactRoleCounts(detail?.artifacts ?? []);
+  const count = detail?.artifacts.length ?? 0;
   const hint = detail
-    ? `${deliverables} file${deliverables === 1 ? "" : "s"}`
-      + (evidence > 0 ? ` + ${evidence} evidence` : "")
+    ? `${count} file${count === 1 ? "" : "s"}`
       + (detail.reviewLine ? ` · ${detail.reviewLine}` : "")
     : "being prepared";
   return (

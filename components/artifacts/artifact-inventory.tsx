@@ -1,9 +1,6 @@
-import { useEffect, useMemo } from "react";
-import type { rpcContract } from "../../server";
+import { useMemo } from "react";
 import { reviewMarksByPath } from "../../lib/artifact-review.mjs";
 import { groupArtifactsByStage } from "../../lib/artifact-groups.mjs";
-import { splitArtifactsByRole } from "../../lib/artifact-roles.mjs";
-import { DisclosureSection } from "../disclosure";
 import { ReviewToggle, type ArtifactReviewControls } from "./artifact-review-toggle";
 import { useArtifactReview } from "./use-artifact-review";
 
@@ -172,50 +169,11 @@ export function ArtifactInventory({ groups, workspaceKind, fileEnvironmentId, on
   );
 }
 
-// Stelow's own receipts, kept out of the deliverable count. Closed by default:
-// a receipt is reference material, not a decision awaiting the reader, so it is
-// neither live nor blocking and earns no open-on-load.
-function EvidenceDisclosure({ artifacts, workspaceKind, fileEnvironmentId, onView, review }: {
-  artifacts: InventoryRow[];
-  workspaceKind: string;
-  fileEnvironmentId: string | null;
-  onView: (file: { display: string; path: string; target: WorkspaceFileTarget | HostFileTarget | null }) => void;
-  review?: ArtifactReviewControls | null;
-}) {
-  if (artifacts.length === 0) return null;
-  return (
-    <DisclosureSection
-      title="Machine receipts"
-      subtitle="Stelow's own audit record. Not deliverables — they are not part of what this card produced."
-    >
-      <div className="divide-y divide-border rounded-md border">
-        {artifacts.map((file) => (
-          <ArtifactRow key={file.path} file={file} workspaceKind={workspaceKind} fileEnvironmentId={fileEnvironmentId} onView={onView} review={review} />
-        ))}
-      </div>
-    </DisclosureSection>
-  );
-}
-
-// Cards use stages as their canonical grouping axis. Keeping this
-// adapter preserves the shared inventory while avoiding a second renderer.
-//
-// Machine receipts are separated here, not on the server. The server has always
-// classified them — `artifactRole` calls audit-trail.md and recon-receipt.json
-// evidence, and the RPC carries that `role` on every artifact — but this
-// component's prop type never mentioned it, so the classification was computed,
-// transported, and then dropped at the last step. Both receipts rendered as
-// ordinary rows: counted in the deliverables total and sitting unlabeled beside
-// the specs, which is the thing lib/artifact-roles.mjs says must not happen.
-//
-// It is the same shape as a field that is validated and never read: the honest
-// contract is that a reader can tell a deliverable from a machine receipt, and a
-// receipt that inflates the artifact count is a claim about the work the card
-// actually produced.
+// Cards use stages as their canonical grouping axis. Keeping this adapter
+// preserves the shared inventory while avoiding a second renderer.
 type InventoryGroupItem = {
   stage: string;
   kind: string;
-  role?: "deliverable" | "evidence";
   path: string;
   display: string;
   generatedAt: string;
@@ -240,28 +198,20 @@ export function ArtifactGroups({ artifacts, workspaceKind, fileEnvironmentId, on
    * would leave the control claiming the old state. Required for that reason. */
   onReviewedChanged: () => void;
 }) {
-  const { deliverables, evidence } = useMemo(() => splitArtifactsByRole(artifacts), [artifacts]);
   const review = useArtifactReview(cardId, onReviewedChanged);
   const marks = useMemo(() => reviewMarksByPath(artifacts), [artifacts]);
   const controls = reviewable
     ? { marks, pendingPath: review.pendingPath, onToggle: review.toggle }
     : null;
-  const groups = useMemo<ArtifactInventoryGroup[]>(() => groupArtifactsByStage(deliverables).map((group) => ({
+  const groups = useMemo<ArtifactInventoryGroup[]>(() => groupArtifactsByStage(artifacts).map((group) => ({
     id: group.stage,
     title: groupTitleForStage?.(group.stage) ?? group.stage,
     items: group.items,
-  })), [deliverables, groupTitleForStage]);
+  })), [artifacts, groupTitleForStage]);
   return (
     <>
       {review.error ? <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{review.error}</p> : null}
       <ArtifactInventory groups={groups} workspaceKind={workspaceKind} fileEnvironmentId={fileEnvironmentId} onView={onView} review={controls} />
-      <EvidenceDisclosure
-        artifacts={evidence}
-        workspaceKind={workspaceKind}
-        fileEnvironmentId={fileEnvironmentId}
-        onView={onView}
-        review={controls}
-      />
     </>
   );
 }

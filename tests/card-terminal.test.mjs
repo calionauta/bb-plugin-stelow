@@ -1,20 +1,14 @@
 import assert from "node:assert/strict";
-import { CLAIM_TERMINAL_STATUSES, isClaimTerminal, errorNeedsAttention } from "../lib/card-terminal.mjs";
+import { WORK_SETTLED_CARD_STATUSES, isWorkSettledCardStatus, errorNeedsAttention } from "../lib/card-terminal.mjs";
 
-// A terminal card must hold no file claims: every past, present, and future
-// terminal state belongs here, or the release paths silently leak.
-// Paused was retired with the build-era lifecycle; archived, blocked and completed remain terminal.
-assert.deepEqual([...CLAIM_TERMINAL_STATUSES].sort(), ["archived", "blocked", "completed"]);
+assert.deepEqual([...WORK_SETTLED_CARD_STATUSES].sort(), ["archived", "blocked", "completed"]);
 for (const status of ["completed", "archived", "blocked"]) {
-  assert.equal(isClaimTerminal(status), true, `${status} releases claims`);
+  assert.equal(isWorkSettledCardStatus(status), true, `${status} is terminal`);
 }
 for (const status of ["draft", "pending", "in-progress", "done", "skipped", "escalated", "failed", null, undefined, 42]) {
-  assert.equal(isClaimTerminal(status), false, `${String(status)} keeps claims`);
+  assert.equal(isWorkSettledCardStatus(status), false, `${String(status)} is live`);
 }
 
-// A stale error on a terminal card is residue, never a request: both card-list
-// and card-detail attention share this predicate so the badge and the open
-// card cannot disagree about a finished card.
 for (const status of ["completed", "archived", "blocked"]) {
   assert.equal(errorNeedsAttention(status, "boom", "idle"), false, `${status} with a stale error asks for nothing`);
   assert.equal(errorNeedsAttention(status, null, "error"), false, `${status} in error activity asks for nothing`);

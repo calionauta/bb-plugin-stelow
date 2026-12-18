@@ -12,7 +12,7 @@ import { createPresetJudgeRunner } from "../decisions/preset-judge-runner.js";
 import { createArtifactCriteriaJudge } from "../decisions/artifact-criteria-judge.js";
 import { createScoredBatchJudge } from "../decisions/scored-batch-judge.js";
 import { createCoreDependencies } from "./composition.js";
-import { createCardUpdater, createClaimWaiterNotifier } from "./card-state.js";
+import { createCardUpdater } from "./card-state.js";
 import { ERRORS } from "./card-errors.js";
 import type { ActionRecorder } from "./action-log-runtime.js";
 
@@ -44,16 +44,6 @@ function createCardWriters(
       resolveInbox: core.inbox.resolve,
       resolveAllInbox: core.inbox.resolveAll,
       actions: deps.actions,
-    }),
-    // A claim waiter resumes a specific PAUSE, so it needs the action
-    // resolver, not the terminal one: a card freed from a wait is going back
-    // to work, and the completion that closed its card is not its business.
-    notifyClaimWaiters: createClaimWaiterNotifier({
-      db: deps.db,
-      bb: deps.bb,
-      now: deps.now,
-      getCard: core.cardStore.getCard,
-      resolveInbox: core.inbox.resolve,
     }),
   };
 }

@@ -134,9 +134,7 @@ async function loadDetailInputs(
     card, workspace, comments, pending, expired: expiredQuestions, mentionedFiles, attachments,
     fileEnvironmentId, artifacts: reviewed.artifacts,
     reviewLine: reviewed.reviewLine, activity, preset,
-    workerHistory, questionStaleness, stageSkips: null,
-    hold,
-    fileLocks: null,
+    workerHistory, questionStaleness, hold,
   };
 }
 
@@ -231,16 +229,11 @@ async function readFileEnvironment(
   return fileEnvironmentId;
 }
 
-/** What the card's lock surfaces need from an enriched scope. Narrow on
- * purpose: the enriched row is a record the card renders, and this is the one
- * part the server itself reads back. */
 function readComments(db: Db, cardId: string) {
   return (db
     .prepare("SELECT * FROM comments WHERE card_id = ? ORDER BY created_at ASC")
     .all(cardId) as Array<Record<string, unknown>>).map((row) => ({
     id: String(row.id),
-    target: row.target as "card" | "scope" | "task",
-    targetId: String(row.target_id),
     author: row.author as "user" | "agent",
     body: String(row.body),
     createdAt: Number(row.created_at),

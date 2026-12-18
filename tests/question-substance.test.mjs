@@ -84,7 +84,7 @@ for (const [name, exit] of exits) {
 const base = {
   liveCount: 0,
   expiredCount: 0,
-  kind: "build",
+  kind: "research",
   intent: "feature",
   stage: "shape",
   tag: "standard",

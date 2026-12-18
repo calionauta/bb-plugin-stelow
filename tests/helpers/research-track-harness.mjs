@@ -170,7 +170,7 @@ export function harness(options = {}) {
 }
 
 export function comments(calls) {
-  return calls.filter(([name]) => name === "comment").map(([, , , , , body]) => body);
+  return calls.filter(([name]) => name === "comment").map(([, , , body]) => body);
 }
 
 export function callsNamed(calls, name) {

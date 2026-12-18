@@ -151,8 +151,8 @@ function hostCardAccessors(state, db, options, nextId) {
         });
         return { cardId, threadId: null };
       },
-      comment: (cardId, target, targetId, author, body) => {
-        comments.push({ cardId, target, targetId, author, body });
+      comment: (cardId, author, body) => {
+        comments.push({ cardId, author, body });
         return "comment-1";
       },
       workspace: async () => ({ path: "/workspace", hostId: null }),

@@ -25,7 +25,7 @@ function burstFixture(overrides = {}) {
     id: overrides.cardId ?? "card_title",
     project_id: "project_1",
     prompt: "Build the thing",
-    kind: "build",
+    kind: "research",
     display_name: "Card One",
     name: "Card One",
     status: "in-progress",

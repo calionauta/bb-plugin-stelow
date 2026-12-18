@@ -79,7 +79,6 @@ async function buildFlowMetrics(
 function cardReaderHandlers(cards: CardSurfaces) {
   return {
     cardDetail: cards.cardDetail as never,
-    sharedCheckoutExposure: cards.sharedCheckoutExposure as never,
   };
 }
 
