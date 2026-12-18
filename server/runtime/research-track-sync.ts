@@ -3,6 +3,7 @@ import { questionWaitUpdates } from "../../lib/question-store.mjs";
 import { holdUpdates, type HostHold } from "../../lib/host-hold.mjs";
 import { healPresetStaleness } from "../../lib/worker-ledger.mjs";
 import { projectGoneThread } from "./thread-state-projection.js";
+import { exploreCompletionNotice } from "../../lib/technique-catalog.mjs";
 import type { WorkerCard } from "../workers-types.js";
 import type { ResearchReadiness } from "./research-artifacts.js";
 import { completeCard } from "./card-completion.js";
@@ -335,7 +336,7 @@ function completeExplore(
   deps.recordInboxEvent(
     current,
     "completed",
-    "Exploration complete — result ready to review in Done.",
+    exploreCompletionNotice(card.explore_stage),
     `explore-completed:${card.id}:${artifact.fingerprint ?? "ready"}`,
     deps.now(),
   );

@@ -169,7 +169,7 @@ test("a completed explore artifact completes the explore card", async () => {
   assert.equal(calls.updates[0][1].status, "completed");
   assert.deepEqual(calls.stages, [["card-1", "done"]]);
   assert.equal(calls.inbox[0].key, "explore-completed:card-1:fp-explore");
-  assert.match(calls.inbox[0].message, /Exploration complete/);
+  assert.match(calls.inbox[0].message, /Exploration complete — Shape Up proposal is ready to review/);
 });
 
 test("a thin explore artifact names its depth failures before the idle nudge", async () => {

@@ -17,6 +17,7 @@ import {
 import { completeCard } from "../card-completion.js";
 import type { CliDeps } from "./cli-deps.js";
 import type { ResearchReadiness } from "../research-artifacts.js";
+import { exploreCompletionNotice } from "../../../lib/technique-catalog.mjs";
 import type { WorkerCard } from "../../workers-types.js";
 
 const USAGE = "Usage: bb stelow done [--card <card_id>]";
@@ -163,7 +164,7 @@ async function doneExplore(deps: CliDeps, card: WorkerCard): Promise<CliResult> 
   if (verified) return verified;
   completeCard(deps, card.id);
   announceCompletion(deps, card.id, {
-    inbox: "Exploration complete — result ready to review in Done.",
+    inbox: exploreCompletionNotice(card.explore_stage),
     dedupeKey: `explore-completed:${card.id}:${artifact.fingerprint ?? "ready"}`,
   });
   return {
