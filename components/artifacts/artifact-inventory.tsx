@@ -76,8 +76,7 @@ function formatArtifactDate(value: string): string | null {
 }
 
 // One row, one meaning: an actual file that opens in the viewer. Extracted so
-// the deliverables inventory and the machine-receipts disclosure cannot drift
-// into two different rows for the same file.
+// every artifact row in the inventory uses one shape for the same file.
 type InventoryRow = {
   path: string;
   display: string;

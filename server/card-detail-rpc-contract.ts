@@ -8,20 +8,7 @@ import {
   workerHistoryEntrySchema,
 } from "./contracts.js";
 
-/**
- * A boundary question's framing. Resolved from the `[Stelow boundary <id>]`
- * marker against the run's boundary contract, then shaped in lib/ — the card
- * renders `showOptions` and the copy, and never re-derives the rule.
- */
 export const cardDetailRpcContract = {
-  /**
-   * Whether the verify failure parking this card is still the failure to act
-   * on: the last test run's HEAD versus the checkout's HEAD now.
-   *
-   * A SEPARATE call, like `cardDetail` below and for the same
-   * reason — the answer costs a subprocess, and most cards never show the
-   * notice. Asked when the reader is looking at a decision hero.
-   */
   cardDetail: {
     experimental_description: "Full card picture: questions, artifacts, workers, Git state",
     input: z.object({ cardId: z.string() }).strict(),

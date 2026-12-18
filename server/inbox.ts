@@ -106,6 +106,24 @@ export function runInboxMigrations(db: Db): void {
       AND summary = 'Completed. Review the final outcome.'
       AND card_id IN (SELECT id FROM cards WHERE kind = 'research')
   `).run();
+  removeDuplicateCompletionRows(db);
+}
+
+/** Before completeCard suppressed its generic row, each track completion
+ * wrote it beside the specific notice. Keep the specific one. */
+function removeDuplicateCompletionRows(db: Db): void {
+  db.prepare(`
+    DELETE FROM inbox_events
+    WHERE kind = 'completed'
+      AND summary = 'Card complete — the result is ready to review in Done.'
+      AND EXISTS (
+        SELECT 1 FROM inbox_events AS specific
+        WHERE specific.card_id = inbox_events.card_id
+          AND specific.kind = 'completed'
+          AND specific.id <> inbox_events.id
+          AND specific.summary <> 'Card complete — the result is ready to review in Done.'
+      )
+  `).run();
 }
 
 function resolutionReason(value: string | null): InboxResolutionReason | null {

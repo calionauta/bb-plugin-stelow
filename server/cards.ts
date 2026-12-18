@@ -225,7 +225,7 @@ async function liveActivity(
   // Terminality outranks every read, including the absence of a worker thread:
   // a Done card whose row still says `awaiting-answer` is the phantom wait this
   // projection exists to drop, and `openQuestionCount` answers it without I/O.
-  if (isWorkSettledCardStatus(row.status)) return effectiveActivity(activity, 0);
+  if (isTerminalCardStatus(row.status)) return effectiveActivity(activity, 0);
   if (!row.worker_thread_id) return activity;
   const pending = await deps.fetchPendingQuestions(row.worker_thread_id);
   // An unreadable question source is UNKNOWN, not zero: `null` keeps the last
@@ -245,7 +245,7 @@ function attentionState(
   row: WorkerCard,
   activity: "idle" | "running" | "awaiting-answer" | "error" | "held",
 ): "question" | "error" | "idle" | null {
-  if (isTerminalCardStatus(row.status)) {
+  if (isWorkSettledCardStatus(row.status)) {
     return activity === "awaiting-answer" ? "question" : null;
   }
   if (activity === "awaiting-answer") return "question";

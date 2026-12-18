@@ -112,6 +112,17 @@ function harness(overrides = {}) {
   return { bb, cards, db };
 }
 
+test("a legacy blocked card parks no attention from a stale idle stamp", async () => {
+  const { cards } = harness({
+    status: "blocked",
+    activity: "idle",
+    worker_thread_id: "thr_1",
+    last_idle_at: 1,
+  });
+  const result = await cards.handlers.listCards({ projectId: "proj_1", kind: null });
+  assert.equal(result.cards[0].needsAttention, false, "settled status outranks the idle clock");
+});
+
 test("card workspace resolution follows project source", async () => {
   const { cards } = harness();
   assert.deepEqual(await cards.cardWorkspace(card), { path: "/workspace", hostId: "host_1" });

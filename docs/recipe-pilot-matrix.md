@@ -23,9 +23,7 @@ bb workflows validate --script <rendered-recipe-source> --json
 
 All 12 generated sources returned `valid: true` with no failures. This is a
 host-validation result, not an agent-execution claim. The matrix test pins the
-SHA-256 of the source and generated catalogs, workflow renderer, route policy,
-native capability report, and artifact validator. A change to any of those
-inputs makes the test fail until the matrix is revalidated.
+SHA-256 of the source and generated catalogs, workflow renderer, route policy and artifact validator. A change to any of those inputs makes the test fail until the matrix is revalidated.
 
 A separate live probe, `wfr_71c80819-04e9-4903-b230-e140747076d8`, validated and
 ran a direct two-worker artifact-only Workflow. Both agent calls succeeded,
@@ -76,7 +74,6 @@ The contract probe then exercises every recipe without workspace writes:
 - every output must fail when omitted or blank;
 - every JSON output must fail when malformed or schema-invalid;
 - artifact-only recipes must resolve to the native route with the current host
-  capability report;
 - fallback preservation, failure policies, inherited permissions, and human
   boundaries are recorded per recipe.
 
