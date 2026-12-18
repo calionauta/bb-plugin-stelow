@@ -177,11 +177,6 @@ test("a nested unregistered document stays visible, and nested non-documents sta
 
   assert.ok(paths.includes(trailPath), "the audit trail is a document wherever it sits");
   assert.equal(
-    artifacts.find((artifact) => artifact.path === trailPath).role,
-    "deliverable",
-    "an unregistered document is a deliverable",
-  );
-  assert.equal(
     paths.includes(`.stelow/${CREATED}/${CARD_DIR_HASH}/drafts/scratch.md`),
     false,
     "a disposable draft is worker scratch, never an artifact",

@@ -68,7 +68,6 @@ function deps(cards, options = {}) {
     },
     cancelScopeBatches: () => {},
     updateCard: () => {},
-    releaseClaims: async () => {},
     removeCardPreset: () => {},
     logCardComment: () => "comment",
     runGitIn: async () => ({ ok: true, stdout: "" }),

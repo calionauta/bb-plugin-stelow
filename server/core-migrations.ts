@@ -1,7 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { ensureActionLogTable } from "../lib/action-log.mjs";
 import { ensureAutoContinueColumns } from "../lib/auto-continue.mjs";
-import { ensureCardClaimsTables } from "../lib/card-claims.mjs";
 import { ensureColumns } from "../lib/sqlite-columns.mjs";
 import { healRewrittenLedgerRow, isLedgerHealEnabled } from "../lib/migration-ledger-heal.mjs";
 import { runDecisionApiMigrations } from "./decision-api.js";
@@ -181,7 +180,6 @@ export function runPluginMigrations(bb: BbPluginApi, db: Db, now: () => number):
   runDecisionApiMigrations(db);
   runInboxMigrations(db);
   runWorkspaceRecoveryMigrations(db);
-  ensureCardClaimsTables(db);
   runGithubMigrations(db);
   ensureColumns(db, "automation_rules", [["autostart", "INTEGER NOT NULL DEFAULT 0"]]);
   runPresetMigrations(db, now);

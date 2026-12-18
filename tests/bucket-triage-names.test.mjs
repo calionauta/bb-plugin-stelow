@@ -21,7 +21,7 @@ function card(id, displayName, name) {
     name,
     prompt: REQUEST,
     status: "draft",
-    kind: "build",
+    kind: "research",
     projectId: "proj_one",
   };
 }

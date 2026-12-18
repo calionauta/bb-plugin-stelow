@@ -15,7 +15,7 @@ import { createDraftingServer } from "../server/drafting.ts";
 function fixture(options = {}) {
   const rows = new Map();
   const row = {
-    id: "card-1", project_id: "p1", kind: "build", status: "active",
+    id: "card-1", project_id: "p1", kind: "research", status: "active",
     prompt: "A long request about cards", name: "card-1", display_name: "Prompt slice",
   };
   rows.set(row.id, { ...row });

@@ -63,7 +63,6 @@ function registerLifecycleFixture(host) {
     maybeBumpSeverity: async () => {
       calls.severity += 1;
     },
-    notifyClaimWaiters: async () => {},
     disposeWorkers: () => {
       calls.workersDisposed += 1;
     },

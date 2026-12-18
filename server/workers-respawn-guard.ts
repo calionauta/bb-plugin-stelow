@@ -18,9 +18,9 @@
  * (This is the failure the earlier report guessed at from the two
  * `stelow-interface-contrast` threads a user saw. Those turned out to be host
  * fan-out children — `originPluginId: workflows`, `lifecycleOwnerThreadId`
- * pointing at the coordinator, one per recipe task, both archived when the run
- * ended. No orphan. The race is still real, so the guard is still worth having;
- * it just was not that.)
+ * pointing at the coordinator, both archived when the run ended. No orphan.
+ * The race is still real, so the guard is still worth having; it just was not
+ * that.)
  *
  * A caller arriving while a respawn is running is REFUSED, not queued. Queueing
  * would let a double-click produce a second thread a few hundred milliseconds

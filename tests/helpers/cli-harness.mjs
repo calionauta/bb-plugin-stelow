@@ -7,7 +7,7 @@ export function buildCard(overrides = {}) {
     id: "card_1",
     name: "checkout",
     display_name: "Checkout",
-    kind: "build",
+    kind: "research",
     status: "in-progress",
     activity: "running",
     project_id: "proj_1",
@@ -244,11 +244,6 @@ function claimDeps(calls, options) {
       calls.push(["createCard", input]);
       return { cardId: "card_new", threadId: null };
     },
-    releaseCardClaims: async () => {
-      calls.push(["releaseClaims"]);
-    },
-    notifyClaimWaiters: async () => {},
-    lockBlockedSummary: () => "Waiting on the file.",
     workers: {
       ledgerCardId: () => options.ledgerCardId ?? null,
       ledgerThreadIds: () => [],

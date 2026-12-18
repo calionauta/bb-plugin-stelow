@@ -100,7 +100,6 @@ function cliDeps(deps: CliSurfaceDeps): CliRunConfig {
       researchReadiness: core.researchArtifacts.researchReadiness,
       exploreArtifact: core.researchArtifacts.exploreArtifact,
     },
-    releaseCardClaims: core.claims.releaseCardClaimsAndNotify,
     workers,
     presets: core.presetServer,
     draftingCommand: (argv, threadId) => core.drafting.command(argv, threadId),

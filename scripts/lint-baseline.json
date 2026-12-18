@@ -1,10 +1,7 @@
 {
   "findings": [
-    "components/artifacts/artifact-inventory.tsx :: no-unused-vars :: Type 'rpcContract' is imported but never",
-    "components/artifacts/artifact-inventory.tsx :: no-unused-vars :: useEffect",
     "lib/board-filter-label.mjs :: no-unused-vars :: Parameter 'kind' is declared but never u",
     "lib/card-move.mjs :: no-unused-vars :: Parameter 'hasWorker' is declared but ne",
-    "lib/file-occupancy.mjs :: no-unused-vars :: EXPIRED_LABEL",
     "server/workers.ts :: no-unused-vars :: Type alias 'SpawnArgs' is declared but n",
     "tests/artifact-criteria-judge.test.mjs :: no-unused-vars :: spied",
     "tests/artifact-viewer-diagram.test.mjs :: no-unused-vars :: SCOPE_MAP",

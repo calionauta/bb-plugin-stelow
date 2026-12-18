@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { formatDuration, summarizeTimeline, summarizeDurations } from "../lib/card-metrics.mjs";
-import { totalScopeElapsedMs } from "../lib/scope-elapsed.mjs";
 
 const HOUR = 3_600_000;
 
@@ -41,13 +40,6 @@ assert.deepEqual(summarizeDurations([100, 200, 300, 400]), { count: 4, p50: 200,
 assert.deepEqual(summarizeDurations([150]), { count: 1, p50: 150, p90: 150, max: 150 }, "a single value is its own percentile");
 assert.deepEqual(summarizeDurations([]), { count: 0, p50: null, p90: null, max: null }, "empty sets resolve nulls, never zero");
 assert.deepEqual(summarizeDurations([100, -5, NaN, "x"]), { count: 1, p50: 100, p90: 100, max: 100 }, "junk never enters the ranking");
-assert.equal(
-  totalScopeElapsedMs([{ status: "done", startedAt: "2026-01-01T00:00:00Z", record: { completedAt: "2026-01-01T00:01:00Z" } }]),
-  60000,
-  "completed scope time is bounded",
-);
-assert.equal(totalScopeElapsedMs([{ status: "pending" }]), null, "unstarted scope has no elapsed time");
-
 // Behavioral composition: the flow surfaces are a thin projection over these
 // lib helpers — lead/cycle from the stage ledger, formatting from the shared
 // formatter. Pin the composition the projection must preserve: per-stage

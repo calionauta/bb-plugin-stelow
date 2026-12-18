@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  createCardUpdater,
-  createClaimWaiterNotifier,
-} from "../server/runtime/card-state.ts";
+import { createCardUpdater } from "../server/runtime/card-state.ts";
 
 function card(overrides = {}) {
   return {
     id: "card_1",
     status: "in-progress",
     activity: "idle",
-    kind: "build",
+    kind: "research",
     last_error: null,
     updated_at: 1,
     ...overrides,
@@ -185,73 +182,6 @@ test("card update write-time re-check never writes a stripped status key", () =>
   assert.doesNotMatch(writes[0].sql, /status/);
   assert.equal("status" in writes[0].values, false);
   assert.equal(writes[0].values.activity, "running");
-});
-
-test("claim waiters resume once and preserve clear, send, publish order", async () => {
-  const calls = [];
-  const notify = createClaimWaiterNotifier({
-    db: {},
-    bb: {
-      sdk: { threads: { send: async (input) => calls.push(["send", input]) } },
-      realtime: { publish: (...args) => calls.push(["publish", ...args]) },
-    },
-    now: () => 30,
-    getCard: () => card({ worker_thread_id: "thread_1" }),
-    resolveInbox: (...args) => calls.push(["resolve", ...args]),
-    findWaiters: () => [
-      { card_id: "card_1", scope: "a.ts" },
-      { card_id: "card_1", scope: "b.ts" },
-    ],
-    clearWaiters: (_db, args) => calls.push(["clear", args]),
-  });
-
-  await notify("/project", ["a.ts"]);
-  assert.deepEqual(
-    calls.map(([name]) => name),
-    ["resolve", "clear", "send", "publish"],
-  );
-  assert.match(calls[2][1].input[0].text, /Files you waited on are now free \(a\.ts\)/);
-});
-
-test("claim waiters share one resume timestamp across the sweep", async () => {
-  // Regression control: cards freed by one release are one event, so a clock
-  // that advances per read would otherwise give each waiter its own stamp.
-  const resolved = [];
-  let clock = 0;
-  const notify = createClaimWaiterNotifier({
-    db: {},
-    bb: {
-      sdk: { threads: { send: async () => {} } },
-      realtime: { publish: () => {} },
-    },
-    now: () => (clock += 5),
-    getCard: (id) => card({ id, worker_thread_id: `thread_${id}` }),
-    resolveInbox: (cardId, at) => resolved.push([cardId, at]),
-    findWaiters: () => [{ card_id: "card_1" }, { card_id: "card_2" }],
-    clearWaiters: () => {},
-  });
-
-  await notify("/project", ["a.ts"]);
-  assert.deepEqual(resolved, [["card_1", 5], ["card_2", 5]]);
-});
-
-test("claim waiter terminal cleanup is a negative control", async () => {
-  const calls = [];
-  const notify = createClaimWaiterNotifier({
-    db: {},
-    bb: {
-      sdk: { threads: { send: async () => calls.push(["send"]) } },
-      realtime: { publish: () => calls.push(["publish"]) },
-    },
-    now: () => 30,
-    getCard: () => card({ status: "completed" }),
-    resolveInbox: () => calls.push(["resolve"]),
-    findWaiters: () => [{ card_id: "card_1", scope: null }],
-    clearWaiters: (_db, args) => calls.push(["clear", args]),
-  });
-  await notify("/project", ["a.ts"]);
-  assert.deepEqual(calls.map(([name]) => name), ["clear"]);
-  assert.deepEqual(calls[0][1], { cardId: "card_1", workspacePath: undefined, files: undefined });
 });
 
 test("explicit restore is the only path that flips an archived card back to live", () => {

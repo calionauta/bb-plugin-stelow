@@ -105,9 +105,9 @@ function harness({ cardId = "card_1", status = "completed", withCompletion = tru
     getCard: (id) => db.prepare("SELECT * FROM cards WHERE id = ?").get(id),
     cardWorkspace: async () => null,
     workflowStateDir: async () => null,
-    logCardComment: (cid, target, targetId, author, body) => {
+    logCardComment: (cid, author, body) => {
       const id = `c_${++commentId}`;
-      comments.push({ id, cardId: cid, target, targetId, author, body });
+      comments.push({ id, cardId: cid, author, body });
       return id;
     },
     markReviewSatisfied: async (cid) => {

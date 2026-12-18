@@ -19,13 +19,13 @@ test("researchIndex refuses a missing or non-research card before reading files"
   assert.equal(notFound.found, false);
   assert.deepEqual(missing.calls, [], "a refused read touches no file or db");
 
-  const build = harness({ card: researchCard({ kind: "build" }) });
-  const wrongKind = await build.handlers.researchIndex({ cardId: "card_r1" });
+  const explore = harness({ card: researchCard({ kind: "explore" }) });
+  const wrongKind = await explore.handlers.researchIndex({ cardId: "card_r1" });
   assert.match(
     wrongKind.error,
     /Only research cards have results to review/,
   );
-  assert.deepEqual(build.calls, []);
+  assert.deepEqual(explore.calls, []);
 });
 
 test("researchIndex propagates the resolution error instead of masking it", async () => {

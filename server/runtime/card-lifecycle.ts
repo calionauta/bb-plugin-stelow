@@ -22,12 +22,9 @@ type CardLifecycleDeps = {
     deleteCard: (cardId: string) => void;
   };
   updateCard: (cardId: string, values: Record<string, unknown>) => void;
-  releaseClaims: (cardId: string) => Promise<void>;
   removeCardPreset: (cardId: string) => void;
   logCardComment: (
     cardId: string,
-    target: string,
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => string;
@@ -48,7 +45,6 @@ async function cancelCard(deps: CardLifecycleDeps, { cardId }: { cardId: string 
   if (!card) return { archived: false };
   await deps.workers.stop(card.worker_thread_id);
   deps.updateCard(cardId, { status: "archived", activity: "idle" });
-  await deps.releaseClaims(cardId);
   publishCardLifecycle(deps, cardId);
   return { archived: true };
 }
@@ -61,7 +57,6 @@ async function deleteCard(deps: CardLifecycleDeps, { cardId }: { cardId: string 
     error: "Only archived cards can be deleted. Archive it first.",
   };
   await deps.workers.stop(card.worker_thread_id);
-  await deps.releaseClaims(cardId);
   await removeOwnedState(deps, card);
   deleteCardRows(deps, cardId);
   publishCardLifecycle(deps, cardId);

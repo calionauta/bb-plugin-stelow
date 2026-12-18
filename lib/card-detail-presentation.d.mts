@@ -4,5 +4,4 @@ export declare type ArchivedCard = {
 
 export declare function archivedCardDetailPresentation(card: ArchivedCard): {
   hero: { kind: "calm"; title: string; sub: string };
-  workflow: { title: string; hint: string; emptyScopes: string };
 } | null;

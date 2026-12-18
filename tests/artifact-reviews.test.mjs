@@ -198,7 +198,6 @@ function lifecycleDeps(db, row) {
     stopOwnedRuns: async () => true,
     cancelScopeBatches: () => undefined,
     updateCard: () => undefined,
-    releaseClaims: async () => undefined,
     removeCardPreset: () => undefined,
     logCardComment: () => "comment",
     runGitIn: async () => ({ ok: true, stdout: "" }),

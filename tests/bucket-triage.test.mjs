@@ -156,7 +156,7 @@ test("a bucket past the cap is not compared at all, and is not reported clean", 
     displayName: `pausar e retomar agentes a qualquer momento ${index}`,
     prompt: "",
     status: "draft",
-    kind: "build",
+    kind: "research",
   }));
   assert.deepEqual(
     findRequestDuplicates(cards),
@@ -186,8 +186,8 @@ test("a bucket holding two projects is refused, not grepped in one of them", asy
   // repository's work as `never committed` — the false negative this check exists
   // to prevent. `rootFor` throws to prove the refusal happens before any git work.
   const cards = [
-    { id: "card_a1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: "proj_one" },
-    { id: "card_b1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: "proj_two" },
+    { id: "card_a1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "research", projectId: "proj_one" },
+    { id: "card_b1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "research", projectId: "proj_two" },
   ];
   const handler = createBucketTriageHandler({
     execFile,
@@ -213,7 +213,7 @@ test("a bucket holding two projects is refused, not grepped in one of them", asy
 test("a bucket with no project is refused, because there is no checkout to read", async () => {
   const { createBucketTriageHandler } = await import("../server/runtime/bucket-triage-handler.ts");
   const cards = [
-    { id: "card_c1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "build", projectId: null },
+    { id: "card_c1", displayName: "pausar agentes", prompt: "", status: "draft", kind: "research", projectId: null },
   ];
   const handler = createBucketTriageHandler({
     execFile,
@@ -239,7 +239,7 @@ test("a single-project bucket still runs, and its no-ref sentence is then true",
       displayName: "pausar agentes",
       prompt: "o texto \"card is already paused\" some quando pauso duas vezes",
       status: "draft",
-      kind: "build",
+      kind: "research",
       projectId: "proj_one",
     },
   ];

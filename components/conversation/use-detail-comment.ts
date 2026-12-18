@@ -13,7 +13,7 @@ export function useDetailComment({ cardId, onChanged }: {
   async function submitComment() {
     const body = comment.trim();
     if (!body) return;
-    const result = await rpc.call("addCardComment", { cardId, target: "card", targetId: cardId, body });
+    const result = await rpc.call("addCardComment", { cardId, body });
     if (result.error) {
       toast.error(result.error);
       return;

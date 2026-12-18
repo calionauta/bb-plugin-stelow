@@ -122,9 +122,9 @@ test("expired answers remain all-or-nothing and use the current worker", async (
   // a single recording rule (lib/question-evidence), so a grep for a
   // satisfied contract cannot miss one spelling and find the other.
   assert.equal(calls.comments.length, 1);
-  assert.match(calls.comments[0][4], /Q1\?/);
-  assert.match(calls.comments[0][4], /Q2\?/);
-  assert.match(calls.comments[0][4], /\[contract: direction-contract\]/);
+  assert.match(calls.comments[0][2], /Q1\?/);
+  assert.match(calls.comments[0][2], /Q2\?/);
+  assert.match(calls.comments[0][2], /\[contract: direction-contract\]/);
 });
 
 // The comment mark follows the SAME standard as the card: only a dispatch that

@@ -83,8 +83,6 @@ export interface WorkspaceRecoveryDeps {
     create: (input: AuditCardInput) => Promise<{ cardId: string }>;
     comment: (
       cardId: string,
-      target: string,
-      targetId: string,
       author: "user" | "agent",
       body: string,
     ) => string;

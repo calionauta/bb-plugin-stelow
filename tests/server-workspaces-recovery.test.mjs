@@ -101,8 +101,8 @@ function harness({ sources = registeredSources(), threadOutput = "" } = {}) {
         created.push(input);
         return { cardId: "audit-card" };
       },
-      comment: (cardId, target, targetId, author, body) => {
-        comments.push({ cardId, target, targetId, author, body });
+      comment: (cardId, author, body) => {
+        comments.push({ cardId, author, body });
         return `comment-${comments.length}`;
       },
     },

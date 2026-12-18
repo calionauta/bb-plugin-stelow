@@ -14,7 +14,7 @@ function row(overrides = {}) {
     stage: "triage",
     activity: "idle",
     worker_thread_id: null,
-    kind: "build",
+    kind: "research",
     dir_hash: null,
     ...overrides,
   };

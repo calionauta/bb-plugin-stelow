@@ -23,8 +23,6 @@ export type RestoreCardDeps = {
   errors: { cardNotFound: string };
   logCardComment: (
     cardId: string,
-    target: "card" | "scope" | "task",
-    targetId: string,
     author: "user" | "agent",
     body: string,
   ) => void;
@@ -75,11 +73,7 @@ export async function restoreCard(
   // re-asks if it still needs the answer.
   if (reopened.questionsWithheld > 0) {
     const held = reopened.questionsWithheld;
-    deps.logCardComment(
-      cardId,
-      "card",
-      cardId,
-      "user",
+    deps.logCardComment(cardId, "user",
       `Restored with ${held} archived question(s) left closed: a question belongs to the worker that asked it, `
       + "and restore starts a fresh worker. "
       + `Errors returned (${reopened.errorsReopened}); `

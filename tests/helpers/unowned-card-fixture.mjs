@@ -51,7 +51,7 @@ export function card(overrides = {}) {
     explore_stage: null,
     last_error: OWNERSHIP_UNVERIFIED,
     last_assistant_text: null,
-    kind: "build",
+    kind: "research",
     ...overrides,
   };
 }

@@ -1,88 +1,54 @@
-# GitHub issues: import now, watch automatically
+# GitHub issues: server automation and card links
 
 User documentation (canonical):
 https://calionauta.github.io/stelow/docs/plugin/github-issues/
 
-Operator summary: one Build entry point with Import now (manual) and
-Auto-import (per-project label watchers) sharing one matcher, one intent
-heuristic, one creation path, and one `github_imports` dedupe. Parked
-drafts by default; auto-start only into isolated worktrees (fail-closed);
-10 drafts per rule per tick; explicit human-gated write-back. Full
-semantics: https://calionauta.github.io/stelow/docs/plugin/automation-rules/
+Operator summary: the server keeps the GitHub link and automation seams, while
+the card detail renders the read-only linked-issue discussion and human-approved
+comment control. The separate import/automation dialog cluster was removed with
+the Build board; its RPC handlers remain for clients but have no dedicated UI.
+Parked drafts are the default, auto-start writes into isolated worktrees
+(fail-closed), and scheduling is bounded per rule per tick.
 
 Maintainer notes below (module map, removal contract, background).
 
-## Module map (for maintainers and agents)
+## Module map
 
-- `server/github-issues.ts` — the seam and nothing else (58 lines): it builds
-  the client, the warn-once registry, and the handler map out of the slices
-  below, and returns the two schedulers. Every job lives in its own slice:
-  - `server/github-automation-context.ts` — the deps shape every slice
-    receives (`db`, `bb`, clock, preset and card operations), the kill
-    switch, and warn-once.
-  - `server/github-client.ts` — the typed `github` plugin RPC bridge:
-    status (never throws), the issue/comment/label calls, and the
-    fail-soft per-repo pickers.
-  - `server/github-migrations.ts` — `runGithubMigrations`: the tables, the
-    column ALTERs, and the one label backfill.
-  - `server/github-issue-flow.ts` — candidate listing, the shared
-    claim-first issue → card path, and issue creation for a card.
-  - `server/github-automation-rules.ts` — the rule row shape, priming
-    (the backlog guard), and the scheduler tick.
-  - `server/github-rule-rpcs.ts` — the five watcher-rule RPCs.
-  - `server/github-comments.ts` — the linked-issue comment mirror (read
-    and post) and the mirror poller.
-  - `server/github-completion.ts` — the completion write-back and its body.
-  - `server/github-rpc-contract.ts` — the wire shapes; `server/rpc-contract.ts`
-    composes them, `server/core-migrations.ts` calls
-    `runGithubMigrations`, and `server/plugin-runtime.ts` spreads the 11
-    handlers and registers the `stelow-automation-rules` schedule.
-- Behavior tests over the real database and the real RPC seam against a
-  fake `github` plugin live in `tests/server-github-automation.test.mjs`,
+- `server/github-issues.ts` builds the client, warn-once registry, handler map,
+  and the two schedulers. The slices are `github-automation-context.ts`,
+  `github-client.ts`, `github-migrations.ts`, `github-issue-flow.ts`,
+  `github-automation-rules.ts`, `github-rule-rpcs.ts`, `github-comments.ts`,
+  `github-status.ts`, and `github-rpc-contract.ts`.
+- `server/rpc-contract.ts` composes the wire shapes; `server/core-migrations.ts`
+  calls `runGithubMigrations`; `server/runtime/wiring/host-surfaces.ts` spreads
+  the handlers and registers the `stelow-automation-rules` schedule.
+- Behavior tests over the database and RPC seam against a fake `github` plugin
+  live in `tests/server-github-automation.test.mjs`,
   `tests/server-github-issue-flow.test.mjs`, and
-  `tests/server-github-discussion.test.mjs`, on the shared harness
-  `tests/helpers/github-harness.mjs`.
-- `components/github/` — the dialog shell (`github-issues-dialog.tsx`),
-  one state hook (`github-dialog-state.ts`: all tab state, RPC handlers,
-  open/re-anchor/switch choreography), the tabs (`github-import-tab.tsx`,
-  `github-automation-tab.tsx`), the chrome (`github-dialog-chrome.tsx`:
-  tablist + footer), plus the completion write-back dialog
-  (`github-completion-dialog.tsx`). `BuildPanelDialogs` keeps the dialog
-  trigger; `BuildDetailBody` keeps the completion-draft trigger.
-- Pure core with node tests: `lib/automation-rules.mjs` (one decision
-  function serves scheduler + dry-run), `lib/github-intent.mjs`
-  (intent, authors, prompt threading, related issues),
-  `lib/github-automation-gate.mjs` (start policy from the effective
-  environment), `lib/tracks.mjs` (`describeCardEnvironment`).
-- Tables: `github_imports` (dedupe + claims + write-back stamp),
-  `automation_rules`, `automation_rule_fires` (audit + outcome),
-  `automation_rule_seen` (backlog guard), `github_issue_comments`
-  (discussion mirror, fingerprint primary key).
+  `tests/server-github-discussion.test.mjs`, on `tests/helpers/github-harness.mjs`.
+- `components/github/github-linked-discussion.tsx` is mounted by Research and
+  Explore card detail bodies. The pure core is `lib/automation-rules.mjs`,
+  `lib/github-intent.mjs`, `lib/github-automation-gate.mjs`, and
+  `lib/github-issue-comments.mjs`.
+- Tables: `github_imports` (dedupe, write-back stamp), `automation_rules`,
+  `automation_rule_fires` (audit and outcome), `automation_rule_seen` (backlog
+  guard), and `github_issue_comments` (discussion mirror).
 
 ## Removal (decoupling contract)
 
-The integration is one module set plus narrow seams so a change of mind is a
-checklist, not archaeology. To remove it entirely: delete the eleven
-`server/github-*.ts` files, `lib/github-issue-create.mjs`,
-`lib/github-issue-comments.mjs` (+ tests + `.d.mts` twins),
-`components/github-issues-dialog.tsx`, `components/isolated-worktree-check.tsx`,
-and `docs/github-issues.md`; remove its fragment from
-`server/rpc-contract.ts`, its migration call from `server/core-migrations.ts`,
-and its handler spread and schedule from `server/plugin-runtime.ts`; delete
-the `GithubIssuesDialog` mount from `components/panels/build-panel-dialogs.tsx`,
-`GithubCreateRow` from `components/creation/create-build-dialog.tsx`,
-`LinkedDiscussionSection` from the three detail bodies, and the done-draft
-dialog from `components/detail/build-detail-body.tsx`; drop the linked tables
-(`github_imports`, `github_issue_comments`, `automation_*`) with one
-migration. `STELOW_GITHUB_ISSUES=0` already disables everything without
-removing a line — prefer the switch unless the code itself must go.
+Delete `server/github-*.ts`, the `lib/github-*` modules and tests, and
+`components/github/github-linked-discussion.tsx`; remove `githubRpcContract`
+from `server/rpc-contract.ts`, `runGithubMigrations` from
+`server/core-migrations.ts`, the GitHub wiring from
+`server/runtime/wiring/host-surfaces.ts`, the mount points in the Research and
+Explore detail bodies, and drop `github_imports`, `github_issue_comments`, and
+`automation_*` with one migration. `STELOW_GITHUB_ISSUES=0` already disables
+the automation and RPCs without removing code.
 
 ## Background
 
-The design borrows restraints from Sawyer Hood's SlopCop (backlog
-priming without dispatch, dry-run that names why-not, marker-verified
-write-back) without depending on it: SlopCop dispatches free-form
-threads, Stelow needs cards, and the state machine cannot adopt foreign
-threads. Deliberately *not* borrowed: automatic PR opening (short-
-circuits review gates) and role-based trust (fields don't exist
-upstream).
+The scheduler is host-owned and runs only outside the kill switch. Fail-soft
+reads degrade to the unavailable status value; confirmed writes and human-gated
+comment posting stay explicit. `runGithubMigrations` owns the tables and the
+label backfill. The `github` host plugin supplies all issue, label, comment, and
+repository reads.

@@ -76,7 +76,7 @@ export function createCardCreator(core: RuntimeCore): CardCreatorConfig {
     describeManagedWorktree: isManagedWorktreeEnvironment,
     recordStageEvent: core.ledger.recordStageEvent,
     comment: (cardId, body) => {
-      core.ledger.logCardComment(cardId, "card", cardId, "agent", body);
+      core.ledger.logCardComment(cardId, "agent", body);
     },
     suggestCardName: (cardId) => core.drafting.suggestCardName(cardId),
   };

@@ -7,12 +7,10 @@ import { answerResultSchema, attachmentSchema, composerExecutionSchema } from ".
 export const lifecycleRpcContract = {
   addCardComment: {
     experimental_description:
-      "Comment on a card, scope, or task; the worker sees it now, or with the next answer while a question waits",
+      "Comment on a card; the worker sees it now, or with the next answer while a question waits",
     input: z
       .object({
         cardId: z.string(),
-        target: z.enum(["card", "scope", "task"]),
-        targetId: z.string(),
         body: z.string().min(1).max(10_000),
       })
       .strict(),

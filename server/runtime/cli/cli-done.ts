@@ -111,7 +111,6 @@ async function doneResearch(deps: CliDeps, card: WorkerCard): Promise<CliResult>
   const verified = researchVerifyGate(deps, card, readiness);
   if (verified) return verified;
   completeCard(deps, card.id);
-  await deps.releaseCardClaims(card.id);
   announceCompletion(deps, card.id, {
     inbox: `Research complete — results ready to review in Done.${
       readiness.evidence === "hypothesis-only"
@@ -163,7 +162,6 @@ async function doneExplore(deps: CliDeps, card: WorkerCard): Promise<CliResult> 
   const verified = exploreVerifyGate(card, artifact);
   if (verified) return verified;
   completeCard(deps, card.id);
-  await deps.releaseCardClaims(card.id);
   announceCompletion(deps, card.id, {
     inbox: "Exploration complete — result ready to review in Done.",
     dedupeKey: `explore-completed:${card.id}:${artifact.fingerprint ?? "ready"}`,

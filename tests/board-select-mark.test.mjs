@@ -82,7 +82,7 @@ const BoardCard = loadComponent("components/board/board-cards.tsx", "BoardCard",
 const card = {
   id: "card_1",
   displayName: "Select mark",
-  kind: "build",
+  kind: "research",
   stage: "build",
   status: "in-progress",
   activity: "idle",

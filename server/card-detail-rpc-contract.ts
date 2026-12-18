@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { gateClockFields } from "./gate-clock-schema.js";
-import { EXPOSURE_REASONS } from "../lib/shared-checkout-exposure.mjs";
 import {
   attachmentSchema,
   askOptionSchema,
@@ -16,41 +15,15 @@ import {
  */
 export const cardDetailRpcContract = {
   /**
-   * The cross-thread half of "who is in this card's files".
-   *
-   * A SEPARATE call, and the reason is cost. Answering it needs a
-   * `bb thread list --json` (~0.6s) and a `git status` of the checkout, and
-   * a card's spawn environment is `project-default` for every host without a
-   * New-worktree preset — so folding this into `cardDetail` would put a
-   * subprocess on the open-card path for a section that starts closed and that
-   * most readers never open. Asked when the reader asks.
-   *
-   * A managed worktree answers `isolated` without a subprocess at all, because
-   * isolation is the reason there is nothing to report.
-   */
-  sharedCheckoutExposure: {
-    experimental_description: "Other BB threads sharing this card's checkout, and which of its held files are dirty there",
-    input: z.object({ cardId: z.string() }).strict(),
-    output: z.object({
-      isolated: z.boolean(),
-      threads: z.number(),
-      files: z.array(z.string()),
-      lines: z.array(z.string()),
-      // One list, owned by lib/: a reason the schema does not know cannot be
-      // returned, and a reason with no schema cannot have a sentence.
-      reason: z.enum(EXPOSURE_REASONS),
-    }),
-  },
-  /**
    * Whether the verify failure parking this card is still the failure to act
    * on: the last test run's HEAD versus the checkout's HEAD now.
    *
-   * A SEPARATE call, like `sharedCheckoutExposure` above and for the same
+   * A SEPARATE call, like `cardDetail` below and for the same
    * reason — the answer costs a subprocess, and most cards never show the
    * notice. Asked when the reader is looking at a decision hero.
    */
   cardDetail: {
-    experimental_description: "Full card picture: scopes, questions, artifacts, workers, Git state",
+    experimental_description: "Full card picture: questions, artifacts, workers, Git state",
     input: z.object({ cardId: z.string() }).strict(),
     output: z.object({
       card: z.object({
@@ -125,8 +98,6 @@ export const cardDetailRpcContract = {
       comments: z.array(
         z.object({
           id: z.string(),
-          target: z.enum(["card", "scope", "task"]),
-          targetId: z.string(),
           author: z.enum(["user", "agent"]),
           body: z.string(),
           createdAt: z.number(),
@@ -177,22 +148,10 @@ export const cardDetailRpcContract = {
             .optional(),
         }),
       ),
-      // Who else holds this card's files, asked on purpose rather than
-      // reported after a collision. Derived from the claim ledger the lock
-      // protocol already enforces, so it adds no new state and no new rule.
-      // `isolated` says why the answer is empty on a managed worktree:
-      // nothing can reach those files, and saying nothing is the honest
-      // answer rather than a silent one.
-      fileOccupancy: z.object({
-        isolated: z.boolean(),
-        lines: z.array(z.string()),
-        shared: z.number(),
-      }),
       artifacts: z.array(
         z.object({
           stage: z.string(),
           kind: z.string(),
-          role: z.enum(["deliverable", "evidence"]),
           path: z.string(),
           display: z.string(),
           generatedAt: z.string(),

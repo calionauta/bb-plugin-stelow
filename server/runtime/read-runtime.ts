@@ -1,7 +1,7 @@
 /**
  * The reads every surface shares.
  *
- * Checkout, stage, ask evidence, open questions, claims, git, staleness,
+ * Checkout, stage, ask evidence, open questions, git, staleness,
  * preview, and the research artifacts: each is a read, and each is read the
  * same way on purpose. Card preview must resolve the same checkout the diff
  * RPC diffs and publication publishes, an ask must resolve the same stage
@@ -15,7 +15,7 @@ import { createCardPreview } from "./card-preview.js";
 import { createResearchArtifactRuntime } from "./research-artifacts.js";
 import { createGitEvidence } from "./git-evidence.js";
 import { createQuestionInbox } from "./question-inbox.js";
-import { createClaimCoordination } from "./claim-coordination.js";
+import { createStalledEscalation } from "./stalled-escalation.js";
 import { createCardSeams } from "./card-seams.js";
 import { createAskArtifacts } from "./ask-artifacts.js";
 import { createPendingQuestions } from "./pending-questions.js";
@@ -48,7 +48,7 @@ export function createReadRuntime(deps: ReadRuntimeDeps) {
   return { ...workspace, ...createCardReads(deps, workspace) };
 }
 
-/** The host-only reads: git, the card's open questions, and claim waits. */
+/** The host-only reads: git, open questions, and stalled escalation. */
 export function createWorkspaceReads(deps: ReadRuntimeDeps) {
   const { bb, db, now, services } = deps;
   const git = createGitEvidence({ bb, db, cardWorkspace: services.cardWorkspace });
@@ -57,14 +57,13 @@ export function createWorkspaceReads(deps: ReadRuntimeDeps) {
     db,
     syncPendingQuestionInbox: services.syncPendingQuestionInbox,
   });
-  const claims = createClaimCoordination({
+  const stalledEscalation = createStalledEscalation({
     bb,
     db,
     getCard: services.getCard,
-    notifyClaimWaiters: services.notifyClaimWaiters,
     now,
   });
-  return { git, questions, claims };
+  return { git, questions, stalledEscalation };
 }
 
 export type WorkspaceReads = ReturnType<typeof createWorkspaceReads>;

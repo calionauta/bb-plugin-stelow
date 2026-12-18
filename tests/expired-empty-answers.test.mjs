@@ -93,8 +93,8 @@ test("a mixed batch answers some and nones the rest", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.answered, 2, "an empty multiple counts as answered");
   assert.equal(calls.comments.length, 1, "one trail comment for the batch");
-  assert.match(calls.comments[0][4], /A, B/);
-  assert.match(calls.comments[0][4], /skipped/);
+  assert.match(calls.comments[0][2], /A, B/);
+  assert.match(calls.comments[0][2], /skipped/);
 });
 
 test("a mixed batch with an empty single still refuses naming it", async () => {
@@ -130,7 +130,7 @@ test("a none decision still records, marks, and repaints", async () => {
   assert.deepEqual(marked, [["card_1", ["expired:old_1"]]], "the none still marks its inbox row answered");
   assert.deepEqual(repainted, ["card_1"], "and the card repaints");
   assert.equal(calls.comments.length, 1, "leaving the openable trail record");
-  assert.match(calls.comments[0][4], /Add\?/);
+  assert.match(calls.comments[0][2], /Add\?/);
 });
 
 console.log("expired empty answers test ok: none is a decision on multiple, unfinished on single");

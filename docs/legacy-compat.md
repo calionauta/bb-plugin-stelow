@@ -23,7 +23,7 @@ Rules:
   moves, the anchor moves with it; when code is deleted, the entry is
   deleted in the same commit, which is what the parser enforces.
 - Helpers that `CREATE` their own tables (`ensureTrackableEventsTable`,
-  `ensureCardClaimsTables`, the `CREATE` halves of `runGithubMigrations`,
+  the `CREATE` halves of `runGithubMigrations`,
   `ask_contracts` and friends) carry no legacy state and are not listed —
   only their `ALTER`/backfill halves appear.
 - Entry format is load-bearing for the test: `## L-NN title`, one

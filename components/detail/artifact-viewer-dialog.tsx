@@ -60,7 +60,7 @@ function useCommentDrafts(rpc: Rpc, open: boolean, cardId: string, file: Artifac
     if (drafts.length === 0 || !file) return;
     setSending(true);
     try {
-      const result = await rpc.call("addCardComment", { cardId, target: "card", targetId: cardId, body: commentBody(file, drafts) });
+      const result = await rpc.call("addCardComment", { cardId, body: commentBody(file, drafts) });
       if (result.error) toast.error(result.error);
       else {
         setDrafts([]);

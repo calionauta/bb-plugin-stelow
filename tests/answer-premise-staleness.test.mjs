@@ -22,7 +22,7 @@ function card() {
     worker_thread_id: "thread_1",
     dir_hash: "hash",
     workspace_path: "/repo",
-    kind: "build",
+    kind: "research",
   };
 }
 
@@ -110,8 +110,8 @@ test("a surviving premise keeps its contract and leaves no stale note", async ()
   });
 
   assert.equal(result.ok, true, "the answer is accepted");
-  assert.match(calls.comments[0][4], /\[contract: direction-contract\]/, "a live premise claims its contract");
-  assert.doesNotMatch(calls.comments[0][4], /Stale decision/, "a surviving premise leaves no stale note");
+  assert.match(calls.comments[0][2], /\[contract: direction-contract\]/, "a live premise claims its contract");
+  assert.doesNotMatch(calls.comments[0][2], /Stale decision/, "a surviving premise leaves no stale note");
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -130,7 +130,7 @@ test("a premise the rewind removed is trailed as a stale decision", async () => 
   });
 
   assert.equal(result.ok, true, "the answer is still recorded: a human decision is not deleted by a rewind");
-  const trail = calls.comments[0][4];
+  const trail = calls.comments[0][2];
   assert.doesNotMatch(trail, /\[contract:/, "a stale answer claims no contract");
   assert.match(
     trail,

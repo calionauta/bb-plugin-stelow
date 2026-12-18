@@ -220,9 +220,7 @@ test("a partial tick records which phase threw, and a clean tick records ok", ()
     db: reconcilerDb(() => failLiveQuery),
     now: () => (clock += 5),
     syncThreadState: async () => {},
-    scopeProgress: { sync: async () => {}, prune: () => {} },
     maybeBumpSeverity: async () => {},
-    notifyClaimWaiters: async () => {},
     onError: (phase) => { errors.push(phase); },
     actions,
     scheduler: { setInterval: () => 1, clearInterval: () => {} },
@@ -269,7 +267,7 @@ function assertCleanTick(log) {
   assert.equal("failed" in detail, false, "a clean tick carries no failed list");
   assert.deepEqual(
     Object.keys(detail.phases).sort(),
-    ["reconcile live cards", "release expired claims", "release terminal claims", "renew live claims", "sweep inbox aging"],
+    ["reconcile live cards", "sweep inbox aging"],
     "every phase reports its own duration, even on a clean tick",
   );
 }

@@ -183,7 +183,7 @@ const creator = createCardCreator({
 creator.comment("card_9", "Substituted the environment.");
 assert.deepEqual(
   ledgerCalls,
-  [["card_9", "card", "card_9", "agent", "Substituted the environment."]],
+  [["card_9", "agent", "Substituted the environment."]],
   "the creator pages the card through the ledger's single comment writer",
 );
 

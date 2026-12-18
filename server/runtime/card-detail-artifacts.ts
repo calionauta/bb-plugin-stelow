@@ -6,14 +6,12 @@ import {
   resolveArtifactPath,
   unregisteredArtifactPaths,
 } from "../../lib/artifact-manifest.mjs";
-import { artifactRole } from "../../lib/artifact-roles.mjs";
 import { listNestedFiles } from "./file-walk.js";
 import type { WorkerCard } from "../workers-types.js";
 
 export type DetailArtifact = {
   stage: string;
   kind: string;
-  role: "deliverable" | "evidence";
   path: string;
   display: string;
   generatedAt: string;
@@ -156,7 +154,6 @@ function artifactEntry(
 ): DetailArtifact {
   return {
     ...shape,
-    role: artifactRole({ kind: shape.kind, path: shape.path }),
     generatedAt: deps.fileTimestamp(
       artifact,
       new Date(card.updated_at).toISOString(),
