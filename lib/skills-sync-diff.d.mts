@@ -10,6 +10,11 @@ export interface SingleFileSpec {
   optional?: boolean;
 }
 export const SINGLE_FILES: SingleFileSpec[];
+export interface VendorTreeSpec {
+  repoPrefix: string;
+  localDir: string;
+}
+export const VENDOR_TREES: readonly VendorTreeSpec[];
 export function assertSingleFilePresent(
   entry: { sha: string } | undefined,
   opts: { repoPath: string; optional?: boolean; absentReason?: string; log: (msg: string) => void },
