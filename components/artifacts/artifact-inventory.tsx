@@ -21,7 +21,7 @@ export function fileLinkTarget(useWorkspace: boolean, environmentId: string | nu
   return { kind: "host", hostId, path: absolutePath };
 }
 
-type AskArtifact = { path: string; display: string; absolutePath: string | null; hostId: string | null };
+type AskArtifact = { path: string; display: string; absolutePath: string | null; hostId?: string | null };
 // optionLabel travels with the file so the viewer can show the section about
 // the option the reader clicked. Without it the viewer opens a shared brief at
 // its first line — which is the one place the option they picked is not.

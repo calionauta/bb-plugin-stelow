@@ -38,7 +38,17 @@ export function checkoutNoteFor(environmentLabel: string | null | undefined, bra
 export function OpenThreadButton({ threadId }: { threadId: string | null | undefined }) {
   const navigate = useBbNavigate();
   if (!threadId) return null;
-  return <Button size="sm" variant="outline" onClick={() => navigate.toThread(threadId)} title="Open the worker thread to inspect what happened.">Open thread ↗</Button>;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="min-h-11 cursor-pointer"
+      onClick={() => navigate.toThread(threadId)}
+      title="Open the worker thread to inspect what happened."
+    >
+      Open thread ↗
+    </Button>
+  );
 }
 
 // Structural view of one worker-history row: the list only reads these

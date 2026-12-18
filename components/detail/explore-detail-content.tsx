@@ -4,7 +4,7 @@ import { exploreResultArtifact } from "../../lib/explore-handoff.mjs";
 import { researchColumnForStatus } from "../../lib/question-store.mjs";
 import { isWorkerPresetStale } from "../../lib/preset-staleness.mjs";
 import { LIGHTWEIGHT_COLUMN_LABELS } from "../../lib/tracks.mjs";
-import { ArtifactGroups } from "../artifacts/artifact-inventory";
+import { ArtifactGroups, artifactFilename, openAskArtifact } from "../artifacts/artifact-inventory";
 import { AcceptanceRow } from "./acceptance-row";
 import { CardConversation } from "../conversation/card-conversation";
 import { LightweightStatusPills } from "../dashboard/card-status-pills";
@@ -36,6 +36,52 @@ type InboxDetailEvent = Parameters<typeof InboxEventBanner>[0]["event"];
 
 type ExploreStatusProps = Pick<ExploreContentProps, "card" | "detail" | "stageLabel" | "state" | "onChanged" | "onOpenResult">;
 
+// The result the hero acts on stays beside those actions: the reader can see
+// which file a new-thread handoff carries before the button that copies it.
+// On a finished card reading the result is the primary job; the handoffs wait.
+function ExploreResultActions({ card, detail, primary, onOpenResult, setViewerFile }: {
+  card: ExploreCard;
+  detail: ExploreDetail | null;
+  primary: boolean;
+  onOpenResult: (() => void) | null;
+  setViewerFile: ExploreDetailState["setViewerFile"];
+}) {
+  const artifact = exploreResultArtifact(detail?.artifacts, card.exploreStage);
+  if (!artifact) return null;
+  const label = artifact.display || artifactFilename(artifact.path);
+  const viewResult = () => openAskArtifact(
+    card,
+    detail?.fileEnvironmentId ?? null,
+    setViewerFile,
+    { ...artifact, display: label, absolutePath: artifact.absolutePath ?? null },
+    undefined,
+  );
+  return (
+    <>
+      <Button
+        size="sm"
+        variant={primary ? "default" : "outline"}
+        onClick={viewResult}
+        className="min-h-11 cursor-pointer"
+        title={`View the complete result (${artifact.path}) — the result the thread handoff carries.`}
+      >
+        View result: {label}
+      </Button>
+      {onOpenResult ? (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onOpenResult}
+          className="min-h-11 cursor-pointer"
+          title="Open this result in a new thread — nothing is sent until you do."
+        >
+          Open result in new thread…
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 function ExploreStatus({ card, detail, stageLabel, state, onChanged, onOpenResult }: ExploreStatusProps) {
   const hero = heroFor(card, detail);
   const heroStyle = HERO_STYLE[hero.kind];
@@ -62,17 +108,15 @@ function ExploreStatus({ card, detail, stageLabel, state, onChanged, onOpenResul
             onStart={state.actions.start}
             onRetry={state.actions.doRetry}
             onRestart={() => state.setRestartWorkerOpen(true)}
-            extra={onOpenResult ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onOpenResult}
-                className="cursor-pointer"
-                title="Open this result in a new thread — nothing is sent until you do."
-              >
-                Open result in new thread…
-              </Button>
-            ) : null}
+            extra={(
+              <ExploreResultActions
+                card={card}
+                detail={detail}
+                primary={hero.kind === "calm"}
+                onOpenResult={onOpenResult}
+                setViewerFile={state.setViewerFile}
+              />
+            )}
           />
         </div>
       </div>
