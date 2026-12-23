@@ -279,7 +279,12 @@ async function spawnInitial(
     executionInputSources: execution.executionInputSources,
     input: [
       { type: "text", mentions: [], text: prepared.prompt },
-      ...input.attachments.map((attachment) => ({ type: attachment.type, path: attachment.path })),
+      // Exploratory cards spawn in a plugin-created project; the composer uploaded to the personal one.
+      ...input.attachments.map((attachment) => ({
+        type: attachment.type,
+        path: attachment.path,
+        ...(workspace.projectId === input.projectId ? {} : { sourceProjectId: input.projectId }),
+      })),
     ],
   });
 }
